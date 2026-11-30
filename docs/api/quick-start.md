@@ -1,4 +1,4 @@
-# Quick start
+# Quick Start
 
 `qemu-tool quick-start`: the README's Quick Start as one command.
 

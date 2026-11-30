@@ -645,7 +645,7 @@ SRQP4
 fi)
 $(if [ "${REPORT_ERNIC_P4_BENCH:-0}" = "1" ] && [ -n "${ERNIC_P4_BW_OUTPUT}" ]; then cat <<ERNICP4BW
 
-## Ernic P4 FP8 Bandwidth
+## ernic P4 FP8 bandwidth
 
 The rate at which the emulated NIC's P4 pipeline reduces fp8 data. Each
 iteration is one RDMA WRITE on an RC queue pair naming two
@@ -711,7 +711,7 @@ if [ "${REPORT_HIPFILE_FIO_BENCH:-0}" = "1" ]; then
 fi
 
 if [ "${REPORT_ERNIC_P4_BENCH:-0}" = "1" ]; then
-  write_badge_json "${OUTDIR}/badge-ernic-p4-bw.json" "Ernic P4 FP8 BW" \
+  write_badge_json "${OUTDIR}/badge-ernic-p4-bw.json" "ernic P4 FP8 BW" \
     "${ERNIC_P4_BW_DISPLAY}" "ED6B21"
 fi
 

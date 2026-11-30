@@ -19,13 +19,15 @@ name: qemu-minimal - Report for vm-rocm-golden
 #   artifact           metric            measured on
 #   perf-rocjitsu      GEMM, hipFile     guest 1
 #   perf-hipfile-fio   hipFile fio       guest 2
-#   perf-ernic         Ernic P4 FP8 BW   guest 1
+#   perf-ernic         ernic P4 FP8 BW   guest 1
 #   perf-helios        SDXI copy BW      guest 1
 #
 # publish-pages fetches each artifact BY NAME, so all four names must keep
 # being uploaded or that metric silently freezes at its last value. Each holds
-# nothing but badge-*.json: scripts/generate-vm-report.sh still writes a
-# markdown report beside them, and it is left on the runner.
+# nothing but badge-*.json. The markdown report scripts/generate-vm-report.sh
+# writes beside each, and what quick-start's tests said of each guest, go up
+# as one more artifact, report-rocm-golden, which publish-pages renders as
+# the site's rocm-golden report.
 on:
   push:
     branches:
@@ -384,6 +386,35 @@ jobs:
         name: perf-helios
         path: perf-out/helios/badge-*.json
         if-no-files-found: error
+
+    # The site's "rocm-golden stack" report: what quick-start's tests said of
+    # each guest, and the guest report each benchmark step wrote beside its
+    # badge. Whatever exists is uploaded, so a run with a failed benchmark
+    # still has a report. publish-pages fetches the artifact BY NAME and the
+    # file names are the ones scripts/render-site-reports.py orders the page
+    # by.
+    - name: Collect the reports
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        set -uo pipefail
+        mkdir -p report-out
+        for bench in rocjitsu hipfile-fio ernic helios; do
+          [ -f "perf-out/${bench}/index.md" ] &&
+            cp "perf-out/${bench}/index.md" "report-out/bench-${bench}.md"
+        done
+        for md in "${STACK_DIR}"/artifacts/*.md; do
+          [ -f "${md}" ] && cp "${md}" "report-out/quick-start-$(basename "${md}")"
+        done
+        ls -l report-out
+
+    - name: Upload the reports
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: report-rocm-golden
+        path: report-out/*.md
+        if-no-files-found: warn
 
     # The assertion is the guests' vendor and family. It is after the
     # benchmarks so that the dmesg lines it prints cover them: on a guest

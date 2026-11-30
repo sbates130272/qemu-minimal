@@ -1149,7 +1149,7 @@ class Generated(unittest.TestCase):
                           r"type the setting already has")
         self.assertNotIn(
             "the schema that goes with it",
-            (REPO_ROOT / "docs" / "documentation.md").read_text(
+            (REPO_ROOT / "docs" / "index.md").read_text(
                 encoding="utf-8"))
 
     @staticmethod
@@ -1203,7 +1203,7 @@ class Generated(unittest.TestCase):
             with self.subTest(element=setting.tag):
                 self.assertEqual(page.count(f"| `<{setting.tag}>` |"), 1)
         for kind, options in fleet_xml.SERVER_OPTIONS.items():
-            self.assertIn(f"### Servers of type `{kind}`", page)
+            self.assertIn(f"### Servers of Type `{kind}`", page)
             for name in options:
                 with self.subTest(type=kind, option=name):
                     self.assertIn(f"| `<{name}>` |", page)
@@ -1214,13 +1214,13 @@ class Generated(unittest.TestCase):
     def test_the_page_has_a_section_for_every_group(self) -> None:
         page = fleet_schema.render_markdown()
         for section in fleet_xml._SECTIONS:
-            self.assertIn(f"### {section.title}\n", page)
-        self.assertIn("## What the schema cannot check\n", page)
-        self.assertIn("### Where the XSD is looser\n", page)
+            self.assertIn(f"### {fleet_schema._heading(section.title)}\n", page)
+        self.assertIn("## What the Schema Cannot Check\n", page)
+        self.assertIn("### Where the XSD is Looser\n", page)
 
     def test_the_page_lists_the_removed_elements(self) -> None:
         page = fleet_schema.render_markdown()
-        start = page.index("### Removed elements\n")
+        start = page.index("### Removed Elements\n")
         section = page[start:page.index("\n## ", start)]
         rows = [line for line in section.splitlines()
                 if line.startswith("| `<")]
@@ -2158,7 +2158,7 @@ class Shipped(unittest.TestCase):
 
     def test_the_site_has_the_page(self) -> None:
         config = (REPO_ROOT / ".mkdocs.yml").read_text()
-        self.assertRegex(config, r"(?m)^  - .*: fleet-xml\.md$")
+        self.assertRegex(config, r"(?m)^ +- .*: fleet-xml\.md$")
 
 
 _WORDS = ("zero one two three four five six seven eight nine ten eleven "

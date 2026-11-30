@@ -38,7 +38,7 @@ with a hyphen. It is imported as `qemu_tool`, with an underscore, through
 | [Publishing](publishing.md) | `vm_artifact`, `publish_qcow`, `publish_prune` |
 | [Command line](cli.md) | `cli` |
 
-## Modules left out
+## Modules Left Out
 
 Two modules are on no page, because there is nothing in them to show:
 

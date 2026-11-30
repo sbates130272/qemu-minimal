@@ -2,7 +2,9 @@
 title: Performance trends
 ---
 
-This page is generated during the Pages publish from retained benchmark history on
-`gh-pages`, using the latest rocjitsu and hipFile fio report artifacts as inputs.
+This page is written during the Pages publish by
+`scripts/render-site-perf.py`, from the benchmark history kept on `gh-pages`
+and the badge JSON the benchmark lanes upload.
 
-*No data has been published yet. Run the Pages workflow to generate this page.*
+*This is the placeholder in the repository. The published page has the
+latest reading of each tracked number, its trend and its history.*

@@ -16,7 +16,7 @@ from typing import Dict, List, Optional
 METRICS = (
     {
         "key": "gemm",
-        "label": "Rocjitsu GEMM",
+        "label": "rocjitsu GEMM",
         "badge_file": "badge-gemm.json",
         "source": ("rocjitsu", "badge-gemm.json"),
         "base_unit": "FLOP/s",
@@ -24,7 +24,7 @@ METRICS = (
     },
     {
         "key": "hipfile",
-        "label": "Rocjitsu HipFile",
+        "label": "rocjitsu hipFile",
         "badge_file": "badge-hipfile.json",
         "source": ("rocjitsu", "badge-hipfile.json"),
         "base_unit": "B/s",
@@ -32,7 +32,7 @@ METRICS = (
     },
     {
         "key": "hipfile-fio",
-        "label": "HipFile Fio",
+        "label": "hipFile fio",
         "badge_file": "badge-hipfile-fio.json",
         "source": ("hipfile-fio", "badge-hipfile-fio.json"),
         "base_unit": "B/s",
@@ -40,7 +40,7 @@ METRICS = (
     },
     {
         "key": "ernic-p4-bw",
-        "label": "Ernic P4 FP8 BW",
+        "label": "ernic P4 FP8 BW",
         "badge_file": "badge-ernic-p4-bw.json",
         "source": ("ernic", "badge-ernic-p4-bw.json"),
         "base_unit": "B/s",
@@ -103,13 +103,13 @@ METRICS = (
 # main. That step is the change and not a regression or a win in the code
 # under test.
 NOTES = (
-    ("2026-11-18", "HipFile Fio",
+    ("2026-11-18", "hipFile fio",
      "fio is built from the 3.43 release, the first with the libhipfile "
      "engine, where it was a master commit between 3.42 and 3.43. It is "
      "still built in the guest before the run: no published golden image "
      "carries it yet. One baked after this change has it under "
      "`/opt/fio-hipfile`, and the build is then skipped."),
-    ("2026-11-18", "Rocjitsu HipFile, HipFile Fio",
+    ("2026-11-18", "rocjitsu hipFile, hipFile fio",
      "The stack's NVMe is pointed at the guest's GPU BAR "
      "(`<vm-nvme-vram>`), so hipFile's direct path maps GPU memory, where "
      "it most likely went through QEMU's 4 KiB bounce buffer before "
@@ -168,6 +168,9 @@ CHART_COLORS = {
 
 BADGE_RE = re.compile(r"^([0-9]+(?:\.[0-9]+)?)\s*([kMGT]?)([A-Za-z/]+)$")
 RECORD_TIME_FMT = "%Y-%m-%d %H:%M UTC"
+# Readings in a sparkline, and rows in a group's table of recent publishes.
+SPARK_READINGS = 20
+RECENT_RUNS = 10
 
 
 @dataclass
@@ -366,95 +369,199 @@ def write_badges(perf_dir: Path, history: List[Dict]) -> None:
         )
 
 
-def _svg_points(values: List[float], width: int, height: int, padding: int) -> str:
-    if len(values) == 1:
-        return f"{width / 2:.1f},{height / 2:.1f}"
-    vmin = min(values)
-    vmax = max(values)
-    if math.isclose(vmin, vmax):
-        vmin *= 0.95
-        vmax *= 1.05 if vmax else 1.0
-    usable_w = width - 2 * padding
-    usable_h = height - 2 * padding
-    points = []
-    for idx, value in enumerate(values):
-        x = padding + usable_w * idx / max(len(values) - 1, 1)
-        y = padding + usable_h * (1 - ((value - vmin) / (vmax - vmin)))
-        points.append(f"{x:.1f},{y:.1f}")
-    return " ".join(points)
+# How the page groups the metrics: one tab each, in this order. Every metric
+# is in exactly one group; a test holds that.
+GROUPS = (
+    ("GPU and hipFile", ("gemm", "hipfile", "hipfile-fio")),
+    ("NIC and SDXI", ("ernic-p4-bw", "sdxi-bw")),
+    ("Storage", ("storage-nic-nvmeof", "storage-nvmeof", "storage-nfs",
+                 "storage-hipfile-nvmeof", "storage-hipfile-nfs")),
+)
+
+# Text and rules in a mid grey that reads on a light and on a dark page: the
+# charts are images, so they cannot follow the site's own palette.
+CHART_INK = "#7a8594"
+CHART_RULE = "#7a859455"
+
+
+def metric_meta(key: str) -> Dict:
+    return next(meta for meta in METRICS if meta["key"] == key)
+
+
+def _when(row: Dict) -> Optional[datetime]:
+    try:
+        return datetime.strptime(row.get("generated", ""), RECORD_TIME_FMT)
+    except ValueError:
+        return None
+
+
+def readings(history: List[Dict], key: str) -> List[Dict]:
+    """One metric's readings with consecutive repeats collapsed, oldest first.
+
+    The same collapsing as distinct_values(), for the same reason: a row is a
+    publish, and a publish re-records numbers no job refreshed. Each reading
+    keeps the time and commit of the publish that first carried it.
+    """
+    out: List[Dict] = []
+    for row in history:
+        metric = row.get("metrics", {}).get(key)
+        if not metric or metric.get("value") is None:
+            continue
+        value = float(metric["value"])
+        if out and math.isclose(out[-1]["value"], value):
+            continue
+        out.append({"value": value, "display": metric.get("display", ""),
+                    "when": _when(row), "sha": row.get("sha", "?")})
+    return out
+
+
+def _positions(series: List[Dict]) -> List[float]:
+    """Each reading's place from 0 (oldest) to 1 (newest), by time.
+
+    By order when a reading has no usable time or they are all at one time.
+    """
+    times = [r["when"] for r in series]
+    if len(series) < 2:
+        return [0.5] * len(series)
+    if any(t is None for t in times) or times[0] == times[-1]:
+        return [i / (len(series) - 1) for i in range(len(series))]
+    span = (times[-1] - times[0]).total_seconds()
+    return [(t - times[0]).total_seconds() / span for t in times]
+
+
+def _scale(values: List[float]):
+    """The range a sparkline covers: the readings' own, widened if flat."""
+    low, high = min(values), max(values)
+    if math.isclose(low, high):
+        pad = abs(high) * 0.05 or 1.0
+        low, high = low - pad, high + pad
+    return low, high
+
+
+def _chart_scale(values: List[float]):
+    """The range a chart covers: from zero, with a little room above.
+
+    From zero because these are rates: an axis that starts at the smallest
+    reading draws ordinary run-to-run swing as a collapse.
+    """
+    high = max(max(values), 0.0)
+    return 0.0, (high * 1.08) or 1.0
+
+
+def _polyline(series: List[Dict], left: float, top: float, width: float,
+              height: float, low: float, high: float) -> List[tuple]:
+    return [(left + width * x, top + height * (1 - (r["value"] - low) / (high - low)))
+            for x, r in zip(_positions(series), series)]
+
+
+def notes_for(meta: Dict) -> List[tuple]:
+    return [(date, text) for date, what, text in NOTES
+            if what == "all" or meta["label"] in [w.strip() for w in what.split(",")]]
+
+
+def chart_svg(meta: Dict, history: List[Dict]) -> Optional[str]:
+    series = readings(history, meta["key"])
+    if not series:
+        return None
+    width, height = 560, 250
+    left, right, top, bottom = 92, 16, 46, 34
+    plot_w, plot_h = width - left - right, height - top - bottom
+    values = [r["value"] for r in series]
+    low, high = _chart_scale(values)
+    points = _polyline(series, left, top, plot_w, plot_h, low, high)
+    color = CHART_COLORS[meta["key"]]
+    unit = meta["base_unit"]
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+        f'width="100%" role="img" aria-label="{meta["label"]} trend">',
+        f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="10" '
+        f'fill="none" stroke="{CHART_RULE}"/>',
+        f'<text x="16" y="26" fill="{color}" font-family="system-ui,sans-serif" '
+        f'font-size="15" font-weight="700">{meta["label"]}</text>',
+        f'<text x="{width - 16}" y="26" text-anchor="end" fill="{CHART_INK}" '
+        f'font-family="system-ui,sans-serif" font-size="13" font-weight="600">'
+        f'latest {series[-1]["display"]}</text>',
+    ]
+    # Three rules with their values: the range the readings cover.
+    for frac in (0.0, 0.5, 1.0):
+        value = max(values) * frac
+        y = top + plot_h * (1 - (value - low) / (high - low))
+        parts.append(f'<line x1="{left}" y1="{y:.1f}" x2="{width - right}" y2="{y:.1f}" '
+                     f'stroke="{CHART_RULE}" stroke-width="1"/>')
+        parts.append(f'<text x="{left - 8}" y="{y + 4:.1f}" text-anchor="end" fill="{CHART_INK}" '
+                     f'font-family="system-ui,sans-serif" font-size="11">'
+                     f'{scale_value(value, unit) if value else "0"}</text>')
+    # The baseline the latest reading is judged against.
+    baseline = baseline_for(history, meta["key"])
+    if baseline is not None and low <= baseline <= high:
+        y = top + plot_h * (1 - (baseline - low) / (high - low))
+        parts.append(f'<line x1="{left}" y1="{y:.1f}" x2="{width - right}" y2="{y:.1f}" '
+                     f'stroke="{color}" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>')
+    # A dotted rule where what the metric measures changed.
+    times = [r["when"] for r in series]
+    if len(series) > 1 and all(times) and times[0] != times[-1]:
+        span = (times[-1] - times[0]).total_seconds()
+        for date, _ in notes_for(meta):
+            at = datetime.strptime(date, "%Y-%m-%d")
+            if times[0] < at < times[-1]:
+                x = left + plot_w * (at - times[0]).total_seconds() / span
+                parts.append(f'<line x1="{x:.1f}" y1="{top}" x2="{x:.1f}" y2="{top + plot_h}" '
+                             f'stroke="{CHART_INK}" stroke-width="1" stroke-dasharray="2 3"/>')
+    path = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
+    if len(points) > 1:
+        parts.append(f'<polyline fill="none" stroke="{color}" stroke-width="2.5" '
+                     f'stroke-linejoin="round" stroke-linecap="round" points="{path}"/>')
+    if len(points) <= 40:
+        parts += [f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.5" fill="{color}"/>' for x, y in points[:-1]]
+    x, y = points[-1]
+    parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="{color}"/>')
+    first = times[0].strftime("%Y-%m-%d") if times[0] else series[0]["sha"]
+    last = times[-1].strftime("%Y-%m-%d") if times[-1] else series[-1]["sha"]
+    foot = height - 12
+    parts.append(f'<text x="{left}" y="{foot}" fill="{CHART_INK}" font-family="system-ui,sans-serif" '
+                 f'font-size="11">{first}</text>')
+    parts.append(f'<text x="{left + plot_w / 2:.0f}" y="{foot}" text-anchor="middle" fill="{CHART_INK}" '
+                 f'font-family="system-ui,sans-serif" font-size="11">{len(series)} readings</text>')
+    parts.append(f'<text x="{width - right}" y="{foot}" text-anchor="end" fill="{CHART_INK}" '
+                 f'font-family="system-ui,sans-serif" font-size="11">{last}</text>')
+    parts.append("</svg>")
+    return "\n".join(parts) + "\n"
+
+
+def spark_svg(meta: Dict, history: List[Dict]) -> Optional[str]:
+    """A word-sized trend of the last readings, for the summary table."""
+    series = readings(history, meta["key"])[-SPARK_READINGS:]
+    if not series:
+        return None
+    width, height, pad = 120, 28, 4
+    low, high = _scale([r["value"] for r in series])
+    # By order, not by time: a sparkline is the shape of the last readings.
+    step = (width - 2 * pad) / max(len(series) - 1, 1)
+    points = [(pad + step * i if len(series) > 1 else width / 2,
+               pad + (height - 2 * pad) * (1 - (r["value"] - low) / (high - low)))
+              for i, r in enumerate(series)]
+    color = CHART_COLORS[meta["key"]]
+    path = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
+    x, y = points[-1]
+    line = (f'<polyline fill="none" stroke="{color}" stroke-width="2" stroke-linejoin="round" '
+            f'points="{path}"/>' if len(points) > 1 else "")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+            f'width="{width}" height="{height}" role="img" aria-label="{meta["label"]} recent trend">'
+            f'{line}<circle cx="{x:.1f}" cy="{y:.1f}" r="3" fill="{color}"/></svg>\n')
 
 
 def write_chart(perf_dir: Path, meta: Dict, history: List[Dict]) -> bool:
-    series = [
-        (row.get("sha", "?"), row["metrics"][meta["key"]]["value"], row["metrics"][meta["key"]]["display"])
-        for row in history
-        if row.get("metrics", {}).get(meta["key"])
-    ]
-    if not series:
+    svg = chart_svg(meta, history)
+    if svg is None:
         return False
-    width = 680
-    height = 220
-    padding = 28
-    values = [value for _, value, _ in series]
-    points = _svg_points(values, width, height, padding)
-    label_latest = series[-1][2]
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="100%" role="img" aria-label="{meta['label']} trend">
-  <rect width="100%" height="100%" rx="18" fill="#ffffff" stroke="#d9e2f0"/>
-  <polyline fill="none" stroke="{CHART_COLORS[meta['key']]}" stroke-width="4" points="{points}"/>
-  <text x="28" y="34" fill="#111827" font-family="system-ui,sans-serif" font-size="18" font-weight="700">{meta['label']}</text>
-  <text x="28" y="56" fill="#4b5563" font-family="system-ui,sans-serif" font-size="12">oldest run at left, newest at right</text>
-  <text x="28" y="190" fill="#6b7280" font-family="system-ui,sans-serif" font-size="12">{series[0][0]}</text>
-  <text x="652" y="190" text-anchor="end" fill="#6b7280" font-family="system-ui,sans-serif" font-size="12">{series[-1][0]}</text>
-  <text x="652" y="34" text-anchor="end" fill="#111827" font-family="system-ui,sans-serif" font-size="14" font-weight="700">latest: {label_latest}</text>
-</svg>
-'''
     (perf_dir / f"chart-{meta['key']}.svg").write_text(svg)
+    (perf_dir / f"spark-{meta['key']}.svg").write_text(spark_svg(meta, history))
     return True
 
 
 def write_history(history_path: Path, history: List[Dict]) -> None:
     history_path.parent.mkdir(parents=True, exist_ok=True)
     history_path.write_text("".join(json.dumps(row) + "\n" for row in history))
-
-
-def history_rows(history: List[Dict]) -> str:
-    rows = []
-    for row in history[-10:]:
-        metrics = row.get("metrics", {})
-        cells = [row.get("sha", "?"), row.get("generated", "unknown")] + [
-            metrics.get(meta["key"], {}).get("display", "n/a") for meta in METRICS
-        ]
-        rows.append("| " + " | ".join(cells) + " |")
-    if rows:
-        return "\n".join(rows)
-    return "| No retained runs yet | - |" + " - |" * len(METRICS)
-
-
-def latest_metric_rows(history: List[Dict]) -> str:
-    metrics = history[-1].get("metrics", {}) if history else {}
-    rows = []
-    for meta in METRICS:
-        metric = metrics.get(meta["key"])
-        if not metric:
-            rows.append(f"| {meta['label']} | n/a | - | no data |")
-            continue
-        baseline = baseline_for(history, meta["key"])
-        state = health(float(metric["value"]), baseline, meta["higher_is_better"])
-        if baseline is None:
-            verdict = "no baseline yet"
-            baseline_cell = "-"
-        else:
-            verdict = {
-                COLOR_OK: "within tolerance",
-                COLOR_WARN: "watch",
-                COLOR_REGRESSED: "regressed",
-            }[state["color"]]
-            verdict = f"{verdict} ({state['delta']:+.0f}%)"
-            baseline_cell = scale_value(baseline, meta["base_unit"])
-        rows.append(
-            f"| {meta['label']} | {metric['display']} | {baseline_cell} | {verdict} |"
-        )
-    return "\n".join(rows)
 
 
 BADGE_URL = (
@@ -467,58 +574,131 @@ def notes_rows() -> str:
     return "\n".join(f"| {date} | {what} | {text} |" for date, what, text in NOTES)
 
 
+VERDICTS = {
+    COLOR_OK: ("ok", "within tolerance"),
+    COLOR_WARN: ("watch", "watch"),
+    COLOR_REGRESSED: ("regressed", "regressed"),
+}
+
+
+def verdict_for(meta: Dict, history: List[Dict]):
+    """(css class, words, baseline display) for a metric's latest reading."""
+    metric = (history[-1].get("metrics", {}) if history else {}).get(meta["key"])
+    if not metric:
+        return "missing", "no data", "-"
+    baseline = baseline_for(history, meta["key"])
+    state = health(float(metric["value"]), baseline, meta["higher_is_better"])
+    if baseline is None:
+        return "new", "no baseline yet", "-"
+    css, words = VERDICTS[state["color"]]
+    return css, f"{words} ({state['delta']:+.0f}%)", scale_value(baseline, meta["base_unit"])
+
+
+def summary_table(history: List[Dict], charted: set) -> str:
+    latest = history[-1].get("metrics", {}) if history else {}
+    lines = ["| Metric | Last Readings | Latest | Baseline | Verdict |",
+             "| --- | --- | --- | --- | --- |"]
+    for group, keys in GROUPS:
+        lines.append(f"| **{group}** | | | | |")
+        for key in keys:
+            meta = metric_meta(key)
+            css, words, baseline = verdict_for(meta, history)
+            spark = (f'![{meta["label"]} recent trend](spark-{key}.svg)'
+                     if key in charted else "")
+            value = latest.get(key, {}).get("display", "n/a")
+            lines.append(f'| {meta["label"]} | {spark} | {value} | {baseline} | '
+                         f'<span class="perf-verdict perf-{css}">{words}</span> |')
+    return "\n".join(lines)
+
+
+def recent_rows(history: List[Dict], keys: tuple, limit: int = RECENT_RUNS) -> str:
+    """The last publishes at which one of these metrics changed, newest first."""
+    rows, previous = [], None
+    for row in history:
+        metrics = row.get("metrics", {})
+        now = tuple(metrics.get(key, {}).get("display") for key in keys)
+        if not any(now) or now == previous:
+            continue
+        previous = now
+        rows.append("| " + " | ".join(
+            [f'`{row.get("sha", "?")}`', row.get("generated", "unknown")]
+            + [value or "n/a" for value in now]) + " |")
+    if not rows:
+        return "| No retained runs yet | - |" + " - |" * len(keys)
+    return "\n".join(reversed(rows[-limit:]))
+
+
+def _indent(text: str) -> str:
+    return "\n".join(("    " + line) if line else "" for line in text.splitlines())
+
+
+def group_tabs(history: List[Dict], charted: set) -> str:
+    tabs = []
+    for group, keys in GROUPS:
+        shown = [key for key in keys if key in charted]
+        charts = "\n".join(
+            f'<img src="chart-{key}.svg" alt="{metric_meta(key)["label"]} trend" loading="lazy">'
+            for key in shown)
+        head = ("| Commit | Published | "
+                + " | ".join(metric_meta(key)["label"] for key in keys)
+                + " |\n|" + " --- |" * (len(keys) + 2))
+        body = "\n\n".join([
+            (f'<div class="perf-grid">\n{charts}\n</div>' if shown
+             else "No retained readings yet."),
+            f"The last {RECENT_RUNS} publishes at which one of these changed, newest first:",
+            f"{head}\n{recent_rows(history, keys)}",
+        ])
+        tabs.append(f'=== "{group}"\n\n{_indent(body)}')
+    return "\n\n".join(tabs)
+
+
 def write_perf_page(site_dir: Path, history: List[Dict]) -> None:
     perf_dir = site_dir / "perf"
     perf_dir.mkdir(parents=True, exist_ok=True)
-    charts = [meta for meta in METRICS if write_chart(perf_dir, meta, history)]
-    chart_blocks = "\n".join(
-        f"### {meta['label']}\n\n![{meta['label']} trend](chart-{meta['key']}.svg)"
-        for meta in charts
-    )
+    charted = {meta["key"] for meta in METRICS if write_chart(perf_dir, meta, history)}
     latest = history[-1] if history else None
     latest_generated = latest.get("generated", "unknown") if latest else "unknown"
     latest_sha = latest.get("sha", "unknown") if latest else "unknown"
     badges = "\n".join(
         f"![{meta['label']}]({BADGE_URL}{meta['badge_file']})" for meta in METRICS
     )
-    history_head = "| Commit | Generated | " + " | ".join(
-        meta["label"] for meta in METRICS
-    ) + " |\n|" + " --- |" * (len(METRICS) + 2)
     body = f"""---
-title: Performance trends
+title: Performance Trends
 ---
 
-This page is generated during the Pages publish from retained benchmark history on
-`gh-pages`, using the badge JSON the benchmark jobs upload as inputs. It mirrors
-the same basic model used by the ROCm/rocm-ernic site: badges for the latest
-published numbers, a durable history file, and a trend page regenerated as new
-CI data lands.
+The numbers the benchmark lanes measure, kept as a history on `gh-pages` and
+redrawn at every publish. Last published from `{latest_sha}` at
+**{latest_generated}**.
 
-## Latest published snapshot
+## Latest
 
-Generated from `{latest_sha}` at **{latest_generated}**.
+{summary_table(history, charted)}
 
-{badges}
+??? info "How the Verdict is Worked Out"
 
-Badge colour is health, not branding. Each latest reading is compared against
-the mean of the previous {BASELINE_WINDOW} *distinct* readings — consecutive
-republishes of an unchanged number are collapsed first, because a publish
-re-records every artifact it finds, including ones no job refreshed. Green is
-at or above {REGRESSION_WARN_RATIO:.0%} of that
-baseline, amber down to {REGRESSION_FAIL_RATIO:.0%}, red below it, and blue
-means there is not yet a second distinct reading to compare against. The band
-is wide on purpose: these benchmarks run against an emulated GPU over
-vfio-user and swing hard between runs.
+    Each latest reading is compared against the mean of the previous
+    {BASELINE_WINDOW} *distinct* readings. Consecutive republishes of an
+    unchanged number are collapsed first, because a publish re-records every
+    artifact it finds, including ones no job refreshed. A reading is within
+    tolerance at or above {REGRESSION_WARN_RATIO:.0%} of that baseline, a
+    watch down to {REGRESSION_FAIL_RATIO:.0%}, and regressed below it; "no
+    baseline yet" means there is not a second distinct reading to compare
+    against. The band is wide on purpose: these benchmarks run against an
+    emulated GPU over vfio-user and swing hard between runs.
 
-| Metric | Latest value | Baseline (last {BASELINE_WINDOW} distinct) | Verdict |
-| --- | --- | --- | --- |
-{latest_metric_rows(history)}
+    The badges carry the same verdict as their colour:
 
-## Trend charts
+{_indent(badges)}
 
-{chart_blocks if chart_blocks else 'No retained benchmark history yet.'}
+## Trends
 
-## Changes to what is measured
+Every distinct reading, by date. The dashed line is the baseline the latest
+reading is judged against; a dotted vertical rule is a change to what the
+metric measures, listed below.
+
+{group_tabs(history, charted)}
+
+## Changes to What is Measured
 
 A step in a chart on or after one of these dates, at the first daily run
 after the change reached main, is the change named here.
@@ -527,10 +707,7 @@ after the change reached main, is the change named here.
 | --- | --- | --- |
 {notes_rows()}
 
-## Recent runs
-
-{history_head}
-{history_rows(history)}
+The whole history is in [history.jsonl](history.jsonl), one line a publish.
 """
     (perf_dir / "index.md").write_text(body)
 

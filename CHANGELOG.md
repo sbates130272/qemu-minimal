@@ -173,6 +173,37 @@ All notable changes to this project will be documented in this file.
   unit-tested and rendered through `generate_stack`), a translating IOMMU, and
   any lane.
 
+### Changed
+
+- **The site has a user guide, and it is the man page.** Each section of
+  `qemu-tool.1` is a page under "User guide": every subcommand with its
+  options, the settings file, the environment, the examples. The pages are
+  built from the man page when the site is built, so they cannot disagree
+  with it. The "Documentation" page, which described the site and not the
+  tool, is gone, and so is the "edit this page" link, which on most pages
+  opened a placeholder.
+- **The site's navigation is tabs across the top**, with a sidebar for the
+  open tab only, and a plain landing page in place of the hero and cards.
+  Headings across the site use Capitals as the First Letter.
+- **The tracked numbers are named one way everywhere**: `rocjitsu GEMM`,
+  `rocjitsu hipFile`, `hipFile fio` and `ernic P4 FP8 BW`, where the badges
+  and the performance page had `Rocjitsu HipFile`, `HipFile Fio` and
+  `Ernic P4 FP8 BW`.
+- **The site has a Reports section again.** What each report lane wrote
+  about its latest run is published as a page: the storage tests, the
+  rocm-golden stack's tests and the guest each benchmark ran on, and the
+  vm-basic guest. Each page names the run and the commit it came from, and
+  keeps the last report when a lane's artifact has expired. The rocm-golden
+  lane uploads its reports as a new artifact, `report-rocm-golden`; until it
+  next runs that page is empty. `scripts/render-site-reports.py` writes the
+  pages at publish.
+- **The performance page is shorter and easier to read.** A summary table
+  with a sparkline, the latest reading, its baseline and the verdict for
+  each of the ten tracked numbers, then a tab for each group of metrics
+  with its charts side by side. A chart's axis now starts at zero and plots
+  each distinct reading by date, with the baseline and the dates at which
+  what a metric measures changed.
+
 ### Fixed
 
 - **`quick-start` waited for ever on healthy guests when an ssh-agent held
