@@ -1124,7 +1124,7 @@ the same basic model used by the ROCm/rocm-ernic site: badges for the latest
 published numbers, a durable history file, and a trend page regenerated as new
 CI data lands.</p>
 <h2 id="latest-published-snapshot">Latest published snapshot<a class="headerlink" href="#latest-published-snapshot" title="Permanent link">&para;</a></h2>
-<p>Generated from <code>1781d9d6</code> at <strong>2026-11-30 20:58 UTC</strong>.</p>
+<p>Generated from <code>1781d9d6</code> at <strong>2026-11-30 22:20 UTC</strong>.</p>
 <p><img alt="Rocjitsu GEMM" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-gemm.json" />
 <img alt="Rocjitsu HipFile" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-hipfile.json" />
 <img alt="HipFile Fio" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-hipfile-fio.json" />
@@ -1186,33 +1186,33 @@ vfio-user and swing hard between runs.</p>
 </tr>
 <tr>
 <td>NVMe-oF in NIC</td>
-<td>241 MB/s</td>
-<td>101 MB/s</td>
-<td>within tolerance (+138%)</td>
+<td>111 MB/s</td>
+<td>129 MB/s</td>
+<td>watch (-14%)</td>
 </tr>
 <tr>
 <td>NVMe-oF RDMA</td>
-<td>116 MB/s</td>
-<td>52.1 MB/s</td>
-<td>within tolerance (+123%)</td>
+<td>54.7 MB/s</td>
+<td>64.9 MB/s</td>
+<td>watch (-16%)</td>
 </tr>
 <tr>
 <td>NFS RDMA</td>
-<td>36.6 MB/s</td>
-<td>34.2 MB/s</td>
-<td>within tolerance (+7%)</td>
+<td>28.4 MB/s</td>
+<td>34.7 MB/s</td>
+<td>watch (-18%)</td>
 </tr>
 <tr>
 <td>hipFile NVMe-oF</td>
-<td>183 MB/s</td>
-<td>118 MB/s</td>
-<td>within tolerance (+55%)</td>
+<td>102 MB/s</td>
+<td>131 MB/s</td>
+<td>regressed (-22%)</td>
 </tr>
 <tr>
 <td>hipFile NFS RDMA</td>
-<td>194 MB/s</td>
-<td>95.7 MB/s</td>
-<td>within tolerance (+103%)</td>
+<td>102 MB/s</td>
+<td>115 MB/s</td>
+<td>watch (-12%)</td>
 </tr>
 </tbody>
 </table>
@@ -1285,20 +1285,6 @@ after the change reached main, is the change named here.</p>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>48a74659</td>
-<td>2026-11-27 17:59 UTC</td>
-<td>468 kFLOP/s</td>
-<td>564 MB/s</td>
-<td>589 MB/s</td>
-<td>131.4 MB/s</td>
-<td>2780.3 MB/s</td>
-<td>144 MB/s</td>
-<td>87.8 MB/s</td>
-<td>49 MB/s</td>
-<td>194 MB/s</td>
-<td>153 MB/s</td>
-</tr>
 <tr>
 <td>48a74659</td>
 <td>2026-11-27 19:06 UTC</td>
@@ -1424,6 +1410,20 @@ after the change reached main, is the change named here.</p>
 <td>36.6 MB/s</td>
 <td>183 MB/s</td>
 <td>194 MB/s</td>
+</tr>
+<tr>
+<td>1781d9d6</td>
+<td>2026-11-30 22:20 UTC</td>
+<td>321 kFLOP/s</td>
+<td>496 MB/s</td>
+<td>512 MB/s</td>
+<td>82.4 MB/s</td>
+<td>1729.0 MB/s</td>
+<td>111 MB/s</td>
+<td>54.7 MB/s</td>
+<td>28.4 MB/s</td>
+<td>102 MB/s</td>
+<td>102 MB/s</td>
 </tr>
 </tbody>
 </table>
