@@ -341,7 +341,7 @@ class IndexPage(unittest.TestCase):
                 "in the page's order")
 
     def test_every_excluded_module_is_named_with_a_reason(self) -> None:
-        section = self.text.split("## Modules left out", 1)[1]
+        section = self.text.split("## Modules Left Out", 1)[1]
         for name in EXCLUDED:
             rows = [line for line in section.splitlines()
                     if line.startswith(f"| `{name}`")]
@@ -364,7 +364,7 @@ class Config(unittest.TestCase):
     def test_every_page_is_in_the_nav_once(self) -> None:
         for page in pages():
             self.assertEqual(
-                len(re.findall(rf"(?m)^      - (?:.*: )?api/{page}$",
+                len(re.findall(rf"(?m)^ +- (?:.*: )?api/{page}$",
                                self.text)), 1,
                 f"docs/api/{page} is under \"Python API\" in the nav once")
 
@@ -418,11 +418,17 @@ class Config(unittest.TestCase):
                              ["<section", "data-search-exclude>",
                               "{{", "super()", "}}", "</section>"])
 
-    def test_the_edit_link_names_the_branch_that_exists(self) -> None:
-        # With no edit_uri, MkDocs derives edit/master/docs/ from a GitHub
-        # repo_url (EditURI in mkdocs/config/config_options.py, 1.6.1), and
-        # the repository's branch is main.
-        self.assertRegex(self.text, r"(?m)^edit_uri: edit/main/docs/$")
+    def test_there_is_no_edit_link(self) -> None:
+        # Most pages are written at build: the user guide from the man page,
+        # the API pages from docstrings, the performance and report pages
+        # from CI. An "edit this page" link opened a placeholder, or a file
+        # that does not exist. Leaving edit_uri out does not turn it off:
+        # MkDocs then derives edit/master/docs/ from a GitHub repo_url
+        # (EditURI in mkdocs/config/config_options.py, 1.6.1), a branch this
+        # repository does not have. An empty one does.
+        self.assertRegex(self.text, r'(?m)^edit_uri: ""$')
+        self.assertNotIn("content.action.edit", self.text)
+        self.assertNotIn("content.action.view", self.text)
 
 
 class Workflow(unittest.TestCase):

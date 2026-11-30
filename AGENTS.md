@@ -8468,10 +8468,162 @@ branch (Settings > Pages > Source = "Deploy from a branch", `gh-pages` /
 (root)), not from a Pages artifact. `.github/workflows/qemu-minimal-publish-pages.yml`
 is the only workflow that writes that branch.
 
-**The site carries documentation and performance trends, and no guest
-reports.** It is built with MkDocs from `docs/`, plus a `perf/` page that
-`scripts/render-site-perf.py` writes from the numbers the benchmark workflow
-uploads.
+**The site carries documentation, performance trends and, since
+2026-11-27, the report lanes' reports.** It is built with MkDocs from
+`docs/`, plus a `perf/` page that `scripts/render-site-perf.py` writes from
+the numbers the benchmark workflows upload and a `reports/` section that
+`scripts/render-site-reports.py` writes from the markdown the report lanes
+upload. Reports had been taken off the site; the owner asked for them back.
+
+**The user guide is the man page, built into pages when the site is
+built.** `.mkdocs/man_guide.py` is a MkDocs hook (`hooks:` in `.mkdocs.yml`):
+its `on_files` converts `qemu/qemu-tool/man/qemu-tool.1` and adds one page
+under `guide/` for each `.SH` section. Nothing it writes is committed, and
+the guide cannot say what the man page does not. It replaced the
+"Documentation" page, which described the site and not the tool; what that
+page said about the tracked numbers is on the Publishing page.
+
+- **The site's navigation is tabs**, since the same day
+  (`navigation.tabs`): Home, User Guide, XML Schema, Python API,
+  Performance and Reports across the top, and the sidebar shows only the
+  open tab's pages. XML Schema is the fleet XML reference page; "How This
+  Site is Built" is the second page of the Performance tab. Before, every section's pages were listed in one sidebar,
+  and the guide's 23 crowded it. In the sidebar a section's name is a small
+  upper-case label and its pages are set in from it (`extra.css`), so the
+  two are not mistaken for each other. The owner asked for both.
+- **The guide's pages are grouped by `NAV` in the hook**: **Commands**
+  (one page for each `qemu-tool` command, with that command's own flags),
+  **Flags**, **Examples** and **Environment and Files**. A test holds
+  Commands to the commands the man page's SYNOPSIS names.
+- **The man page's SETTINGS FILE section has no guide page.** The site has
+  one page about the settings file, the generated fleet XML reference, and
+  the owner chose not to have a second. `ELSEWHERE` in the hook maps the
+  section to `fleet-xml.md`, and its name in bold links there from any
+  guide page. What that section says that the reference does not (how
+  `--xml` layers merge, the search path, which settings are per guest) is
+  therefore in the man page and the README and not on the site.
+- **Flags lists the flags in the sidebar.** It is the SHARED OPTIONS
+  section, the flags `run-vm` and `gen-vm` share: one page with all of
+  them (`guide/flags/index.md`) and, after it, a page for each
+  (`flags()` in the hook: a `.TP` outside any `.RS`, named for its first
+  flag without the dashes, so `--kvm | --no-kvm` is `flags/kvm`). The nav
+  lists them by hand, since MkDocs' nav cannot be generated from a hook
+  without replacing it; the test builds the expected list from the man
+  page and names a flag the nav lacks. A flag specific to one command is on
+  that command's page.
+- **Headings use Capitals as the First Letter**, where possible: the
+  owner's rule for the site. `title_case()` in the hook and in
+  `render-site-reports.py` applies it to the man page's `.SS` titles and to
+  the headings of an uploaded report; hand-written and generated pages are
+  written that way (`fleet_schema.py`'s headings among them, so
+  `docs/fleet-xml.md` was regenerated). A command name, a product name
+  (`hipFile`, `rocjitsu`), a word with a capital or digit in it, and code
+  stay as written. Small words are lower case unless they open the
+  heading, and "is" is one of them by the owner's rule: "What is Running",
+  "Where the XSD is Looser".
+- **The landing page is a plain page**: what the project is, a quick
+  start, a table of the site's sections, the badges in a table. The hero,
+  the pill buttons and the cards are gone, and with them the styles only
+  they used.
+- **`SECTIONS` in the hook is the list of pages**: `.SH` title to page name
+  and title, in the order of the navigation. NAME and SYNOPSIS are folded
+  into the first page; AUTHOR and SEE ALSO are left out. A section of the
+  man page that is in none of those **fails the build**, and so does a page
+  whose section is gone, so a new section means a row there and its line in
+  the nav. `tests/test_man_guide.py` holds the nav to the table.
+- **A macro the converter does not know is an error**, not text dropped in
+  silence. It handles the ones the page uses: `.SH .SS .PP .TP .IP .RS .RE
+  .EX .EE .nf .fi`, the font macros and `\fB \fI \fR`.
+- **How it reads the page.** A `.TP` is a definition (the `def_list`
+  extension): the tag is the term. `.IP` with no tag continues the
+  definition, `.PP` ends it, `.RS` nests inside it. `.EX` and `.nf` are
+  code blocks, unescaped. Bold is code (an option, a command, a value)
+  unless it reads as prose: a capitalised word or phrase stays bold, and a
+  bold SECTION NAME becomes a link to that section's page. Text is escaped
+  so that `<vm-count>`, `*`, `[` and a backtick show as written.
+- **The tests** run the converter on small pieces of man source, and on
+  the real page: every section a page, every option (a `.TP` tag starting
+  `--`) present in the guide as code, no roff left outside code blocks, and
+  no accidental `][`, which mkdocs-autorefs would warn about under
+  `--strict`.
+- publish-pages now also runs on a push that changes
+  `qemu/qemu-tool/man/**`.
+- **Built by hand on 2026-11-27**: `mkdocs build --strict` with the hook
+  exits 0 and writes 23 guide pages. **Not seen in a browser by me**; the
+  definition lists and nested lists were checked in the built HTML only as
+  far as counting `<dt>` elements.
+
+**The Reports section.** Three pages and an index, one page a report:
+
+| Page | Artifact | Uploaded by | Holds |
+|---|---|---|---|
+| `reports/storage` | `report-storage` | Report for storage | the test table, and what each client's tests printed |
+| `reports/rocm-golden` | `report-rocm-golden` | Report for vm-rocm-golden | what quick-start's tests said of each guest (`<stack>/artifacts/*.md`), and the guest report each of the four benchmark steps wrote |
+| `reports/vm-basic` | `vm-report-1vm` | Report for vm-basic | its one guest report |
+
+- **The names are in one table**, `REPORTS` in the script: the slug (page
+  and input directory), the artifact, the lane's workflow `name:` and the
+  order and tab label of the files. `tests/test_render_site_reports.py`
+  (`Wiring`) holds it to the workflow's `fetch_report` lines, to an upload
+  step of the named lane, to the `workflow_run` triggers and to the nav.
+- **`fetch_report` in publish-pages** asks the artifact API for the newest
+  unexpired artifact of that name, unpacks its `*.md` files flat, and
+  writes a `meta.json` beside them with the run id, the commit and the
+  time, which is where a page's "from run ..., commit ..." line comes from.
+- **A page shows the latest run only, and outlives its artifact.** The
+  files are published again as `reports/data/<slug>.json`, and the next
+  publish reads the site's own copy (`--previous gh-pages/reports/data`)
+  when a lane has no unexpired artifact. The site is rebuilt from nothing
+  at each publish, so without that a report would vanish when its artifact
+  expired.
+- **The pages committed under `docs/reports/` are placeholders**, exactly
+  what the script writes when given nothing, held equal by a test. They
+  exist because the nav names them and `Gen Compose Check` builds the site
+  with no artifacts. Do not commit a run's report there.
+- **What a lane uploads is handled as input.** Front matter goes; a
+  heading moves one level down; a link or image whose target is not
+  absolute is reduced to its text, because the build is strict and one
+  unresolvable link would fail the publish and the performance page with
+  it; a `<details>` block becomes a collapsed admonition, since
+  Python-Markdown does not render markdown inside raw HTML; code fences are
+  left byte for byte. The run details are used only when they have the
+  form of a run id, a commit and a time.
+- **A report with several files is a tab a file.**
+- **Run by hand on 2026-11-27**: the script on the real `report-storage`
+  and `vm-report-1vm` artifacts, and on a stand-in for the golden one
+  (those two files under the golden file names), then `mkdocs build
+  --strict` of the whole site with that content, which exits 0. The
+  workflow's artifact query and its `unzip -j '*.md'` were run against the
+  real artifacts. **Not run**: the publish workflow, the golden lane's new
+  upload steps, so no `report-rocm-golden` artifact exists yet and that
+  page reads "No report has been published yet" until the lane next runs;
+  and nobody has looked at the pages in a browser.
+
+**The performance page was redrawn the same day**, because ten charts in
+one column and a twelve-column table had become long. It is now: one
+summary table grouped by `GROUPS` (GPU and hipFile; NIC and SDXI; Storage)
+with a sparkline, the latest reading, its baseline and the verdict for
+each metric; then a tab a group holding that group's charts side by side
+(`.perf-grid` in `extra.css`) and a table of the last ten publishes at
+which one of its metrics changed; then the notes. How the verdict is
+worked out, and the badges, are in a collapsed block.
+
+- **A chart's axis starts at zero.** These are rates, and an axis from the
+  smallest reading drew two storage readings, 87.8 and 58.1 MB/s, as a
+  fall to nothing.
+- **A chart plots distinct readings by date** (`readings()`, the same
+  collapsing as `distinct_values()`), not one point a publish by position.
+  It carries three rules with their values, the baseline as a dashed line,
+  a dotted vertical rule at each `NOTES` date that applies to the metric,
+  the first and last date and the count of readings.
+- **The charts are images**, so they cannot follow the site's palette:
+  they use a mid grey for text and rules and no background, which was
+  looked at on white and on a dark background (rendered with cairosvg).
+- `chart-<key>.svg` keeps its name; `spark-<key>.svg` is new. A metric
+  with no reading has neither, and the page links neither.
+- **The five storage metrics read "watch" or "regressed" after two runs.**
+  That is two small transfers apart, which is what was predicted when the
+  lane was added, not a regression in anything.
 
 **The publish step writes `.nojekyll`; `mkdocs build` does not.** GitHub
 Pages runs Jekyll over a branch it serves unless the branch has a
@@ -8567,7 +8719,7 @@ interfaces.
   directive in its prose)
   and on a directory under `docs/api/`: mkdocs renders every page there,
   in the nav or not, and `::: qemu_tool.ports` appended to
-  `docs/documentation.md`, or put in a new `docs/api/more/x.md`, used to
+  a page under `docs/`, or put in a new `docs/api/more/x.md`, used to
   leave the test green with the module on two pages. A page is a file
   with any suffix mkdocs renders, `.markdown`, `.mdown`, `.mkdn` and
   `.mkd` as well as `.md` (`MARKDOWN` in the test, from mkdocs 1.6.1):
@@ -8611,11 +8763,12 @@ interfaces.
   module. `FleetConfig`, `FleetXml` and `VMConfig` have a class docstring
   for the same reason; `QemuCaps` and `LibvirtXml` have none and render
   as a heading over their members.
-- **`edit_uri: edit/main/docs/`.** With none set, MkDocs derives
-  `edit/master/docs/` from a GitHub `repo_url`, a branch this repository
-  does not have, so the edit link Material shows was wrong on every page
-  of the site and since before the API pages. On an API page the link
-  opens the page's `:::` file, not the docstrings.
+- **There is no "edit this page" link**, since 2026-11-27: `edit_uri: ""`
+  and no `content.action.edit` feature. Most pages are written at build
+  (the user guide, the API pages, the performance and report pages), so
+  the link opened a placeholder or nothing. The empty value is what turns
+  it off: with none set, MkDocs derives `edit/master/docs/` from a GitHub
+  `repo_url`, a branch this repository does not have. A test holds it.
 - **The pages are large, because the source is on them, and the search
   index is not.** Two builds, rounded, because a page's size moves with
   every docstring and an exact byte count is out of date at the next
@@ -8696,8 +8849,10 @@ documented behaviour and not something seen. Nobody has looked at the
 pages in a browser, so the site search itself has not been tried: what
 was read is `search_index.json`.
 
-There are five tracked metrics and four artifacts, all uploaded by
-`report-for-vm-rocm-golden`:
+There are ten tracked metrics and five artifacts. `perf-storage` carries
+the five storage rates and is uploaded by the storage report lane (see "The
+storage stack"); the other four artifacts, with five metrics, are uploaded
+by `report-for-vm-rocm-golden`:
 
 | Artifact | Metric |
 |---|---|
@@ -8853,8 +9008,8 @@ plausible placeholder rather than to an error. It replaced a separate
 `report-for-quickstart` lane. The daily run is the documented quickstart file
 again, now that `rocm-golden.xml` is it.
 
-`report-for-vm-basic` still exists as a post-merge test, and still uploads a
-report artifact that nothing fetches.
+`report-for-vm-basic` still exists as a post-merge test. Its report
+artifact, `vm-report-1vm`, is what the site's vm-basic report page shows.
 
 **`quickstart-boot` is the PR-time half.** The daily lane finds a broken
 quickstart the morning after the merge; `Gen Compose Check` renders

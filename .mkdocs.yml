@@ -1,24 +1,30 @@
 site_name: qemu-minimal
 site_description: >-
-  Documentation, reports, and performance tracking for qemu-minimal — a
-  minimal QEMU compose stack for rocm-ernic and rocjitsu GPU emulation.
+  Documentation, CI reports and performance trends for qemu-minimal: QEMU
+  compose stacks for rocm-ernic, rocjitsu GPU emulation, SDXI and storage.
 site_url: https://sbates130272.github.io/qemu-minimal/
 repo_url: https://github.com/sbates130272/qemu-minimal
 repo_name: sbates130272/qemu-minimal
-# The "edit this page" link. MkDocs's default for a GitHub repo_url is
-# edit/master/docs/, and the branch is main.
-edit_uri: edit/main/docs/
+# No "edit this page" link. Most pages are written at build (the user guide
+# from the man page, the API pages from docstrings, the performance and
+# report pages from CI), so the link opened a placeholder or nothing. An
+# empty edit_uri is what turns it off: unset, MkDocs derives one from
+# repo_url.
+edit_uri: ""
 docs_dir: docs
 
 theme:
   name: material
   features:
+    # The top-level entries are tabs across the top, and the sidebar shows
+    # the pages of the tab that is open, in named sections.
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.indexes
     - navigation.sections
     - navigation.top
     - toc.follow
     - content.code.copy
-    - content.action.edit
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -37,6 +43,11 @@ theme:
 
 extra_css:
   - stylesheets/extra.css
+
+# The user guide (guide/) is built from the man page by this hook, a page a
+# section, and is committed nowhere.
+hooks:
+  - .mkdocs/man_guide.py
 
 # The Python API pages (docs/api/) are built from the docstrings of the
 # qemu_tool package by mkdocstrings. Nothing they show is committed.
@@ -78,25 +89,77 @@ plugins:
 
 nav:
   - Home: index.md
-  - Documentation: documentation.md
-  - Fleet XML reference: fleet-xml.md
+  # Built from qemu/qemu-tool/man/qemu-tool.1 by .mkdocs/man_guide.py. The
+  # pages, their titles and their grouping are SECTIONS and NAV there; a
+  # test holds the two equal.
+  - User Guide:
+      - guide/index.md
+      - Commands:
+          - quick-start: guide/quick-start.md
+          - check: guide/check.md
+          - gen-vm: guide/gen-vm.md
+          - run-vm: guide/run-vm.md
+          - gen-compose: guide/gen-compose.md
+          - compose: guide/compose.md
+          - down: guide/down.md
+          - list: guide/list.md
+          - inspect: guide/inspect.md
+          - ssh: guide/ssh.md
+          - qcow: guide/qcow.md
+          - publish-qcow: guide/publish-qcow.md
+          - publish-qcow-prune: guide/publish-qcow-prune.md
+          - ernic-stats: guide/ernic-stats.md
+          - fleet-schema: guide/fleet-schema.md
+          - man: guide/man.md
+      # The flags run-vm and gen-vm share: the page that has them all, then
+      # a page each, so the sidebar lists them. The test names any that the
+      # man page has and this list lacks.
+      - Flags:
+          - guide/flags/index.md
+          - "--xml": guide/flags/xml.md
+          - "--vm-name": guide/flags/vm-name.md
+          - "--arch": guide/flags/arch.md
+          - "--vcpus": guide/flags/vcpus.md
+          - "--vmem": guide/flags/vmem.md
+          - "--images": guide/flags/images.md
+          - "--ssh-port": guide/flags/ssh-port.md
+          - "--mac": guide/flags/mac.md
+          - "--kvm": guide/flags/kvm.md
+          - "--qemu-path": guide/flags/qemu-path.md
+          - "--domain": guide/flags/domain.md
+      - Examples:
+          - guide/examples/index.md
+      - Environment and Files:
+          - Environment Variables: guide/environment.md
+          - Files: guide/files.md
+          - Guest Identification: guide/vm-identification.md
+  - XML Schema: fleet-xml.md
   - Python API:
       - api/index.md
-      - Settings and fleet XML: api/settings.md
-      - Stack generation: api/stacks.md
+      - Settings and Fleet XML: api/settings.md
+      - Stack Generation: api/stacks.md
       - Guests: api/guests.md
-      - Quick start: api/quick-start.md
+      - Quick Start: api/quick-start.md
       - Inspection: api/inspection.md
       - Teardown: api/teardown.md
       - Publishing: api/publishing.md
-      - Command line: api/cli.md
-  - Publishing: publishing.md
-  - Performance: perf/index.md
+      - Command Line: api/cli.md
+  - Performance:
+      - perf/index.md
+      - How This Site is Built: publishing.md
+  # Written by scripts/render-site-reports.py at publish, over the committed
+  # placeholders, from the markdown the report lanes upload.
+  - Reports:
+      - reports/index.md
+      - Storage Stack: reports/storage.md
+      - rocm-golden Stack: reports/rocm-golden.md
+      - vm-basic Guest: reports/vm-basic.md
 
 markdown_extensions:
   - admonition
   - tables
   - attr_list
+  - def_list
   - md_in_html
   - toc:
       permalink: true
