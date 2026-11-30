@@ -120,7 +120,7 @@ class Blocks(unittest.TestCase):
 
     def test_a_macro_the_converter_does_not_know_is_an_error(self):
         with self.assertRaises(mg.ManError):
-            md(".TS\ntable\n.TE")
+            md(".TS\ntable")
 
     def test_an_example_that_is_never_closed_is_an_error(self):
         with self.assertRaises(mg.ManError):
