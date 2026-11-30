@@ -1,9 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 220" width="100%" role="img" aria-label="SDXI copy BW trend">
-  <rect width="100%" height="100%" rx="18" fill="#ffffff" stroke="#d9e2f0"/>
-  <polyline fill="none" stroke="#0071C5" stroke-width="4" points="28.0,184.0 43.2,174.4 58.4,169.4 73.7,88.3 88.9,88.3 104.1,142.5 119.3,39.9 134.5,39.9 149.8,61.6 165.0,118.5 180.2,120.5 195.4,28.0 210.6,174.5 225.9,148.2 241.1,148.3 256.3,140.9 271.5,140.9 286.7,93.5 302.0,93.5 317.2,51.6 332.4,51.6 347.6,51.6 362.8,155.4 378.0,186.6 393.3,135.0 408.5,107.9 423.7,107.9 438.9,129.6 454.1,129.6 469.4,192.0 484.6,192.0 499.8,68.4 515.0,68.4 530.2,68.4 545.5,142.0 560.7,142.0 575.9,76.8 591.1,76.8 606.3,102.8 621.6,102.8 636.8,127.9 652.0,127.9"/>
-  <text x="28" y="34" fill="#111827" font-family="system-ui,sans-serif" font-size="18" font-weight="700">SDXI copy BW</text>
-  <text x="28" y="56" fill="#4b5563" font-family="system-ui,sans-serif" font-size="12">oldest run at left, newest at right</text>
-  <text x="28" y="190" fill="#6b7280" font-family="system-ui,sans-serif" font-size="12">481c8928</text>
-  <text x="652" y="190" text-anchor="end" fill="#6b7280" font-family="system-ui,sans-serif" font-size="12">1781d9d6</text>
-  <text x="652" y="34" text-anchor="end" fill="#111827" font-family="system-ui,sans-serif" font-size="14" font-weight="700">latest: 1729.0 MB/s</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="100%" role="img" aria-label="SDXI copy BW trend">
+<rect x="0.5" y="0.5" width="559" height="249" rx="10" fill="none" stroke="#7a859455"/>
+<text x="16" y="26" fill="#0071C5" font-family="system-ui,sans-serif" font-size="15" font-weight="700">SDXI copy BW</text>
+<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 1729.0 MB/s</text>
+<line x1="92" y1="216.0" x2="544" y2="216.0" stroke="#7a859455" stroke-width="1"/>
+<text x="84" y="220.0" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">0</text>
+<line x1="92" y1="137.3" x2="544" y2="137.3" stroke="#7a859455" stroke-width="1"/>
+<text x="84" y="141.3" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">1.75 GB/s</text>
+<line x1="92" y1="58.6" x2="544" y2="58.6" stroke="#7a859455" stroke-width="1"/>
+<text x="84" y="62.6" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">3.49 GB/s</text>
+<line x1="92" y1="129.0" x2="544" y2="129.0" stroke="#0071C5" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
+<line x1="97.2" y1="46" x2="97.2" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<polyline fill="none" stroke="#0071C5" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,182.8 95.3,175.1 96.2,171.2 121.9,106.6 131.0,149.7 156.7,68.1 161.9,85.3 163.5,130.6 164.6,132.2 188.2,58.6 190.3,175.2 191.0,154.3 224.5,154.3 259.3,148.4 297.3,110.7 299.8,77.3 305.6,160.0 333.7,184.8 367.1,143.7 401.3,122.2 403.2,139.5 408.3,189.1 435.6,90.7 440.4,149.3 468.5,97.5 503.4,118.1 544.0,138.1"/>
+<circle cx="92.0" cy="182.8" r="2.5" fill="#0071C5"/>
+<circle cx="95.3" cy="175.1" r="2.5" fill="#0071C5"/>
+<circle cx="96.2" cy="171.2" r="2.5" fill="#0071C5"/>
+<circle cx="121.9" cy="106.6" r="2.5" fill="#0071C5"/>
+<circle cx="131.0" cy="149.7" r="2.5" fill="#0071C5"/>
+<circle cx="156.7" cy="68.1" r="2.5" fill="#0071C5"/>
+<circle cx="161.9" cy="85.3" r="2.5" fill="#0071C5"/>
+<circle cx="163.5" cy="130.6" r="2.5" fill="#0071C5"/>
+<circle cx="164.6" cy="132.2" r="2.5" fill="#0071C5"/>
+<circle cx="188.2" cy="58.6" r="2.5" fill="#0071C5"/>
+<circle cx="190.3" cy="175.2" r="2.5" fill="#0071C5"/>
+<circle cx="191.0" cy="154.3" r="2.5" fill="#0071C5"/>
+<circle cx="224.5" cy="154.3" r="2.5" fill="#0071C5"/>
+<circle cx="259.3" cy="148.4" r="2.5" fill="#0071C5"/>
+<circle cx="297.3" cy="110.7" r="2.5" fill="#0071C5"/>
+<circle cx="299.8" cy="77.3" r="2.5" fill="#0071C5"/>
+<circle cx="305.6" cy="160.0" r="2.5" fill="#0071C5"/>
+<circle cx="333.7" cy="184.8" r="2.5" fill="#0071C5"/>
+<circle cx="367.1" cy="143.7" r="2.5" fill="#0071C5"/>
+<circle cx="401.3" cy="122.2" r="2.5" fill="#0071C5"/>
+<circle cx="403.2" cy="139.5" r="2.5" fill="#0071C5"/>
+<circle cx="408.3" cy="189.1" r="2.5" fill="#0071C5"/>
+<circle cx="435.6" cy="90.7" r="2.5" fill="#0071C5"/>
+<circle cx="440.4" cy="149.3" r="2.5" fill="#0071C5"/>
+<circle cx="468.5" cy="97.5" r="2.5" fill="#0071C5"/>
+<circle cx="503.4" cy="118.1" r="2.5" fill="#0071C5"/>
+<circle cx="544.0" cy="138.1" r="4.5" fill="#0071C5"/>
+<text x="92" y="238" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-17</text>
+<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">27 readings</text>
+<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-30</text>
 </svg>

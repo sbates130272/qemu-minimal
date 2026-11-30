@@ -6,17 +6,17 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Documentation, reports, and performance tracking for qemu-minimal — a minimal QEMU compose stack for rocm-ernic and rocjitsu GPU emulation.">
+        <meta name="description" content="Documentation, CI reports and performance trends for qemu-minimal: QEMU compose stacks for rocm-ernic, rocjitsu GPU emulation, SDXI and storage.">
       
       
       
         <link rel="canonical" href="https://sbates130272.github.io/qemu-minimal/publishing/">
       
       
-        <link rel="prev" href="../api/cli/">
+        <link rel="prev" href="../perf/">
       
       
-        <link rel="next" href="../perf/">
+        <link rel="next" href="../reports/">
       
       
         
@@ -27,7 +27,7 @@
     
     
       
-        <title>Publishing flow - qemu-minimal</title>
+        <title>How This Site is Built - qemu-minimal</title>
       
     
     
@@ -96,7 +96,7 @@
 
   
 
-<header class="md-header md-header--shadow" data-md-component="header">
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href=".." title="qemu-minimal" class="md-header__button md-logo" aria-label="qemu-minimal" data-md-component="logo">
       
@@ -118,7 +118,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Publishing flow
+              How This Site is Built
             
           </span>
         </div>
@@ -211,13 +211,150 @@
     
   </nav>
   
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../fleet-xml/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  XML Schema
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Python API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../perf/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Performance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reports/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reports
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
 </header>
     
     <div class="md-container" data-md-component="container">
       
       
-        
-          
         
       
       <main class="md-main" data-md-component="main">
@@ -231,8 +368,10 @@
                     
 
 
+  
 
-<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href=".." title="qemu-minimal" class="md-nav__button md-logo" aria-label="qemu-minimal" data-md-component="logo">
       
@@ -290,15 +429,176 @@
   
   
   
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commands
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Commands
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
     <li class="md-nav__item">
-      <a href="../documentation/" class="md-nav__link">
+      <a href="../guide/quick-start/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Documentation
+    quick-start
   
 
     
@@ -307,6 +607,1069 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/check/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    check
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/gen-vm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    gen-vm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/run-vm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    run-vm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/gen-compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    gen-compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/down/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    down
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/list/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    list
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/inspect/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    inspect
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/ssh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ssh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/qcow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    qcow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/publish-qcow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    publish-qcow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/publish-qcow-prune/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    publish-qcow-prune
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/ernic-stats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ernic-stats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/fleet-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fleet-schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/man/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    man
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/flags/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flags
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Flags
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/xml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --xml
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/vm-name/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --vm-name
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/arch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --arch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/vcpus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --vcpus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/vmem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --vmem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/images/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/ssh-port/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --ssh-port
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/mac/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --mac
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/kvm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --kvm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/qemu-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --qemu-path
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/domain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --domain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment and Files
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Environment and Files
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment Variables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/vm-identification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guest Identification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -325,7 +1688,7 @@
   <span class="md-ellipsis">
     
   
-    Fleet XML reference
+    XML Schema
   
 
     
@@ -371,12 +1734,12 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
@@ -402,7 +1765,7 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
@@ -435,7 +1798,7 @@
   <span class="md-ellipsis">
     
   
-    Settings and fleet XML
+    Settings and Fleet XML
   
 
     
@@ -463,7 +1826,7 @@
   <span class="md-ellipsis">
     
   
-    Stack generation
+    Stack Generation
   
 
     
@@ -519,7 +1882,7 @@
   <span class="md-ellipsis">
     
   
-    Quick start
+    Quick Start
   
 
     
@@ -631,7 +1994,7 @@
   <span class="md-ellipsis">
     
   
-    Command line
+    Command Line
   
 
     
@@ -660,6 +2023,80 @@
   
   
   
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../perf/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
     <li class="md-nav__item md-nav__item--active">
       
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
@@ -673,7 +2110,7 @@
   <span class="md-ellipsis">
     
   
-    Publishing
+    How This Site is Built
   
 
     
@@ -691,7 +2128,7 @@
   <span class="md-ellipsis">
     
   
-    Publishing
+    How This Site is Built
   
 
     
@@ -718,7 +2155,18 @@
   <a href="#site-assembly" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Site assembly
+        Site Assembly
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-tracked" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is Tracked
       
     </span>
   </a>
@@ -729,7 +2177,18 @@
   <a href="#performance-tracking-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Performance tracking flow
+        Performance Tracking Flow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reports-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reports Flow
       
     </span>
   </a>
@@ -740,7 +2199,7 @@
   <a href="#adding-another-benchmark" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Adding another benchmark
+        Adding Another Benchmark
       
     </span>
   </a>
@@ -751,7 +2210,7 @@
   <a href="#failure-model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Failure model
+        Failure Model
       
     </span>
   </a>
@@ -765,6 +2224,14 @@
     </li>
   
 
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
     
       
       
@@ -772,15 +2239,88 @@
   
   
   
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reports/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reports
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
     <li class="md-nav__item">
-      <a href="../perf/" class="md-nav__link">
+      <a href="../reports/storage/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Performance
+    Storage Stack
   
 
     
@@ -789,6 +2329,70 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reports/rocm-golden/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    rocm-golden Stack
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reports/vm-basic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    vm-basic Guest
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -821,7 +2425,18 @@
   <a href="#site-assembly" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Site assembly
+        Site Assembly
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-tracked" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is Tracked
       
     </span>
   </a>
@@ -832,7 +2447,18 @@
   <a href="#performance-tracking-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Performance tracking flow
+        Performance Tracking Flow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reports-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reports Flow
       
     </span>
   </a>
@@ -843,7 +2469,7 @@
   <a href="#adding-another-benchmark" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Adding another benchmark
+        Adding Another Benchmark
       
     </span>
   </a>
@@ -854,7 +2480,7 @@
   <a href="#failure-model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Failure model
+        Failure Model
       
     </span>
   </a>
@@ -877,30 +2503,25 @@
                   
 
 
-  
-    <a href="https://github.com/sbates130272/qemu-minimal/edit/main/docs/publishing.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
-      
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
-    </a>
-  
-  
 
+  <h1>How This Site is Built</h1>
 
-  <h1>Publishing</h1>
-
-<h2 id="site-assembly">Site assembly<a class="headerlink" href="#site-assembly" title="Permanent link">&para;</a></h2>
-<p>The published site is built from three sources:</p>
+<h2 id="site-assembly">Site Assembly<a class="headerlink" href="#site-assembly" title="Permanent link">&para;</a></h2>
+<p>The published site is built from four sources:</p>
 <ol>
 <li>Repository-owned Pages content under <code>docs/</code>.</li>
 <li>The docstrings of the <code>qemu_tool</code> package under <code>qemu/qemu-tool/</code>, which
    mkdocstrings turns into the <a href="../api/">Python API</a> pages during the
    build. <code>docs/api/</code> holds only the list of modules for each page.</li>
 <li>The latest unexpired <code>perf-*</code> artifacts uploaded by the benchmark jobs.</li>
+<li>The latest unexpired report artifacts: the markdown each report lane
+   writes about its run.</li>
 </ol>
 <p>The <code>qemu-minimal-publish-pages.yml</code> workflow fetches each artifact by name
-into a scratch directory, regenerates <code>docs/perf/</code> from it, runs <code>mkdocs build</code>
-to produce <code>site/</code>, and pushes the built HTML to the <code>gh-pages</code> branch. The
-artifacts themselves are inputs only and are never published.</p>
+into a scratch directory, regenerates <code>docs/perf/</code> and <code>docs/reports/</code> from
+them, runs <code>mkdocs build</code> to produce <code>site/</code>, and pushes the built HTML to
+the <code>gh-pages</code> branch. The artifacts are inputs: what reaches the site is
+what the two renderers write from them.</p>
 <p>The publish step also writes an empty <code>.nojekyll</code> at the root of the branch.
 GitHub Pages runs Jekyll over a branch that has none, and Jekyll leaves out
 every path that starts with an underscore, such as the stylesheet of the
@@ -913,12 +2534,108 @@ those changes a page.</p>
 runs the same <code>mkdocs build --strict</code> on every pull request and discards the
 result, so a page or a docstring that the build refuses is found before the
 merge.</p>
-<h2 id="performance-tracking-flow">Performance tracking flow<a class="headerlink" href="#performance-tracking-flow" title="Permanent link">&para;</a></h2>
+<h2 id="what-is-tracked">What is Tracked<a class="headerlink" href="#what-is-tracked" title="Permanent link">&para;</a></h2>
+<p>Ten numbers, from two lanes. The performance page lists every change to
+what one of them measures, with its date.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Lane</th>
+<th>Measured on</th>
+<th>Artifact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rocjitsu GEMM</td>
+<td>Report for vm-rocm-golden</td>
+<td>guest 1 of the default stack</td>
+<td><code>perf-rocjitsu</code></td>
+</tr>
+<tr>
+<td>rocjitsu hipFile</td>
+<td>Report for vm-rocm-golden</td>
+<td>guest 1</td>
+<td><code>perf-rocjitsu</code></td>
+</tr>
+<tr>
+<td>hipFile fio</td>
+<td>Report for vm-rocm-golden</td>
+<td>guest 2</td>
+<td><code>perf-hipfile-fio</code></td>
+</tr>
+<tr>
+<td>ernic P4 FP8 BW</td>
+<td>Report for vm-rocm-golden</td>
+<td>guest 1</td>
+<td><code>perf-ernic</code></td>
+</tr>
+<tr>
+<td>SDXI copy BW</td>
+<td>Report for vm-rocm-golden</td>
+<td>guest 1</td>
+<td><code>perf-helios</code></td>
+</tr>
+<tr>
+<td>NVMe-oF in NIC</td>
+<td>Report for storage</td>
+<td>the block namespace of the NVMe-oF target inside the client's NIC</td>
+<td><code>perf-storage</code></td>
+</tr>
+<tr>
+<td>NVMe-oF RDMA</td>
+<td>Report for storage</td>
+<td>a namespace of the server's NVMe-oF target, across the mesh</td>
+<td><code>perf-storage</code></td>
+</tr>
+<tr>
+<td>NFS RDMA</td>
+<td>Report for storage</td>
+<td>a file on the server's NFS export, mounted over RDMA</td>
+<td><code>perf-storage</code></td>
+</tr>
+<tr>
+<td>hipFile NVMe-oF</td>
+<td>Report for storage</td>
+<td>a file on a server namespace read into GPU memory through hipFile's direct path</td>
+<td><code>perf-storage</code></td>
+</tr>
+<tr>
+<td>hipFile NFS RDMA</td>
+<td>Report for storage</td>
+<td>the same from the NFS mount</td>
+<td><code>perf-storage</code></td>
+</tr>
+</tbody>
+</table>
+<p>The first five come from <code>qemu/stacks/rocm-golden.xml</code>, run unmodified: two
+guests from the published rocm-golden image. The storage five come from
+<code>qemu/stacks/storage.xml</code>; each is one small transfer timed once, so they
+move more between runs.</p>
+<h2 id="performance-tracking-flow">Performance Tracking Flow<a class="headerlink" href="#performance-tracking-flow" title="Permanent link">&para;</a></h2>
 <p>Each artifact holds the badge JSON for one benchmark. The publisher reads those
 badges, appends a new record when metrics change, and regenerates the
 performance page and badge JSON from a history file on <code>gh-pages</code>. That keeps
 <code>main</code> free of CI-written history while retaining trends over time.</p>
-<h2 id="adding-another-benchmark">Adding another benchmark<a class="headerlink" href="#adding-another-benchmark" title="Permanent link">&para;</a></h2>
+<h2 id="reports-flow">Reports Flow<a class="headerlink" href="#reports-flow" title="Permanent link">&para;</a></h2>
+<p>Each report lane uploads the markdown it wrote: the storage lane its test
+table and what each client's tests printed, the rocm-golden lane what
+<code>quick-start</code>'s tests said of each guest and the guest report each benchmark
+step wrote, the vm-basic lane its one guest report. The publisher fetches
+each artifact with the run and commit it came from, and
+<code>scripts/render-site-reports.py</code> writes one page a report under
+<a href="../reports/">Reports</a>, with a file a tab where a report has several.</p>
+<p>A report page shows the latest run only. Its files are also published as
+<code>reports/data/&lt;name&gt;.json</code>, so when a lane's artifact has expired the next
+publish still has the last report to show. The pages committed under
+<code>docs/reports/</code> are placeholders the publish overwrites.</p>
+<p>Adding a report: upload its <code>*.md</code> files under a stable artifact name, add
+an entry to <code>REPORTS</code> in <code>scripts/render-site-reports.py</code>, a <code>fetch_report</code>
+line and (for a new workflow) a <code>workflow_run</code> trigger in
+<code>qemu-minimal-publish-pages.yml</code>, a placeholder page under <code>docs/reports/</code>
+and its line in the nav.</p>
+<h2 id="adding-another-benchmark">Adding Another Benchmark<a class="headerlink" href="#adding-another-benchmark" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Have the job upload its <code>badge-*.json</code> under its own stable <code>perf-&lt;name&gt;</code>
    artifact name.</li>
@@ -929,10 +2646,12 @@ performance page and badge JSON from a history file on <code>gh-pages</code>. Th
 <li>Add the metric to <code>METRICS</code> in <code>scripts/render-site-perf.py</code>.</li>
 <li>Add the endpoint badge to the README.</li>
 </ol>
-<h2 id="failure-model">Failure model<a class="headerlink" href="#failure-model" title="Permanent link">&para;</a></h2>
+<h2 id="failure-model">Failure Model<a class="headerlink" href="#failure-model" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A missing or expired artifact leaves that metric's last recorded value in
   the history; its badge reads <code>n/a</code> until a new number arrives.</li>
+<li>A missing or expired report artifact leaves that report's last published
+  copy on its page, with the date of the run it came from.</li>
 <li>Retried Pages publishes rebuild from the latest <code>gh-pages</code> tip before pushing.</li>
 <li>Performance history is regenerated from the seeded <code>gh-pages</code> record, so a
   re-run does not truncate the trend page to one point.</li>
@@ -995,7 +2714,7 @@ performance page and badge JSON from a history file on <code>gh-pages</code>. Th
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "navigation.sections", "navigation.top", "toc.follow", "content.code.copy", "content.action.edit"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.indexes", "navigation.sections", "navigation.top", "toc.follow", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>

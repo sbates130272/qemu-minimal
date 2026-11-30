@@ -6,15 +6,17 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Documentation, reports, and performance tracking for qemu-minimal — a minimal QEMU compose stack for rocm-ernic and rocjitsu GPU emulation.">
+        <meta name="description" content="Documentation, CI reports and performance trends for qemu-minimal: QEMU compose stacks for rocm-ernic, rocjitsu GPU emulation, SDXI and storage.">
       
       
       
         <link rel="canonical" href="https://sbates130272.github.io/qemu-minimal/perf/">
       
       
-        <link rel="prev" href="../publishing/">
+        <link rel="prev" href="../api/cli/">
       
+      
+        <link rel="next" href="../publishing/">
       
       
         
@@ -25,7 +27,7 @@
     
     
       
-        <title>Performance trends - qemu-minimal</title>
+        <title>Performance Trends - qemu-minimal</title>
       
     
     
@@ -80,7 +82,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#latest-published-snapshot" class="md-skip">
+        <a href="#latest" class="md-skip">
           Skip to content
         </a>
       
@@ -94,7 +96,7 @@
 
   
 
-<header class="md-header md-header--shadow" data-md-component="header">
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href=".." title="qemu-minimal" class="md-header__button md-logo" aria-label="qemu-minimal" data-md-component="logo">
       
@@ -116,7 +118,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Performance trends
+              Performance Trends
             
           </span>
         </div>
@@ -209,13 +211,150 @@
     
   </nav>
   
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../fleet-xml/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  XML Schema
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Python API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Performance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reports/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reports
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
 </header>
     
     <div class="md-container" data-md-component="container">
       
       
-        
-          
         
       
       <main class="md-main" data-md-component="main">
@@ -229,8 +368,10 @@
                     
 
 
+  
 
-<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href=".." title="qemu-minimal" class="md-nav__button md-logo" aria-label="qemu-minimal" data-md-component="logo">
       
@@ -288,15 +429,176 @@
   
   
   
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commands
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Commands
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
     <li class="md-nav__item">
-      <a href="../documentation/" class="md-nav__link">
+      <a href="../guide/quick-start/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Documentation
+    quick-start
   
 
     
@@ -305,6 +607,1069 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/check/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    check
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/gen-vm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    gen-vm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/run-vm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    run-vm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/gen-compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    gen-compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/down/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    down
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/list/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    list
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/inspect/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    inspect
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/ssh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ssh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/qcow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    qcow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/publish-qcow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    publish-qcow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/publish-qcow-prune/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    publish-qcow-prune
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/ernic-stats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ernic-stats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/fleet-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fleet-schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/man/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    man
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/flags/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flags
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Flags
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/xml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --xml
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/vm-name/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --vm-name
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/arch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --arch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/vcpus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --vcpus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/vmem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --vmem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/images/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/ssh-port/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --ssh-port
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/mac/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --mac
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/kvm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --kvm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/qemu-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --qemu-path
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/domain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --domain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment and Files
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Environment and Files
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment Variables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/vm-identification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guest Identification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -323,7 +1688,7 @@
   <span class="md-ellipsis">
     
   
-    Fleet XML reference
+    XML Schema
   
 
     
@@ -369,12 +1734,12 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
@@ -400,7 +1765,7 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
@@ -433,7 +1798,7 @@
   <span class="md-ellipsis">
     
   
-    Settings and fleet XML
+    Settings and Fleet XML
   
 
     
@@ -461,7 +1826,7 @@
   <span class="md-ellipsis">
     
   
-    Stack generation
+    Stack Generation
   
 
     
@@ -517,7 +1882,7 @@
   <span class="md-ellipsis">
     
   
-    Quick start
+    Quick Start
   
 
     
@@ -629,7 +1994,116 @@
   <span class="md-ellipsis">
     
   
-    Command line
+    Command Line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./" class="md-nav__link md-nav__link--active">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link md-nav__link--active" for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How This Site is Built
   
 
     
@@ -656,15 +2130,88 @@
   
   
   
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reports/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reports
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
     <li class="md-nav__item">
-      <a href="../publishing/" class="md-nav__link">
+      <a href="../reports/storage/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Publishing
+    Storage Stack
   
 
     
@@ -676,47 +2223,23 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
-    
   
   
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-      
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Performance
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="./" class="md-nav__link md-nav__link--active">
+    <li class="md-nav__item">
+      <a href="../reports/rocm-golden/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Performance
+    rocm-golden Stack
   
 
     
@@ -725,183 +2248,41 @@
   
 
       </a>
-      
-        
+    </li>
+  
 
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+              
+            
+              
+                
   
   
   
   
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#latest-published-snapshot" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Latest published snapshot
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#trend-charts" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Trend charts
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Trend charts">
-      <ul class="md-nav__list">
+    <li class="md-nav__item">
+      <a href="../reports/vm-basic/" class="md-nav__link">
         
-          <li class="md-nav__item">
-  <a href="#rocjitsu-gemm" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Rocjitsu GEMM
-      
-    </span>
-  </a>
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#rocjitsu-hipfile" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Rocjitsu HipFile
-      
-    </span>
-  </a>
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#hipfile-fio" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        HipFile Fio
-      
-    </span>
-  </a>
+  <span class="md-ellipsis">
+    
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#ernic-p4-fp8-bw" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Ernic P4 FP8 BW
-      
-    </span>
-  </a>
+    vm-basic Guest
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#sdxi-copy-bw" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        SDXI copy BW
-      
-    </span>
-  </a>
+
+    
+  </span>
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#nvme-of-in-nic" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        NVMe-oF in NIC
-      
-    </span>
-  </a>
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#nvme-of-rdma" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        NVMe-oF RDMA
-      
-    </span>
-  </a>
+
+      </a>
+    </li>
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#nfs-rdma" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        NFS RDMA
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#hipfile-nvme-of" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        hipFile NVMe-oF
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#hipfile-nfs-rdma" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        hipFile NFS RDMA
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#changes-to-what-is-measured" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Changes to what is measured
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#recent-runs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Recent runs
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
+
+              
+            
+          </ul>
+        </nav>
       
     </li>
   
@@ -932,10 +2313,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#latest-published-snapshot" class="md-nav__link">
+  <a href="#latest" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Latest published snapshot
+        Latest
       
     </span>
   </a>
@@ -943,129 +2324,13 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#trend-charts" class="md-nav__link">
+  <a href="#trends" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Trend charts
+        Trends
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Trend charts">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#rocjitsu-gemm" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Rocjitsu GEMM
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#rocjitsu-hipfile" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Rocjitsu HipFile
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#hipfile-fio" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        HipFile Fio
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#ernic-p4-fp8-bw" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Ernic P4 FP8 BW
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#sdxi-copy-bw" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        SDXI copy BW
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#nvme-of-in-nic" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        NVMe-oF in NIC
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#nvme-of-rdma" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        NVMe-oF RDMA
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#nfs-rdma" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        NFS RDMA
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#hipfile-nvme-of" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        hipFile NVMe-oF
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#hipfile-nfs-rdma" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        hipFile NFS RDMA
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -1073,18 +2338,7 @@
   <a href="#changes-to-what-is-measured" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Changes to what is measured
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#recent-runs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Recent runs
+        Changes to What is Measured
       
     </span>
   </a>
@@ -1107,137 +2361,398 @@
                   
 
 
-  
-    <a href="https://github.com/sbates130272/qemu-minimal/edit/main/docs/perf/index.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
-      
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
-    </a>
-  
-  
 
+  <h1>Performance Trends</h1>
 
-  <h1>Performance</h1>
-
-<p>This page is generated during the Pages publish from retained benchmark history on
-<code>gh-pages</code>, using the badge JSON the benchmark jobs upload as inputs. It mirrors
-the same basic model used by the ROCm/rocm-ernic site: badges for the latest
-published numbers, a durable history file, and a trend page regenerated as new
-CI data lands.</p>
-<h2 id="latest-published-snapshot">Latest published snapshot<a class="headerlink" href="#latest-published-snapshot" title="Permanent link">&para;</a></h2>
-<p>Generated from <code>1781d9d6</code> at <strong>2026-11-30 22:20 UTC</strong>.</p>
-<p><img alt="Rocjitsu GEMM" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-gemm.json" />
-<img alt="Rocjitsu HipFile" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-hipfile.json" />
-<img alt="HipFile Fio" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-hipfile-fio.json" />
-<img alt="Ernic P4 FP8 BW" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-ernic-p4-bw.json" />
+<p>The numbers the benchmark lanes measure, kept as a history on <code>gh-pages</code> and
+redrawn at every publish. Last published from <code>b77378b1</code> at
+<strong>2026-11-30 22:46 UTC</strong>.</p>
+<h2 id="latest">Latest<a class="headerlink" href="#latest" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Last Readings</th>
+<th>Latest</th>
+<th>Baseline</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>GPU and hipFile</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>rocjitsu GEMM</td>
+<td><img alt="rocjitsu GEMM recent trend" src="spark-gemm.svg" /></td>
+<td>321 kFLOP/s</td>
+<td>376 kFLOP/s</td>
+<td><span class="perf-verdict perf-watch">watch (-15%)</span></td>
+</tr>
+<tr>
+<td>rocjitsu hipFile</td>
+<td><img alt="rocjitsu hipFile recent trend" src="spark-hipfile.svg" /></td>
+<td>496 MB/s</td>
+<td>451 MB/s</td>
+<td><span class="perf-verdict perf-ok">within tolerance (+10%)</span></td>
+</tr>
+<tr>
+<td>hipFile fio</td>
+<td><img alt="hipFile fio recent trend" src="spark-hipfile-fio.svg" /></td>
+<td>512 MB/s</td>
+<td>527 MB/s</td>
+<td><span class="perf-verdict perf-ok">within tolerance (-3%)</span></td>
+</tr>
+<tr>
+<td><strong>NIC and SDXI</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>ernic P4 FP8 BW</td>
+<td><img alt="ernic P4 FP8 BW recent trend" src="spark-ernic-p4-bw.svg" /></td>
+<td>82.4 MB/s</td>
+<td>86 MB/s</td>
+<td><span class="perf-verdict perf-ok">within tolerance (-4%)</span></td>
+</tr>
+<tr>
+<td>SDXI copy BW</td>
+<td><img alt="SDXI copy BW recent trend" src="spark-sdxi-bw.svg" /></td>
+<td>1729.0 MB/s</td>
+<td>1.93 GB/s</td>
+<td><span class="perf-verdict perf-watch">watch (-11%)</span></td>
+</tr>
+<tr>
+<td><strong>Storage</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>NVMe-oF in NIC</td>
+<td><img alt="NVMe-oF in NIC recent trend" src="spark-storage-nic-nvmeof.svg" /></td>
+<td>111 MB/s</td>
+<td>129 MB/s</td>
+<td><span class="perf-verdict perf-watch">watch (-14%)</span></td>
+</tr>
+<tr>
+<td>NVMe-oF RDMA</td>
+<td><img alt="NVMe-oF RDMA recent trend" src="spark-storage-nvmeof.svg" /></td>
+<td>54.7 MB/s</td>
+<td>64.9 MB/s</td>
+<td><span class="perf-verdict perf-watch">watch (-16%)</span></td>
+</tr>
+<tr>
+<td>NFS RDMA</td>
+<td><img alt="NFS RDMA recent trend" src="spark-storage-nfs.svg" /></td>
+<td>28.4 MB/s</td>
+<td>34.7 MB/s</td>
+<td><span class="perf-verdict perf-watch">watch (-18%)</span></td>
+</tr>
+<tr>
+<td>hipFile NVMe-oF</td>
+<td><img alt="hipFile NVMe-oF recent trend" src="spark-storage-hipfile-nvmeof.svg" /></td>
+<td>102 MB/s</td>
+<td>131 MB/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-22%)</span></td>
+</tr>
+<tr>
+<td>hipFile NFS RDMA</td>
+<td><img alt="hipFile NFS RDMA recent trend" src="spark-storage-hipfile-nfs.svg" /></td>
+<td>102 MB/s</td>
+<td>115 MB/s</td>
+<td><span class="perf-verdict perf-watch">watch (-12%)</span></td>
+</tr>
+</tbody>
+</table>
+<details class="info">
+<summary>How the Verdict is Worked Out</summary>
+<p>Each latest reading is compared against the mean of the previous
+5 <em>distinct</em> readings. Consecutive republishes of an
+unchanged number are collapsed first, because a publish re-records every
+artifact it finds, including ones no job refreshed. A reading is within
+tolerance at or above 95% of that baseline, a
+watch down to 80%, and regressed below it; "no
+baseline yet" means there is not a second distinct reading to compare
+against. The band is wide on purpose: these benchmarks run against an
+emulated GPU over vfio-user and swing hard between runs.</p>
+<p>The badges carry the same verdict as their colour:</p>
+<p><img alt="rocjitsu GEMM" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-gemm.json" />
+<img alt="rocjitsu hipFile" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-hipfile.json" />
+<img alt="hipFile fio" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-hipfile-fio.json" />
+<img alt="ernic P4 FP8 BW" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-ernic-p4-bw.json" />
 <img alt="SDXI copy BW" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-sdxi-bw.json" />
 <img alt="NVMe-oF in NIC" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-storage-nic-nvmeof.json" />
 <img alt="NVMe-oF RDMA" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-storage-nvmeof.json" />
 <img alt="NFS RDMA" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-storage-nfs.json" />
 <img alt="hipFile NVMe-oF" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-storage-hipfile-nvmeof.json" />
 <img alt="hipFile NFS RDMA" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-storage-hipfile-nfs.json" /></p>
-<p>Badge colour is health, not branding. Each latest reading is compared against
-the mean of the previous 5 <em>distinct</em> readings — consecutive
-republishes of an unchanged number are collapsed first, because a publish
-re-records every artifact it finds, including ones no job refreshed. Green is
-at or above 95% of that
-baseline, amber down to 80%, red below it, and blue
-means there is not yet a second distinct reading to compare against. The band
-is wide on purpose: these benchmarks run against an emulated GPU over
-vfio-user and swing hard between runs.</p>
+</details>
+<h2 id="trends">Trends<a class="headerlink" href="#trends" title="Permanent link">&para;</a></h2>
+<p>Every distinct reading, by date. The dashed line is the baseline the latest
+reading is judged against; a dotted vertical rule is a change to what the
+metric measures, listed below.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">GPU and hipFile</label><label for="__tabbed_1_2">NIC and SDXI</label><label for="__tabbed_1_3">Storage</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p><div class="perf-grid">
+<img src="chart-gemm.svg" alt="rocjitsu GEMM trend" loading="lazy">
+<img src="chart-hipfile.svg" alt="rocjitsu hipFile trend" loading="lazy">
+<img src="chart-hipfile-fio.svg" alt="hipFile fio trend" loading="lazy">
+</div></p>
+<p>The last 10 publishes at which one of these changed, newest first:</p>
 <table>
 <thead>
 <tr>
-<th>Metric</th>
-<th>Latest value</th>
-<th>Baseline (last 5 distinct)</th>
-<th>Verdict</th>
+<th>Commit</th>
+<th>Published</th>
+<th>rocjitsu GEMM</th>
+<th>rocjitsu hipFile</th>
+<th>hipFile fio</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Rocjitsu GEMM</td>
+<td><code>1781d9d6</code></td>
+<td>2026-11-30 20:58 UTC</td>
 <td>321 kFLOP/s</td>
-<td>376 kFLOP/s</td>
-<td>watch (-15%)</td>
-</tr>
-<tr>
-<td>Rocjitsu HipFile</td>
 <td>496 MB/s</td>
-<td>451 MB/s</td>
-<td>within tolerance (+10%)</td>
-</tr>
-<tr>
-<td>HipFile Fio</td>
 <td>512 MB/s</td>
-<td>527 MB/s</td>
-<td>within tolerance (-3%)</td>
 </tr>
 <tr>
-<td>Ernic P4 FP8 BW</td>
-<td>82.4 MB/s</td>
-<td>86 MB/s</td>
-<td>within tolerance (-4%)</td>
+<td><code>1781d9d6</code></td>
+<td>2026-11-29 16:53 UTC</td>
+<td>332 kFLOP/s</td>
+<td>460 MB/s</td>
+<td>473 MB/s</td>
 </tr>
 <tr>
-<td>SDXI copy BW</td>
-<td>1729.0 MB/s</td>
-<td>1.93 GB/s</td>
-<td>watch (-11%)</td>
+<td><code>1781d9d6</code></td>
+<td>2026-11-28 16:47 UTC</td>
+<td>340 kFLOP/s</td>
+<td>554 MB/s</td>
+<td>550 MB/s</td>
 </tr>
 <tr>
-<td>NVMe-oF in NIC</td>
-<td>111 MB/s</td>
-<td>129 MB/s</td>
-<td>watch (-14%)</td>
+<td><code>1781d9d6</code></td>
+<td>2026-11-27 21:21 UTC</td>
+<td>294 kFLOP/s</td>
+<td>453 MB/s</td>
+<td>818 MB/s</td>
 </tr>
 <tr>
-<td>NVMe-oF RDMA</td>
-<td>54.7 MB/s</td>
-<td>64.9 MB/s</td>
-<td>watch (-16%)</td>
+<td><code>48a74659</code></td>
+<td>2026-11-27 17:59 UTC</td>
+<td>468 kFLOP/s</td>
+<td>564 MB/s</td>
+<td>589 MB/s</td>
 </tr>
 <tr>
-<td>NFS RDMA</td>
-<td>28.4 MB/s</td>
-<td>34.7 MB/s</td>
-<td>watch (-18%)</td>
+<td><code>bc5b566c</code></td>
+<td>2026-11-26 23:10 UTC</td>
+<td>447 kFLOP/s</td>
+<td>226 MB/s</td>
+<td>205 MB/s</td>
 </tr>
 <tr>
-<td>hipFile NVMe-oF</td>
-<td>102 MB/s</td>
+<td><code>5ec4c6cd</code></td>
+<td>2026-11-26 19:37 UTC</td>
+<td>288 kFLOP/s</td>
+<td>919 MB/s</td>
+<td>1 GB/s</td>
+</tr>
+<tr>
+<td><code>b7a7012e</code></td>
+<td>2026-11-26 18:17 UTC</td>
+<td>333 kFLOP/s</td>
+<td>564 MB/s</td>
+<td>339 MB/s</td>
+</tr>
+<tr>
+<td><code>b7a7012e</code></td>
+<td>2026-11-25 18:37 UTC</td>
+<td>246 kFLOP/s</td>
+<td>948 MB/s</td>
+<td>737 MB/s</td>
+</tr>
+<tr>
+<td><code>b7a7012e</code></td>
+<td>2026-11-24 19:33 UTC</td>
+<td>441 kFLOP/s</td>
 <td>131 MB/s</td>
-<td>regressed (-22%)</td>
-</tr>
-<tr>
-<td>hipFile NFS RDMA</td>
-<td>102 MB/s</td>
-<td>115 MB/s</td>
-<td>watch (-12%)</td>
+<td>83.5 MB/s</td>
 </tr>
 </tbody>
 </table>
-<h2 id="trend-charts">Trend charts<a class="headerlink" href="#trend-charts" title="Permanent link">&para;</a></h2>
-<h3 id="rocjitsu-gemm">Rocjitsu GEMM<a class="headerlink" href="#rocjitsu-gemm" title="Permanent link">&para;</a></h3>
-<p><img alt="Rocjitsu GEMM trend" src="chart-gemm.svg" /></p>
-<h3 id="rocjitsu-hipfile">Rocjitsu HipFile<a class="headerlink" href="#rocjitsu-hipfile" title="Permanent link">&para;</a></h3>
-<p><img alt="Rocjitsu HipFile trend" src="chart-hipfile.svg" /></p>
-<h3 id="hipfile-fio">HipFile Fio<a class="headerlink" href="#hipfile-fio" title="Permanent link">&para;</a></h3>
-<p><img alt="HipFile Fio trend" src="chart-hipfile-fio.svg" /></p>
-<h3 id="ernic-p4-fp8-bw">Ernic P4 FP8 BW<a class="headerlink" href="#ernic-p4-fp8-bw" title="Permanent link">&para;</a></h3>
-<p><img alt="Ernic P4 FP8 BW trend" src="chart-ernic-p4-bw.svg" /></p>
-<h3 id="sdxi-copy-bw">SDXI copy BW<a class="headerlink" href="#sdxi-copy-bw" title="Permanent link">&para;</a></h3>
-<p><img alt="SDXI copy BW trend" src="chart-sdxi-bw.svg" /></p>
-<h3 id="nvme-of-in-nic">NVMe-oF in NIC<a class="headerlink" href="#nvme-of-in-nic" title="Permanent link">&para;</a></h3>
-<p><img alt="NVMe-oF in NIC trend" src="chart-storage-nic-nvmeof.svg" /></p>
-<h3 id="nvme-of-rdma">NVMe-oF RDMA<a class="headerlink" href="#nvme-of-rdma" title="Permanent link">&para;</a></h3>
-<p><img alt="NVMe-oF RDMA trend" src="chart-storage-nvmeof.svg" /></p>
-<h3 id="nfs-rdma">NFS RDMA<a class="headerlink" href="#nfs-rdma" title="Permanent link">&para;</a></h3>
-<p><img alt="NFS RDMA trend" src="chart-storage-nfs.svg" /></p>
-<h3 id="hipfile-nvme-of">hipFile NVMe-oF<a class="headerlink" href="#hipfile-nvme-of" title="Permanent link">&para;</a></h3>
-<p><img alt="hipFile NVMe-oF trend" src="chart-storage-hipfile-nvmeof.svg" /></p>
-<h3 id="hipfile-nfs-rdma">hipFile NFS RDMA<a class="headerlink" href="#hipfile-nfs-rdma" title="Permanent link">&para;</a></h3>
-<p><img alt="hipFile NFS RDMA trend" src="chart-storage-hipfile-nfs.svg" /></p>
-<h2 id="changes-to-what-is-measured">Changes to what is measured<a class="headerlink" href="#changes-to-what-is-measured" title="Permanent link">&para;</a></h2>
+</div>
+<div class="tabbed-block">
+<p><div class="perf-grid">
+<img src="chart-ernic-p4-bw.svg" alt="ernic P4 FP8 BW trend" loading="lazy">
+<img src="chart-sdxi-bw.svg" alt="SDXI copy BW trend" loading="lazy">
+</div></p>
+<p>The last 10 publishes at which one of these changed, newest first:</p>
+<table>
+<thead>
+<tr>
+<th>Commit</th>
+<th>Published</th>
+<th>ernic P4 FP8 BW</th>
+<th>SDXI copy BW</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1781d9d6</code></td>
+<td>2026-11-30 20:58 UTC</td>
+<td>82.4 MB/s</td>
+<td>1729.0 MB/s</td>
+</tr>
+<tr>
+<td><code>1781d9d6</code></td>
+<td>2026-11-29 16:53 UTC</td>
+<td>83.4 MB/s</td>
+<td>2172.1 MB/s</td>
+</tr>
+<tr>
+<td><code>1781d9d6</code></td>
+<td>2026-11-28 16:47 UTC</td>
+<td>80.4 MB/s</td>
+<td>2631.2 MB/s</td>
+</tr>
+<tr>
+<td><code>1781d9d6</code></td>
+<td>2026-11-27 21:21 UTC</td>
+<td>61.0 MB/s</td>
+<td>1480.2 MB/s</td>
+</tr>
+<tr>
+<td><code>48a74659</code></td>
+<td>2026-11-27 17:59 UTC</td>
+<td>131.4 MB/s</td>
+<td>2780.3 MB/s</td>
+</tr>
+<tr>
+<td><code>bc5b566c</code></td>
+<td>2026-11-26 23:10 UTC</td>
+<td>73.6 MB/s</td>
+<td>596.9 MB/s</td>
+</tr>
+<tr>
+<td><code>5ec4c6cd</code></td>
+<td>2026-11-26 19:37 UTC</td>
+<td>63.1 MB/s</td>
+<td>1698.3 MB/s</td>
+</tr>
+<tr>
+<td><code>b7a7012e</code></td>
+<td>2026-11-26 18:17 UTC</td>
+<td>81.3 MB/s</td>
+<td>2082.4 MB/s</td>
+</tr>
+<tr>
+<td><code>b7a7012e</code></td>
+<td>2026-11-25 18:37 UTC</td>
+<td>58.1 MB/s</td>
+<td>1604.2 MB/s</td>
+</tr>
+<tr>
+<td><code>b7a7012e</code></td>
+<td>2026-11-24 19:33 UTC</td>
+<td>74.0 MB/s</td>
+<td>692.8 MB/s</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="tabbed-block">
+<p><div class="perf-grid">
+<img src="chart-storage-nic-nvmeof.svg" alt="NVMe-oF in NIC trend" loading="lazy">
+<img src="chart-storage-nvmeof.svg" alt="NVMe-oF RDMA trend" loading="lazy">
+<img src="chart-storage-nfs.svg" alt="NFS RDMA trend" loading="lazy">
+<img src="chart-storage-hipfile-nvmeof.svg" alt="hipFile NVMe-oF trend" loading="lazy">
+<img src="chart-storage-hipfile-nfs.svg" alt="hipFile NFS RDMA trend" loading="lazy">
+</div></p>
+<p>The last 10 publishes at which one of these changed, newest first:</p>
+<table>
+<thead>
+<tr>
+<th>Commit</th>
+<th>Published</th>
+<th>NVMe-oF in NIC</th>
+<th>NVMe-oF RDMA</th>
+<th>NFS RDMA</th>
+<th>hipFile NVMe-oF</th>
+<th>hipFile NFS RDMA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1781d9d6</code></td>
+<td>2026-11-30 22:20 UTC</td>
+<td>111 MB/s</td>
+<td>54.7 MB/s</td>
+<td>28.4 MB/s</td>
+<td>102 MB/s</td>
+<td>102 MB/s</td>
+</tr>
+<tr>
+<td><code>1781d9d6</code></td>
+<td>2026-11-29 17:37 UTC</td>
+<td>241 MB/s</td>
+<td>116 MB/s</td>
+<td>36.6 MB/s</td>
+<td>183 MB/s</td>
+<td>194 MB/s</td>
+</tr>
+<tr>
+<td><code>1781d9d6</code></td>
+<td>2026-11-28 17:46 UTC</td>
+<td>54.8 MB/s</td>
+<td>29.9 MB/s</td>
+<td>28.3 MB/s</td>
+<td>80.9 MB/s</td>
+<td>74.2 MB/s</td>
+</tr>
+<tr>
+<td><code>1781d9d6</code></td>
+<td>2026-11-27 21:39 UTC</td>
+<td>74.6 MB/s</td>
+<td>32.5 MB/s</td>
+<td>17.6 MB/s</td>
+<td>77.2 MB/s</td>
+<td>50.5 MB/s</td>
+</tr>
+<tr>
+<td><code>48a74659</code></td>
+<td>2026-11-27 19:06 UTC</td>
+<td>131 MB/s</td>
+<td>58.1 MB/s</td>
+<td>41.8 MB/s</td>
+<td>120 MB/s</td>
+<td>105 MB/s</td>
+</tr>
+<tr>
+<td><code>e856a238</code></td>
+<td>2026-11-26 23:51 UTC</td>
+<td>144 MB/s</td>
+<td>87.8 MB/s</td>
+<td>49 MB/s</td>
+<td>194 MB/s</td>
+<td>153 MB/s</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<h2 id="changes-to-what-is-measured">Changes to What is Measured<a class="headerlink" href="#changes-to-what-is-measured" title="Permanent link">&para;</a></h2>
 <p>A step in a chart on or after one of these dates, at the first daily run
 after the change reached main, is the change named here.</p>
 <table>
@@ -1251,12 +2766,12 @@ after the change reached main, is the change named here.</p>
 <tbody>
 <tr>
 <td>2026-11-18</td>
-<td>HipFile Fio</td>
+<td>hipFile fio</td>
 <td>fio is built from the 3.43 release, the first with the libhipfile engine, where it was a master commit between 3.42 and 3.43. It is still built in the guest before the run: no published golden image carries it yet. One baked after this change has it under <code>/opt/fio-hipfile</code>, and the build is then skipped.</td>
 </tr>
 <tr>
 <td>2026-11-18</td>
-<td>Rocjitsu HipFile, HipFile Fio</td>
+<td>rocjitsu hipFile, hipFile fio</td>
 <td>The stack's NVMe is pointed at the guest's GPU BAR (<code>&lt;vm-nvme-vram&gt;</code>), so hipFile's direct path maps GPU memory, where it most likely went through QEMU's 4 KiB bounce buffer before (inferred, not profiled). Measured by hand before the change: 11 to 13 MB/s without; 831 and 959 MB/s with, one run each.</td>
 </tr>
 <tr>
@@ -1266,167 +2781,7 @@ after the change reached main, is the change named here.</p>
 </tr>
 </tbody>
 </table>
-<h2 id="recent-runs">Recent runs<a class="headerlink" href="#recent-runs" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Commit</th>
-<th>Generated</th>
-<th>Rocjitsu GEMM</th>
-<th>Rocjitsu HipFile</th>
-<th>HipFile Fio</th>
-<th>Ernic P4 FP8 BW</th>
-<th>SDXI copy BW</th>
-<th>NVMe-oF in NIC</th>
-<th>NVMe-oF RDMA</th>
-<th>NFS RDMA</th>
-<th>hipFile NVMe-oF</th>
-<th>hipFile NFS RDMA</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>48a74659</td>
-<td>2026-11-27 19:06 UTC</td>
-<td>468 kFLOP/s</td>
-<td>564 MB/s</td>
-<td>589 MB/s</td>
-<td>131.4 MB/s</td>
-<td>2780.3 MB/s</td>
-<td>131 MB/s</td>
-<td>58.1 MB/s</td>
-<td>41.8 MB/s</td>
-<td>120 MB/s</td>
-<td>105 MB/s</td>
-</tr>
-<tr>
-<td>1781d9d6</td>
-<td>2026-11-27 21:09 UTC</td>
-<td>468 kFLOP/s</td>
-<td>564 MB/s</td>
-<td>589 MB/s</td>
-<td>131.4 MB/s</td>
-<td>2780.3 MB/s</td>
-<td>131 MB/s</td>
-<td>58.1 MB/s</td>
-<td>41.8 MB/s</td>
-<td>120 MB/s</td>
-<td>105 MB/s</td>
-</tr>
-<tr>
-<td>1781d9d6</td>
-<td>2026-11-27 21:21 UTC</td>
-<td>294 kFLOP/s</td>
-<td>453 MB/s</td>
-<td>818 MB/s</td>
-<td>61.0 MB/s</td>
-<td>1480.2 MB/s</td>
-<td>131 MB/s</td>
-<td>58.1 MB/s</td>
-<td>41.8 MB/s</td>
-<td>120 MB/s</td>
-<td>105 MB/s</td>
-</tr>
-<tr>
-<td>1781d9d6</td>
-<td>2026-11-27 21:39 UTC</td>
-<td>294 kFLOP/s</td>
-<td>453 MB/s</td>
-<td>818 MB/s</td>
-<td>61.0 MB/s</td>
-<td>1480.2 MB/s</td>
-<td>74.6 MB/s</td>
-<td>32.5 MB/s</td>
-<td>17.6 MB/s</td>
-<td>77.2 MB/s</td>
-<td>50.5 MB/s</td>
-</tr>
-<tr>
-<td>1781d9d6</td>
-<td>2026-11-28 16:47 UTC</td>
-<td>340 kFLOP/s</td>
-<td>554 MB/s</td>
-<td>550 MB/s</td>
-<td>80.4 MB/s</td>
-<td>2631.2 MB/s</td>
-<td>74.6 MB/s</td>
-<td>32.5 MB/s</td>
-<td>17.6 MB/s</td>
-<td>77.2 MB/s</td>
-<td>50.5 MB/s</td>
-</tr>
-<tr>
-<td>1781d9d6</td>
-<td>2026-11-28 17:46 UTC</td>
-<td>340 kFLOP/s</td>
-<td>554 MB/s</td>
-<td>550 MB/s</td>
-<td>80.4 MB/s</td>
-<td>2631.2 MB/s</td>
-<td>54.8 MB/s</td>
-<td>29.9 MB/s</td>
-<td>28.3 MB/s</td>
-<td>80.9 MB/s</td>
-<td>74.2 MB/s</td>
-</tr>
-<tr>
-<td>1781d9d6</td>
-<td>2026-11-29 16:53 UTC</td>
-<td>332 kFLOP/s</td>
-<td>460 MB/s</td>
-<td>473 MB/s</td>
-<td>83.4 MB/s</td>
-<td>2172.1 MB/s</td>
-<td>54.8 MB/s</td>
-<td>29.9 MB/s</td>
-<td>28.3 MB/s</td>
-<td>80.9 MB/s</td>
-<td>74.2 MB/s</td>
-</tr>
-<tr>
-<td>1781d9d6</td>
-<td>2026-11-29 17:37 UTC</td>
-<td>332 kFLOP/s</td>
-<td>460 MB/s</td>
-<td>473 MB/s</td>
-<td>83.4 MB/s</td>
-<td>2172.1 MB/s</td>
-<td>241 MB/s</td>
-<td>116 MB/s</td>
-<td>36.6 MB/s</td>
-<td>183 MB/s</td>
-<td>194 MB/s</td>
-</tr>
-<tr>
-<td>1781d9d6</td>
-<td>2026-11-30 20:58 UTC</td>
-<td>321 kFLOP/s</td>
-<td>496 MB/s</td>
-<td>512 MB/s</td>
-<td>82.4 MB/s</td>
-<td>1729.0 MB/s</td>
-<td>241 MB/s</td>
-<td>116 MB/s</td>
-<td>36.6 MB/s</td>
-<td>183 MB/s</td>
-<td>194 MB/s</td>
-</tr>
-<tr>
-<td>1781d9d6</td>
-<td>2026-11-30 22:20 UTC</td>
-<td>321 kFLOP/s</td>
-<td>496 MB/s</td>
-<td>512 MB/s</td>
-<td>82.4 MB/s</td>
-<td>1729.0 MB/s</td>
-<td>111 MB/s</td>
-<td>54.7 MB/s</td>
-<td>28.4 MB/s</td>
-<td>102 MB/s</td>
-<td>102 MB/s</td>
-</tr>
-</tbody>
-</table>
+<p>The whole history is in <a href="history.jsonl">history.jsonl</a>, one line a publish.</p>
 
 
 
@@ -1485,7 +2840,7 @@ after the change reached main, is the change named here.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "navigation.sections", "navigation.top", "toc.follow", "content.code.copy", "content.action.edit"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.indexes", "navigation.sections", "navigation.top", "toc.follow", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>

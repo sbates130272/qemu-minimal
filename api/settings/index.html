@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Documentation, reports, and performance tracking for qemu-minimal — a minimal QEMU compose stack for rocm-ernic and rocjitsu GPU emulation.">
+        <meta name="description" content="Documentation, CI reports and performance trends for qemu-minimal: QEMU compose stacks for rocm-ernic, rocjitsu GPU emulation, SDXI and storage.">
       
       
       
@@ -27,7 +27,7 @@
     
     
       
-        <title>Settings and fleet XML - qemu-minimal</title>
+        <title>Settings and Fleet XML - qemu-minimal</title>
       
     
     
@@ -96,7 +96,7 @@
 
   
 
-<header class="md-header md-header--shadow" data-md-component="header">
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="../.." title="qemu-minimal" class="md-header__button md-logo" aria-label="qemu-minimal" data-md-component="logo">
       
@@ -118,7 +118,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Settings and fleet XML
+              Settings and Fleet XML
             
           </span>
         </div>
@@ -211,13 +211,150 @@
     
   </nav>
   
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../fleet-xml/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  XML Schema
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Python API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../perf/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Performance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reports/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reports
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
 </header>
     
     <div class="md-container" data-md-component="container">
       
       
-        
-          
         
       
       <main class="md-main" data-md-component="main">
@@ -231,8 +368,10 @@
                     
 
 
+  
 
-<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href="../.." title="qemu-minimal" class="md-nav__button md-logo" aria-label="qemu-minimal" data-md-component="logo">
       
@@ -290,15 +429,176 @@
   
   
   
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commands
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Commands
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
     <li class="md-nav__item">
-      <a href="../../documentation/" class="md-nav__link">
+      <a href="../../guide/quick-start/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Documentation
+    quick-start
   
 
     
@@ -307,6 +607,1069 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/check/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    check
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/gen-vm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    gen-vm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/run-vm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    run-vm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/gen-compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    gen-compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/down/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    down
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/list/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    list
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/inspect/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    inspect
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/ssh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ssh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/qcow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    qcow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/publish-qcow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    publish-qcow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/publish-qcow-prune/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    publish-qcow-prune
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/ernic-stats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ernic-stats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/fleet-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fleet-schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/man/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    man
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guide/flags/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flags
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Flags
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/flags/xml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --xml
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/flags/vm-name/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --vm-name
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/flags/arch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --arch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/flags/vcpus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --vcpus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/flags/vmem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --vmem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/flags/images/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/flags/ssh-port/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --ssh-port
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/flags/mac/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --mac
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/flags/kvm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --kvm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/flags/qemu-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --qemu-path
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/flags/domain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --domain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../guide/examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment and Files
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Environment and Files
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment Variables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/vm-identification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guest Identification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -325,7 +1688,7 @@
   <span class="md-ellipsis">
     
   
-    Fleet XML reference
+    XML Schema
   
 
     
@@ -374,6 +1737,9 @@
     
       
         
+        
+      
+      
         
       
     
@@ -446,7 +1812,7 @@
   <span class="md-ellipsis">
     
   
-    Settings and fleet XML
+    Settings and Fleet XML
   
 
     
@@ -464,7 +1830,7 @@
   <span class="md-ellipsis">
     
   
-    Settings and fleet XML
+    Settings and Fleet XML
   
 
     
@@ -2165,7 +3531,7 @@
   <span class="md-ellipsis">
     
   
-    Stack generation
+    Stack Generation
   
 
     
@@ -2221,7 +3587,7 @@
   <span class="md-ellipsis">
     
   
-    Quick start
+    Quick Start
   
 
     
@@ -2333,7 +3699,7 @@
   <span class="md-ellipsis">
     
   
-    Command line
+    Command Line
   
 
     
@@ -2360,36 +3726,34 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../publishing/" class="md-nav__link">
+    
+    
+      
         
-  
-  
-  <span class="md-ellipsis">
+          
+        
+      
+        
+      
     
-  
-    Publishing
-  
-
     
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
     
       
       
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../perf/" class="md-nav__link">
         
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../perf/" class="md-nav__link ">
+              
   
   
   <span class="md-ellipsis">
@@ -2403,7 +3767,223 @@
   
   
 
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How This Site is Built
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reports/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reports
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reports/storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Stack
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reports/rocm-golden/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    rocm-golden Stack
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reports/vm-basic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    vm-basic Guest
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -4103,16 +5683,8 @@
                   
 
 
-  
-    <a href="https://github.com/sbates130272/qemu-minimal/edit/main/docs/api/settings.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
-      
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
-    </a>
-  
-  
 
-
-<h1 id="settings-and-fleet-xml">Settings and fleet XML<a class="headerlink" href="#settings-and-fleet-xml" title="Permanent link">&para;</a></h1>
+<h1 id="settings-and-fleet-xml">Settings and Fleet XML<a class="headerlink" href="#settings-and-fleet-xml" title="Permanent link">&para;</a></h1>
 <p>Fleet XML is the only settings format. <code>fleet_xml</code> is the parser and the table the format lives in, <code>settings</code> finds the layers and turns them into what each command needs, and <code>fleet_schema</code> writes the two schemas and the <a href="../../fleet-xml/">reference page</a> from the parser's tables.</p>
 
 
@@ -10373,17 +11945,7 @@ option changes the list with the schema.</p>
   <section data-search-exclude>
                 <details class="mkdocstrings-source">
               <summary>Source code in <code>qemu/qemu-tool/fleet_schema.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1063</span>
-<span class="normal">1064</span>
-<span class="normal">1065</span>
-<span class="normal">1066</span>
-<span class="normal">1067</span>
-<span class="normal">1068</span>
-<span class="normal">1069</span>
-<span class="normal">1070</span>
-<span class="normal">1071</span>
-<span class="normal">1072</span>
-<span class="normal">1073</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1073</span>
 <span class="normal">1074</span>
 <span class="normal">1075</span>
 <span class="normal">1076</span>
@@ -10932,7 +12494,17 @@ option changes the list with the schema.</p>
 <span class="normal">1619</span>
 <span class="normal">1620</span>
 <span class="normal">1621</span>
-<span class="normal">1622</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">render_markdown</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="normal">1622</span>
+<span class="normal">1623</span>
+<span class="normal">1624</span>
+<span class="normal">1625</span>
+<span class="normal">1626</span>
+<span class="normal">1627</span>
+<span class="normal">1628</span>
+<span class="normal">1629</span>
+<span class="normal">1630</span>
+<span class="normal">1631</span>
+<span class="normal">1632</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">render_markdown</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The reference page: every element, the &lt;devices&gt; grammar, the schema."""</span>
     <span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">add</span> <span class="o">=</span> <span class="n">lines</span><span class="o">.</span><span class="n">append</span>
@@ -10941,7 +12513,7 @@ option changes the list with the schema.</p>
         <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
         <span class="n">add</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
 
-    <span class="n">para</span><span class="p">(</span><span class="s2">"# Fleet XML reference"</span><span class="p">)</span>
+    <span class="n">para</span><span class="p">(</span><span class="s2">"# Fleet XML Reference"</span><span class="p">)</span>
     <span class="n">para</span><span class="p">(</span>
         <span class="s2">"&lt;!-- GENERATED by `qemu-tool fleet-schema --format md` from the "</span>
         <span class="s2">"tables in"</span><span class="p">,</span>
@@ -10965,7 +12537,7 @@ option changes the list with the schema.</p>
         <span class="s2">"FILE` reports everything wrong with a file, and is the check that "</span>
         <span class="s2">"counts."</span><span class="p">)</span>
 
-    <span class="n">para</span><span class="p">(</span><span class="s2">"## The format"</span><span class="p">)</span>
+    <span class="n">para</span><span class="p">(</span><span class="s2">"## The Format"</span><span class="p">)</span>
     <span class="n">para</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"A file is one `&lt;fleet&gt;` element in the namespace `</span><span class="si">{</span><span class="n">fx</span><span class="o">.</span><span class="n">NS_FLEET</span><span class="si">}</span><span class="s2">`. "</span>
         <span class="s2">"Each setting"</span><span class="p">,</span>
@@ -10993,7 +12565,7 @@ option changes the list with the schema.</p>
         <span class="s2">"sets. The"</span><span class="p">,</span>
         <span class="s2">"schemas and this page describe one file."</span><span class="p">)</span>
 
-    <span class="n">para</span><span class="p">(</span><span class="s2">"## Value kinds"</span><span class="p">)</span>
+    <span class="n">para</span><span class="p">(</span><span class="s2">"## Value Kinds"</span><span class="p">)</span>
     <span class="n">para</span><span class="p">(</span>
         <span class="s2">"Every setting has a kind, which is how the parser reads its text. "</span>
         <span class="s2">"White space"</span><span class="p">,</span>
@@ -11020,7 +12592,7 @@ option changes the list with the schema.</p>
         <span class="s2">"column matters"</span><span class="p">,</span>
         <span class="s2">"to code that does."</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">section</span> <span class="ow">in</span> <span class="n">fx</span><span class="o">.</span><span class="n">_SECTIONS</span><span class="p">:</span>
-        <span class="n">para</span><span class="p">(</span><span class="sa">f</span><span class="s2">"### </span><span class="si">{</span><span class="n">section</span><span class="o">.</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">para</span><span class="p">(</span><span class="sa">f</span><span class="s2">"### </span><span class="si">{</span><span class="n">_heading</span><span class="p">(</span><span class="n">section</span><span class="o">.</span><span class="n">title</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">para</span><span class="p">(</span><span class="n">_md</span><span class="p">(</span><span class="n">_sentence</span><span class="p">(</span><span class="n">section</span><span class="o">.</span><span class="n">intro</span><span class="p">)))</span>
         <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">setting</span> <span class="ow">in</span> <span class="n">section</span><span class="o">.</span><span class="n">settings</span><span class="p">:</span>
@@ -11036,7 +12608,7 @@ option changes the list with the schema.</p>
             <span class="p">(</span><span class="s2">"Element"</span><span class="p">,</span> <span class="s2">"Kind"</span><span class="p">,</span> <span class="s2">"Default"</span><span class="p">,</span> <span class="s2">"Sparse"</span><span class="p">,</span> <span class="s2">"Description"</span><span class="p">),</span> <span class="n">rows</span><span class="p">))</span>
         <span class="n">add</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
 
-    <span class="n">para</span><span class="p">(</span><span class="s2">"### Removed elements"</span><span class="p">)</span>
+    <span class="n">para</span><span class="p">(</span><span class="s2">"### Removed Elements"</span><span class="p">)</span>
     <span class="n">para</span><span class="p">(</span>
         <span class="s2">"These were elements of the format and are not any more. Most were "</span>
         <span class="s2">"parsed and"</span><span class="p">,</span>
@@ -11055,7 +12627,7 @@ option changes the list with the schema.</p>
         <span class="sa">f</span><span class="s2">"my-fleet.xml: </span><span class="si">{</span><span class="n">fx</span><span class="o">.</span><span class="n">removed_element_problem</span><span class="p">(</span><span class="s1">'prom-port'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
         <span class="s2">"```"</span><span class="p">)</span>
 
-    <span class="n">para</span><span class="p">(</span><span class="s2">"## The devices block"</span><span class="p">)</span>
+    <span class="n">para</span><span class="p">(</span><span class="s2">"## The Devices Block"</span><span class="p">)</span>
     <span class="n">para</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"`&lt;</span><span class="si">{</span><span class="n">fx</span><span class="o">.</span><span class="n">_DEVICES</span><span class="si">}</span><span class="s2">&gt;` lists the vfio-user servers a guest gets, "</span>
         <span class="s2">"one `&lt;server&gt;`"</span><span class="p">,</span>
@@ -11095,7 +12667,7 @@ option changes the list with the schema.</p>
         <span class="s2">"and may not"</span><span class="p">,</span>
         <span class="s2">"hold a line break, a tab or a control character."</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">fx</span><span class="o">.</span><span class="n">SERVER_TYPES</span><span class="p">:</span>
-        <span class="n">para</span><span class="p">(</span><span class="sa">f</span><span class="s2">"### Servers of type `</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">`"</span><span class="p">)</span>
+        <span class="n">para</span><span class="p">(</span><span class="sa">f</span><span class="s2">"### Servers of Type `</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">`"</span><span class="p">)</span>
         <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">shape</span> <span class="ow">in</span> <span class="n">_server_children</span><span class="p">(</span><span class="n">kind</span><span class="p">):</span>
             <span class="n">help_text</span><span class="p">,</span> <span class="n">form</span> <span class="o">=</span> <span class="n">_child_doc</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
@@ -11114,7 +12686,7 @@ option changes the list with the schema.</p>
         <span class="n">lines</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">_table</span><span class="p">(</span>
             <span class="p">(</span><span class="s2">"Element"</span><span class="p">,</span> <span class="s2">"Shape"</span><span class="p">,</span> <span class="s2">"Becomes"</span><span class="p">,</span> <span class="s2">"Description"</span><span class="p">),</span> <span class="n">rows</span><span class="p">))</span>
         <span class="n">add</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
-    <span class="n">para</span><span class="p">(</span><span class="s2">"### Backend types"</span><span class="p">)</span>
+    <span class="n">para</span><span class="p">(</span><span class="s2">"### Backend Types"</span><span class="p">)</span>
     <span class="n">para</span><span class="p">(</span>
         <span class="s2">"The `type` attribute of `&lt;backend&gt;`. The element's text is the "</span>
         <span class="s2">"backend's own"</span><span class="p">,</span>
@@ -11128,7 +12700,7 @@ option changes the list with the schema.</p>
          <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">fx</span><span class="o">.</span><span class="n">BACKEND_TYPES</span><span class="p">]))</span>
     <span class="n">add</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
 
-    <span class="n">para</span><span class="p">(</span><span class="s2">"## The schemas"</span><span class="p">)</span>
+    <span class="n">para</span><span class="p">(</span><span class="s2">"## The Schemas"</span><span class="p">)</span>
     <span class="n">para</span><span class="p">(</span>
         <span class="s2">"There are two, generated from the same tables and with the same "</span>
         <span class="s2">"patterns:"</span><span class="p">)</span>
@@ -11193,7 +12765,7 @@ option changes the list with the schema.</p>
         <span class="s2">"setting, is"</span><span class="p">,</span>
         <span class="s2">"refused by trang's."</span><span class="p">)</span>
 
-    <span class="n">para</span><span class="p">(</span><span class="s2">"### Where the XSD is looser"</span><span class="p">)</span>
+    <span class="n">para</span><span class="p">(</span><span class="s2">"### Where the XSD is Looser"</span><span class="p">)</span>
     <span class="n">para</span><span class="p">(</span>
         <span class="s2">"The XSD accepts everything the RELAX NG schema accepts, and these "</span>
         <span class="s2">"besides."</span><span class="p">,</span>
@@ -11212,7 +12784,7 @@ option changes the list with the schema.</p>
         <span class="s2">"that a child"</span><span class="p">,</span>
         <span class="s2">"which may appear once does not appear twice."</span><span class="p">)</span>
 
-    <span class="n">para</span><span class="p">(</span><span class="s2">"### Validating a file"</span><span class="p">)</span>
+    <span class="n">para</span><span class="p">(</span><span class="s2">"### Validating a File"</span><span class="p">)</span>
     <span class="n">para</span><span class="p">(</span>
         <span class="s2">"`qemu-tool check --xml FILE` runs the parser itself and is the "</span>
         <span class="s2">"answer that"</span><span class="p">,</span>
@@ -11336,7 +12908,7 @@ option changes the list with the schema.</p>
         <span class="s2">"it accepts,"</span><span class="p">,</span>
         <span class="s2">"and on one with `xsi:schemaLocation`, which it refuses."</span><span class="p">)</span>
 
-    <span class="n">para</span><span class="p">(</span><span class="s2">"## What the schema cannot check"</span><span class="p">)</span>
+    <span class="n">para</span><span class="p">(</span><span class="s2">"## What the Schema Cannot Check"</span><span class="p">)</span>
     <span class="n">para</span><span class="p">(</span>
         <span class="s2">"A file that validates can still be refused. Either schema "</span>
         <span class="s2">"describes one"</span><span class="p">,</span>
@@ -11562,7 +13134,7 @@ option changes the list with the schema.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.sections", "navigation.top", "toc.follow", "content.code.copy", "content.action.edit"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.indexes", "navigation.sections", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>

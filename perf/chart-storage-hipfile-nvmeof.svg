@@ -1,9 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 220" width="100%" role="img" aria-label="hipFile NVMe-oF trend">
-  <rect width="100%" height="100%" rx="18" fill="#ffffff" stroke="#d9e2f0"/>
-  <polyline fill="none" stroke="#d63384" stroke-width="4" points="28.0,28.0 84.7,28.0 141.5,131.9 198.2,131.9 254.9,131.9 311.6,192.0 368.4,192.0 425.1,186.8 481.8,186.8 538.5,43.4 595.3,43.4 652.0,157.2"/>
-  <text x="28" y="34" fill="#111827" font-family="system-ui,sans-serif" font-size="18" font-weight="700">hipFile NVMe-oF</text>
-  <text x="28" y="56" fill="#4b5563" font-family="system-ui,sans-serif" font-size="12">oldest run at left, newest at right</text>
-  <text x="28" y="190" fill="#6b7280" font-family="system-ui,sans-serif" font-size="12">e856a238</text>
-  <text x="652" y="190" text-anchor="end" fill="#6b7280" font-family="system-ui,sans-serif" font-size="12">1781d9d6</text>
-  <text x="652" y="34" text-anchor="end" fill="#111827" font-family="system-ui,sans-serif" font-size="14" font-weight="700">latest: 102 MB/s</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="100%" role="img" aria-label="hipFile NVMe-oF trend">
+<rect x="0.5" y="0.5" width="559" height="249" rx="10" fill="none" stroke="#7a859455"/>
+<text x="16" y="26" fill="#d63384" font-family="system-ui,sans-serif" font-size="15" font-weight="700">hipFile NVMe-oF</text>
+<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 102 MB/s</text>
+<line x1="92" y1="216.0" x2="544" y2="216.0" stroke="#7a859455" stroke-width="1"/>
+<text x="84" y="220.0" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">0</text>
+<line x1="92" y1="137.3" x2="544" y2="137.3" stroke="#7a859455" stroke-width="1"/>
+<text x="84" y="141.3" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">97 MB/s</text>
+<line x1="92" y1="58.6" x2="544" y2="58.6" stroke="#7a859455" stroke-width="1"/>
+<text x="84" y="62.6" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">194 MB/s</text>
+<line x1="92" y1="109.7" x2="544" y2="109.7" stroke="#d63384" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
+<polyline fill="none" stroke="#d63384" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,58.6 184.1,118.6 196.3,153.4 292.5,150.4 406.6,67.5 544.0,133.2"/>
+<circle cx="92.0" cy="58.6" r="2.5" fill="#d63384"/>
+<circle cx="184.1" cy="118.6" r="2.5" fill="#d63384"/>
+<circle cx="196.3" cy="153.4" r="2.5" fill="#d63384"/>
+<circle cx="292.5" cy="150.4" r="2.5" fill="#d63384"/>
+<circle cx="406.6" cy="67.5" r="2.5" fill="#d63384"/>
+<circle cx="544.0" cy="133.2" r="4.5" fill="#d63384"/>
+<text x="92" y="238" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-26</text>
+<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">6 readings</text>
+<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-30</text>
 </svg>

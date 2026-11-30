@@ -6,14 +6,14 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Documentation, reports, and performance tracking for qemu-minimal — a minimal QEMU compose stack for rocm-ernic and rocjitsu GPU emulation.">
+        <meta name="description" content="Documentation, CI reports and performance trends for qemu-minimal: QEMU compose stacks for rocm-ernic, rocjitsu GPU emulation, SDXI and storage.">
       
       
       
         <link rel="canonical" href="https://sbates130272.github.io/qemu-minimal/fleet-xml/">
       
       
-        <link rel="prev" href="../documentation/">
+        <link rel="prev" href="../guide/vm-identification/">
       
       
         <link rel="next" href="../api/">
@@ -27,7 +27,7 @@
     
     
       
-        <title>Fleet XML reference - qemu-minimal</title>
+        <title>XML Schema - qemu-minimal</title>
       
     
     
@@ -96,7 +96,7 @@
 
   
 
-<header class="md-header md-header--shadow" data-md-component="header">
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href=".." title="qemu-minimal" class="md-header__button md-logo" aria-label="qemu-minimal" data-md-component="logo">
       
@@ -118,7 +118,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Fleet XML reference
+              XML Schema
             
           </span>
         </div>
@@ -211,13 +211,150 @@
     
   </nav>
   
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  XML Schema
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Python API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../perf/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Performance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reports/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reports
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
 </header>
     
     <div class="md-container" data-md-component="container">
       
       
-        
-          
         
       
       <main class="md-main" data-md-component="main">
@@ -231,8 +368,10 @@
                     
 
 
+  
 
-<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href=".." title="qemu-minimal" class="md-nav__button md-logo" aria-label="qemu-minimal" data-md-component="logo">
       
@@ -290,15 +429,176 @@
   
   
   
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commands
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Commands
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
     <li class="md-nav__item">
-      <a href="../documentation/" class="md-nav__link">
+      <a href="../guide/quick-start/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Documentation
+    quick-start
   
 
     
@@ -307,6 +607,1069 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/check/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    check
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/gen-vm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    gen-vm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/run-vm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    run-vm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/gen-compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    gen-compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    compose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/down/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    down
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/list/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    list
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/inspect/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    inspect
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/ssh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ssh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/qcow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    qcow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/publish-qcow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    publish-qcow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/publish-qcow-prune/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    publish-qcow-prune
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/ernic-stats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ernic-stats
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/fleet-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fleet-schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/man/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    man
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/flags/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flags
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Flags
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/xml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --xml
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/vm-name/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --vm-name
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/arch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --arch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/vcpus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --vcpus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/vmem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --vmem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/images/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/ssh-port/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --ssh-port
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/mac/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --mac
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/kvm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --kvm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/qemu-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --qemu-path
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags/domain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --domain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment and Files
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Environment and Files
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment Variables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/vm-identification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guest Identification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -334,7 +1697,7 @@
   <span class="md-ellipsis">
     
   
-    Fleet XML reference
+    XML Schema
   
 
     
@@ -352,7 +1715,7 @@
   <span class="md-ellipsis">
     
   
-    Fleet XML reference
+    XML Schema
   
 
     
@@ -381,7 +1744,7 @@
   <a href="#the-format" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The format
+        The Format
       
     </span>
   </a>
@@ -392,7 +1755,7 @@
   <a href="#value-kinds" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Value kinds
+        Value Kinds
       
     </span>
   </a>
@@ -470,7 +1833,7 @@
   <a href="#vm-defaults" class="md-nav__link">
     <span class="md-ellipsis">
       
-        VM defaults
+        VM Defaults
       
     </span>
   </a>
@@ -492,7 +1855,7 @@
   <a href="#bake-and-publish" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Bake and publish
+        Bake and Publish
       
     </span>
   </a>
@@ -525,7 +1888,7 @@
   <a href="#removed-elements" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Removed elements
+        Removed Elements
       
     </span>
   </a>
@@ -541,19 +1904,19 @@
   <a href="#the-devices-block" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The devices block
+        The Devices Block
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="The devices block">
+    <nav class="md-nav" aria-label="The Devices Block">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#servers-of-type-ernic" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Servers of type ernic
+        Servers of Type ernic
       
     </span>
   </a>
@@ -564,7 +1927,7 @@
   <a href="#servers-of-type-rocjitsu" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Servers of type rocjitsu
+        Servers of Type rocjitsu
       
     </span>
   </a>
@@ -575,7 +1938,7 @@
   <a href="#servers-of-type-sdxi" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Servers of type sdxi
+        Servers of Type sdxi
       
     </span>
   </a>
@@ -586,7 +1949,7 @@
   <a href="#servers-of-type-spdk" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Servers of type spdk
+        Servers of Type spdk
       
     </span>
   </a>
@@ -597,7 +1960,7 @@
   <a href="#servers-of-type-vfu-ringee" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Servers of type vfu-ringee
+        Servers of Type vfu-ringee
       
     </span>
   </a>
@@ -608,7 +1971,7 @@
   <a href="#servers-of-type-vfu-ringer" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Servers of type vfu-ringer
+        Servers of Type vfu-ringer
       
     </span>
   </a>
@@ -619,7 +1982,7 @@
   <a href="#backend-types" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Backend types
+        Backend Types
       
     </span>
   </a>
@@ -635,19 +1998,19 @@
   <a href="#the-schemas" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The schemas
+        The Schemas
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="The schemas">
+    <nav class="md-nav" aria-label="The Schemas">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#where-the-xsd-is-looser" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where the XSD is looser
+        Where the XSD is Looser
       
     </span>
   </a>
@@ -658,7 +2021,7 @@
   <a href="#validating-a-file" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Validating a file
+        Validating a File
       
     </span>
   </a>
@@ -685,7 +2048,7 @@
   <a href="#what-the-schema-cannot-check" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What the schema cannot check
+        What the Schema Cannot Check
       
     </span>
   </a>
@@ -733,12 +2096,12 @@
     
     
       
-        
+      
         
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
@@ -764,7 +2127,7 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
@@ -797,7 +2160,7 @@
   <span class="md-ellipsis">
     
   
-    Settings and fleet XML
+    Settings and Fleet XML
   
 
     
@@ -825,7 +2188,7 @@
   <span class="md-ellipsis">
     
   
-    Stack generation
+    Stack Generation
   
 
     
@@ -881,7 +2244,7 @@
   <span class="md-ellipsis">
     
   
-    Quick start
+    Quick Start
   
 
     
@@ -993,7 +2356,7 @@
   <span class="md-ellipsis">
     
   
-    Command line
+    Command Line
   
 
     
@@ -1020,36 +2383,34 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../publishing/" class="md-nav__link">
+    
+    
+      
         
-  
-  
-  <span class="md-ellipsis">
+          
+        
+      
+        
+      
     
-  
-    Publishing
-  
-
     
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
     
       
       
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../perf/" class="md-nav__link">
         
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../perf/" class="md-nav__link ">
+              
   
   
   <span class="md-ellipsis">
@@ -1063,7 +2424,223 @@
   
   
 
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How This Site is Built
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reports/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reports
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reports/storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Stack
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reports/rocm-golden/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    rocm-golden Stack
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reports/vm-basic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    vm-basic Guest
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1098,7 +2675,7 @@
   <a href="#the-format" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The format
+        The Format
       
     </span>
   </a>
@@ -1109,7 +2686,7 @@
   <a href="#value-kinds" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Value kinds
+        Value Kinds
       
     </span>
   </a>
@@ -1187,7 +2764,7 @@
   <a href="#vm-defaults" class="md-nav__link">
     <span class="md-ellipsis">
       
-        VM defaults
+        VM Defaults
       
     </span>
   </a>
@@ -1209,7 +2786,7 @@
   <a href="#bake-and-publish" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Bake and publish
+        Bake and Publish
       
     </span>
   </a>
@@ -1242,7 +2819,7 @@
   <a href="#removed-elements" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Removed elements
+        Removed Elements
       
     </span>
   </a>
@@ -1258,19 +2835,19 @@
   <a href="#the-devices-block" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The devices block
+        The Devices Block
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="The devices block">
+    <nav class="md-nav" aria-label="The Devices Block">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#servers-of-type-ernic" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Servers of type ernic
+        Servers of Type ernic
       
     </span>
   </a>
@@ -1281,7 +2858,7 @@
   <a href="#servers-of-type-rocjitsu" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Servers of type rocjitsu
+        Servers of Type rocjitsu
       
     </span>
   </a>
@@ -1292,7 +2869,7 @@
   <a href="#servers-of-type-sdxi" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Servers of type sdxi
+        Servers of Type sdxi
       
     </span>
   </a>
@@ -1303,7 +2880,7 @@
   <a href="#servers-of-type-spdk" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Servers of type spdk
+        Servers of Type spdk
       
     </span>
   </a>
@@ -1314,7 +2891,7 @@
   <a href="#servers-of-type-vfu-ringee" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Servers of type vfu-ringee
+        Servers of Type vfu-ringee
       
     </span>
   </a>
@@ -1325,7 +2902,7 @@
   <a href="#servers-of-type-vfu-ringer" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Servers of type vfu-ringer
+        Servers of Type vfu-ringer
       
     </span>
   </a>
@@ -1336,7 +2913,7 @@
   <a href="#backend-types" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Backend types
+        Backend Types
       
     </span>
   </a>
@@ -1352,19 +2929,19 @@
   <a href="#the-schemas" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The schemas
+        The Schemas
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="The schemas">
+    <nav class="md-nav" aria-label="The Schemas">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#where-the-xsd-is-looser" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where the XSD is looser
+        Where the XSD is Looser
       
     </span>
   </a>
@@ -1375,7 +2952,7 @@
   <a href="#validating-a-file" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Validating a file
+        Validating a File
       
     </span>
   </a>
@@ -1402,7 +2979,7 @@
   <a href="#what-the-schema-cannot-check" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What the schema cannot check
+        What the Schema Cannot Check
       
     </span>
   </a>
@@ -1425,16 +3002,8 @@
                   
 
 
-  
-    <a href="https://github.com/sbates130272/qemu-minimal/edit/main/docs/fleet-xml.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
-      
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
-    </a>
-  
-  
 
-
-<h1 id="fleet-xml-reference">Fleet XML reference<a class="headerlink" href="#fleet-xml-reference" title="Permanent link">&para;</a></h1>
+<h1 id="fleet-xml-reference">Fleet XML Reference<a class="headerlink" href="#fleet-xml-reference" title="Permanent link">&para;</a></h1>
 <!-- GENERATED by `qemu-tool fleet-schema --format md` from the tables in
      qemu/qemu-tool/fleet_xml.py. Do not edit this file: change the tables and
      write it again. tests/test_fleet_schema.py fails when it is out of date. -->
@@ -1446,7 +3015,7 @@ an element the parser does not have.</p>
 <p><a href="https://github.com/sbates130272/qemu-minimal/blob/main/qemu/stacks/rocm-golden.xml"><code>qemu/stacks/rocm-golden.xml</code></a>
 is the annotated example to copy or to lay an overlay on. <code>qemu-tool check --xml
 FILE</code> reports everything wrong with a file, and is the check that counts.</p>
-<h2 id="the-format">The format<a class="headerlink" href="#the-format" title="Permanent link">&para;</a></h2>
+<h2 id="the-format">The Format<a class="headerlink" href="#the-format" title="Permanent link">&para;</a></h2>
 <p>A file is one <code>&lt;fleet&gt;</code> element in the namespace <code>http://qemu-tool/fleet/1.0</code>. Each setting
 is a child element whose text is the value, in any order:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">&lt;fleet</span><span class="w"> </span><span class="na">xmlns=</span><span class="s">"http://qemu-tool/fleet/1.0"</span><span class="nt">&gt;</span>
@@ -1462,7 +3031,7 @@ is the one element with attributes and children, and has <a href="#the-devices-b
 own</a>.</p>
 <p><code>--xml</code> is repeatable, and a later file overrides the elements it sets. The
 schemas and this page describe one file.</p>
-<h2 id="value-kinds">Value kinds<a class="headerlink" href="#value-kinds" title="Permanent link">&para;</a></h2>
+<h2 id="value-kinds">Value Kinds<a class="headerlink" href="#value-kinds" title="Permanent link">&para;</a></h2>
 <p>Every setting has a kind, which is how the parser reads its text. White space
 here means what Python's <code>str.strip()</code> removes, which is more than a space, a
 tab and a line break.</p>
@@ -1803,7 +3372,7 @@ to code that does.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="vm-defaults">VM defaults<a class="headerlink" href="#vm-defaults" title="Permanent link">&para;</a></h3>
+<h3 id="vm-defaults">VM Defaults<a class="headerlink" href="#vm-defaults" title="Permanent link">&para;</a></h3>
 <p>What every guest is given. gen-vm and run-vm take most of these as the defaults of their flags; &lt;vm-pci-mmio-bridge&gt; and &lt;rocjitsu-config&gt; are read by the generator alone, &lt;vm-nvme-vram&gt; by the generator and by quick-start, for its --hipfile-test note, and &lt;vm-shm-size&gt; by the generator and by quick-start, for its /dev/shm warning.</p>
 <table>
 <thead>
@@ -2001,7 +3570,7 @@ to code that does.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="bake-and-publish">Bake and publish<a class="headerlink" href="#bake-and-publish" title="Permanent link">&para;</a></h3>
+<h3 id="bake-and-publish">Bake and Publish<a class="headerlink" href="#bake-and-publish" title="Permanent link">&para;</a></h3>
 <p>Read by gen-vm --bake, publish-qcow --xml and publish-qcow-prune --xml and by nothing else, but for &lt;publish-ref&gt;, which gen-compose reads as well.</p>
 <table>
 <thead>
@@ -2242,7 +3811,7 @@ to code that does.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="removed-elements">Removed elements<a class="headerlink" href="#removed-elements" title="Permanent link">&para;</a></h3>
+<h3 id="removed-elements">Removed Elements<a class="headerlink" href="#removed-elements" title="Permanent link">&para;</a></h3>
 <p>These were elements of the format and are not any more. Most were parsed and
 read by no command; the table says what to do about the ones that were read.
 A file that sets one is refused by the parser, which says so by name, and by
@@ -2299,7 +3868,7 @@ both schemas, to which it is an unknown element like any other:</p>
 </table>
 <div class="highlight"><pre><span></span><code>my-fleet.xml: &lt;prom-port&gt; was removed from the fleet format: no command ever read it; Prometheus has no host port and is asked inside its container. Delete the element.
 </code></pre></div>
-<h2 id="the-devices-block">The devices block<a class="headerlink" href="#the-devices-block" title="Permanent link">&para;</a></h2>
+<h2 id="the-devices-block">The Devices Block<a class="headerlink" href="#the-devices-block" title="Permanent link">&para;</a></h2>
 <p><code>&lt;devices&gt;</code> lists the vfio-user servers a guest gets, one <code>&lt;server&gt;</code>
 entry each. It exists so that two servers of one type can differ, so that
 a NIC can be given an RDMA backend, and, with the <code>vm</code> attribute, so that the
@@ -2349,7 +3918,7 @@ guests of one fleet can differ.</p>
 <p>The children of a <code>&lt;server&gt;</code> depend on its type. They may come in any order.
 A value is stripped of surrounding white space, may not be empty and may not
 hold a line break, a tab or a control character.</p>
-<h3 id="servers-of-type-ernic">Servers of type <code>ernic</code><a class="headerlink" href="#servers-of-type-ernic" title="Permanent link">&para;</a></h3>
+<h3 id="servers-of-type-ernic">Servers of Type <code>ernic</code><a class="headerlink" href="#servers-of-type-ernic" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -2398,7 +3967,7 @@ hold a line break, a tab or a control character.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="servers-of-type-rocjitsu">Servers of type <code>rocjitsu</code><a class="headerlink" href="#servers-of-type-rocjitsu" title="Permanent link">&para;</a></h3>
+<h3 id="servers-of-type-rocjitsu">Servers of Type <code>rocjitsu</code><a class="headerlink" href="#servers-of-type-rocjitsu" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -2435,7 +4004,7 @@ hold a line break, a tab or a control character.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="servers-of-type-sdxi">Servers of type <code>sdxi</code><a class="headerlink" href="#servers-of-type-sdxi" title="Permanent link">&para;</a></h3>
+<h3 id="servers-of-type-sdxi">Servers of Type <code>sdxi</code><a class="headerlink" href="#servers-of-type-sdxi" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -2454,7 +4023,7 @@ hold a line break, a tab or a control character.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="servers-of-type-spdk">Servers of type <code>spdk</code><a class="headerlink" href="#servers-of-type-spdk" title="Permanent link">&para;</a></h3>
+<h3 id="servers-of-type-spdk">Servers of Type <code>spdk</code><a class="headerlink" href="#servers-of-type-spdk" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -2485,7 +4054,7 @@ hold a line break, a tab or a control character.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="servers-of-type-vfu-ringee">Servers of type <code>vfu-ringee</code><a class="headerlink" href="#servers-of-type-vfu-ringee" title="Permanent link">&para;</a></h3>
+<h3 id="servers-of-type-vfu-ringee">Servers of Type <code>vfu-ringee</code><a class="headerlink" href="#servers-of-type-vfu-ringee" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -2504,7 +4073,7 @@ hold a line break, a tab or a control character.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="servers-of-type-vfu-ringer">Servers of type <code>vfu-ringer</code><a class="headerlink" href="#servers-of-type-vfu-ringer" title="Permanent link">&para;</a></h3>
+<h3 id="servers-of-type-vfu-ringer">Servers of Type <code>vfu-ringer</code><a class="headerlink" href="#servers-of-type-vfu-ringer" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -2523,7 +4092,7 @@ hold a line break, a tab or a control character.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="backend-types">Backend types<a class="headerlink" href="#backend-types" title="Permanent link">&para;</a></h3>
+<h3 id="backend-types">Backend Types<a class="headerlink" href="#backend-types" title="Permanent link">&para;</a></h3>
 <p>The <code>type</code> attribute of <code>&lt;backend&gt;</code>. The element's text is the backend's own
 options as one word; the parser checks that it has no white space and that
 <code>tcp</code> has none, and nothing else about it.</p>
@@ -2557,7 +4126,7 @@ options as one word; the parser checks that it has no white space and that
 </tr>
 </tbody>
 </table>
-<h2 id="the-schemas">The schemas<a class="headerlink" href="#the-schemas" title="Permanent link">&para;</a></h2>
+<h2 id="the-schemas">The Schemas<a class="headerlink" href="#the-schemas" title="Permanent link">&para;</a></h2>
 <p>There are two, generated from the same tables and with the same patterns:</p>
 <table>
 <thead>
@@ -2608,7 +4177,7 @@ document. And it takes less in one place: it types a string or a path
 setting as <code>xs:string</code> and declares no <code>kind.str</code> or <code>kind.expand</code>, so an
 <code>xsi:type</code> naming either, which <code>fleet.xsd</code> accepts on such a setting, is
 refused by trang's.</p>
-<h3 id="where-the-xsd-is-looser">Where the XSD is looser<a class="headerlink" href="#where-the-xsd-is-looser" title="Permanent link">&para;</a></h3>
+<h3 id="where-the-xsd-is-looser">Where the XSD is Looser<a class="headerlink" href="#where-the-xsd-is-looser" title="Permanent link">&para;</a></h3>
 <p>The XSD accepts everything the RELAX NG schema accepts, and these besides.
 This is the whole list: the test suite has a document for each item that
 RELAX NG refuses and the XSD takes, and requires the two to agree on every
@@ -2622,7 +4191,7 @@ other document it holds.</p>
 and in any order; the value kinds; the server types and ids; the backend
 types; the form of each option's value; and, in a <code>&lt;server&gt;</code>, that a child
 which may appear once does not appear twice.</p>
-<h3 id="validating-a-file">Validating a file<a class="headerlink" href="#validating-a-file" title="Permanent link">&para;</a></h3>
+<h3 id="validating-a-file">Validating a File<a class="headerlink" href="#validating-a-file" title="Permanent link">&para;</a></h3>
 <p><code>qemu-tool check --xml FILE</code> runs the parser itself and is the answer that
 counts. A schema is for tools that do not have <code>qemu-tool</code>: an editor, a
 CI step, another program that writes fleet files.</p>
@@ -2698,7 +4267,7 @@ package's path. For the XSD:</p>
 <p>None of the editor setups has been tried here. What has been run is the
 parser on a file that carries each processing instruction, which it accepts,
 and on one with <code>xsi:schemaLocation</code>, which it refuses.</p>
-<h2 id="what-the-schema-cannot-check">What the schema cannot check<a class="headerlink" href="#what-the-schema-cannot-check" title="Permanent link">&para;</a></h2>
+<h2 id="what-the-schema-cannot-check">What the Schema Cannot Check<a class="headerlink" href="#what-the-schema-cannot-check" title="Permanent link">&para;</a></h2>
 <p>A file that validates can still be refused. Either schema describes one
 file and one element at a time; these rules are the parser's and the
 generator's alone. What is said of the schema here holds for both; the XSD
@@ -2851,7 +4420,7 @@ Those reach docker, QEMU or the device server as written.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "navigation.sections", "navigation.top", "toc.follow", "content.code.copy", "content.action.edit"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.indexes", "navigation.sections", "navigation.top", "toc.follow", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
