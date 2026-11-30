@@ -290,6 +290,17 @@
     # enough, because the package's own postinst then calls update-initramfs
     # with a kernel version nothing wrote. rocjitsu_setup undoes both.
     rocm_setup_amdgpu_dkms_defer_build: true
+    # The role's defaults since 4.0.0, stated because each was decided for
+    # this image and not inherited by accident. latest: a rerun against a
+    # baked guest takes the line's newer patch revisions. autoremove: the
+    # role drops what the ROCm install orphaned, with every automatic
+    # package nothing depends on; the purges later in the bake still
+    # autoremove nothing themselves, since each is held to an exact list.
+    # The collector publishes rocm_version_* and amdgpu_dkms_* through
+    # node_exporter's textfile directory, from a timer.
+    rocm_setup_package_state: latest
+    rocm_setup_autoremove_rocm: true
+    rocm_setup_install_version_collector: true
   pre_tasks:
     # Without this apt resolves rocminfo and hipcc from Ubuntu universe during
     # the ROCm install: stale versions that crash against the newer runtime.
@@ -837,7 +848,7 @@
     perftest_setup_repo: "{{ perftest_source_repo }}"
     perftest_setup_ref: "{{ perftest_source_ref }}"
     perftest_setup_commit: "{{ perftest_source_pin }}"
-    # The tree itself: the versionless /opt/rocm has bin/ and lib/ only.
+    # The tree itself, by its versioned path, not the /opt/rocm links.
     perftest_setup_rocm_path: "/opt/rocm/core-{{ rocm_line_pin }}"
     # The rdma-core to build against is rocm-ernic's, which the SRQ + P4
     # play installed under /usr/local, and not the archive's: "local", so
@@ -892,7 +903,7 @@
     fio_hipfile_setup_repo: "{{ fio_source_repo }}"
     fio_hipfile_setup_ref: "{{ fio_source_ref }}"
     fio_hipfile_setup_commit: "{{ fio_source_pin }}"
-    # The tree itself: the versionless /opt/rocm has bin/ and lib/ only.
+    # The tree itself, by its versioned path, not the /opt/rocm links.
     fio_hipfile_setup_rocm_path: "/opt/rocm/core-{{ rocm_line_pin }}"
   roles:
     - role: fio_hipfile_setup

@@ -129,7 +129,6 @@ rsync
 # sbates130272.batesste.fave_packages installs it, which vm-basic.yml runs,
 # and the guest check fails an image without /usr/bin/fio.
 
-pipx
 python3-venv
 
 # Maps the host owner of a `run-vm --filesystem` share to the login user;

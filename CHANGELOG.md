@@ -175,6 +175,18 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **`sbates130272.batesste` is pinned at 4.1.0** (was 3.4.0), with every
+  new default taken. In the next golden image: `gh` comes from GitHub's
+  APT repository, whose source the image now carries; ansible,
+  ansible-core and ansible-lint are one uv tool environment, beside
+  `pyspelling`, `codespell` and `yamllint`, and the apt `pipx` is gone;
+  `rocm_setup` installs with state `latest`, runs `apt autoremove` after
+  the ROCm install, and adds the `rocm-version` collector, which publishes
+  `rocm_version_*` and `amdgpu_dkms_*` through node_exporter. `rocm_setup`
+  also registers the versionless `/opt/rocm` paths and exports
+  `ROCM_PATH`, so `rocjitsu_setup` checks them and no longer makes them.
+  No bake has run with it.
+
 - **The site has a user guide, and it is the man page.** Each section of
   `qemu-tool.1` is a page under "User guide": every subcommand with its
   options, the settings file, the environment, the examples. The pages are

@@ -1,7 +1,9 @@
 ---
 # The therock packages install under /opt/rocm/core-<line>. rocm_setup puts
-# that on the linker path and on a login shell's PATH, and stops there. These
-# tasks cover the callers that leaves out.
+# that on the linker path, exports ROCM_PATH and PATH to login shells from
+# /etc/profile.d/rocm.sh, and registers the versionless /opt/rocm paths.
+# These tasks check that it did, for the pinned line, and cover the callers
+# it leaves out.
 
 # Asserted, not assumed: the therock stream moves, and a stale line has to
 # fail the bake here instead of baking a dead PATH entry into an image that
@@ -12,18 +14,20 @@
   register: _rocjitsu_setup_rocm_prefix
   failed_when: not _rocjitsu_setup_rocm_prefix.stat.exists
 
-# Its own file beside rocm_setup's rocm.sh, which exports PATH and
-# LD_LIBRARY_PATH and no ROCM_PATH.
-- name: Export ROCM_PATH to login shells
-  ansible.builtin.copy:
-    dest: /etc/profile.d/rocm-path.sh
-    mode: "0644"
-    content: |
-      export ROCM_PATH={{ rocjitsu_setup_rocm_path }}
-      case ":${PATH}:" in
-        *":${ROCM_PATH}/bin:"*) ;;
-        *) export PATH=${ROCM_PATH}/bin:${PATH} ;;
-      esac
+# rocm_setup exports the prefix it discovered, which is the pinned line only
+# while one line is installed. A second line, or a collection from before
+# 4.0.0, fails here.
+- name: Check rocm_setup exports the pinned ROCM_PATH to login shells
+  ansible.builtin.command:
+    cmd: grep -qxF 'export ROCM_PATH={{ rocjitsu_setup_rocm_path }}' /etc/profile.d/rocm.sh
+  changed_when: false
+
+# This role wrote the export itself until rocm_setup did. Only a rerun
+# against a guest baked before that has the file.
+- name: Remove the ROCM_PATH file this role used to write
+  ansible.builtin.file:
+    path: /etc/profile.d/rocm-path.sh
+    state: absent
   become: true
 
 # /etc/profile.d reaches login shells only. `ssh guest hipcc`, an Ansible
@@ -57,36 +61,26 @@
   changed_when: "'changed' in _rocjitsu_setup_rocm_environment.stdout"
 
 # Most ROCm documentation and third-party tooling spell /opt/rocm/bin,
-# /opt/rocm/include and the rest literally. Upstream provides those names
-# from the postinst of its amdrocm-core<line>-gfx* metapackage, which
-# registers seven with update-alternatives: bin, lib, include, llvm, amdgcn,
-# libexec and share. The minimal install here does not pull that package, so
-# the same seven are linked by hand, each where the tree has the directory.
-# Only where nothing holds the path: a symlink over an alternatives slot is
-# a conflict that surfaces at the next ROCm upgrade.
-- name: Link the versionless ROCm paths
+# /opt/rocm/include and the rest literally. rocm_setup registers the seven
+# names upstream's amdrocm-core metapackage does, with update-alternatives,
+# each where the tree has the directory. Resolution, not presence: a link
+# into another line's tree is there and is wrong.
+- name: Check the versionless ROCm paths resolve into the pinned prefix
   ansible.builtin.shell:
     cmd: |
       set -eu
       for sub in bin lib include llvm amdgcn libexec share; do
-        if [ -e "/opt/rocm/$sub" ] || [ -L "/opt/rocm/$sub" ]; then
-          continue
+        want='{{ rocjitsu_setup_rocm_path }}'/"$sub"
+        [ -d "$want" ] || continue
+        if [ "$(readlink -f "/opt/rocm/$sub")" != "$(readlink -f "$want")" ]; then
+          echo "/opt/rocm/$sub is not $want" >&2
+          exit 1
         fi
-        if update-alternatives --query "rocm-$sub" > /dev/null 2>&1; then
-          continue
-        fi
-        if [ ! -d '{{ rocjitsu_setup_rocm_path }}'/"$sub" ]; then
-          continue
-        fi
-        ln -s '{{ rocjitsu_setup_rocm_path }}'/"$sub" "/opt/rocm/$sub"
-        echo "linked $sub"
       done
       test -d /opt/rocm/bin
       test -d /opt/rocm/lib
     executable: /bin/bash
-  become: true
-  register: _rocjitsu_setup_rocm_links
-  changed_when: "'linked' in _rocjitsu_setup_rocm_links.stdout"
+  changed_when: false
 
 # The amdsmi bindings install under share/amd_smi and onto no import path. A
 # .pth in the system site directory works however python3 was started, and

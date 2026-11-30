@@ -4849,9 +4849,14 @@ upstream's `amdrocm-core<line>-gfx*` metapackage, read on the dev host
 `bin`, `lib`, `include`, `llvm`, `amdgcn`, `libexec` and `share` under
 `/opt/rocm` with `update-alternatives`, plus `core` and `core-10`. The
 bake's minimal install does not pull that package (it would bring every
-math library), so `rocjitsu_setup`'s `rocm_env` tasks link the same seven
-by hand, each where the tree has the directory and nothing holds the name;
-the guest check requires each to resolve into `ROCM_PATH`. Not baked.
+math library). Since `sbates130272.batesste` 4.0.0 `rocm_setup` registers
+the same names with `update-alternatives` on a minimal install, and
+exports `ROCM_PATH` from `/etc/profile.d/rocm.sh`; `rocjitsu_setup`'s
+`rocm_env` tasks, which linked the seven by hand and wrote
+`/etc/profile.d/rocm-path.sh`, now only check both for the pinned line
+and remove that file from a guest that has it. They still write
+`/etc/environment`, which the role does not. The guest check requires each
+name to resolve into `ROCM_PATH`. Not baked.
 `perftest_setup` and `fio_hipfile_setup` still take the versioned path;
 their comments that `/opt/rocm` has no `include` describe images up to
 `20261119.g2aea67d`.
@@ -4960,6 +4965,33 @@ for the rocm-ernic entry. `_ensure_ansible_collection` records the file's
 sha256 in `<collections>/ansible_collections/.qemu-tool-requirements.sha256`
 and skips galaxy when it matches; remove that file to install again. It
 does not notice a collection changed or removed by hand.
+
+## The batesste collection at 4.1.0
+
+`ansible/requirements.yml` pins `sbates130272.batesste` at 4.1.0 since
+2026-11-30; it was 3.4.0. 4.0.0 is the major. The owner took every new
+default, so the playbooks turn nothing off, and three of them are stated in
+the golden ROCm play so that they read as decisions.
+
+| What the roles now do | Here |
+|---|---|
+| `rocm_setup` runs `apt autoremove --purge` after the ROCm install (`rocm_setup_autoremove_rocm`) | **on, and an autoremove in a bake is allowed.** The rule was "never autoremove". What stays: the kernel purge in `image_slim` and the rdma-core purge pass `autoremove: false`, because each guard is shown an exact list |
+| `rocm_setup_package_state: latest` | on. No difference from the cloud image; an `--ansible-only` rerun takes newer patch revisions of the pinned line |
+| the `rocm-version` textfile collector: `/usr/local/bin/rocm-version.sh`, `rocm-version.service` and an hourly `rocm-version.timer`, `rocm_version_*` and `amdgpu_dkms_*` through `fleet-node` | on. The bake runs it once while amdgpu-dkms is still unbuilt, so the baked `rocm-version.prom` says no DKMS module until the timer runs, two minutes after a boot |
+| `rocm_setup` registers `/opt/rocm/{bin,lib,include,llvm,amdgcn,libexec,share}`, `/opt/rocm/core`, `/opt/rocm/core-<major>` and `/usr/bin` links for `hipcc`, `rocminfo`, `amd-smi` and the clang tools, and exports `ROCM_PATH` from `/etc/profile.d/rocm.sh` | `rocjitsu_setup`'s `rocm_env` tasks check both and no longer make either |
+| `gh` from GitHub's APT repository (the `github_cli` role, included by `fave_packages` and by `git_setup`) | taken: the image has `/etc/apt/sources.list.d/github-cli.sources`, its keyring and `python3-debian`, `gh` is whatever was latest on the bake's day, and a bake has to reach `cli.github.com` |
+| `fave_packages` removes the apt `pipx`, and `ansible`, `ansible-core`, `ansible-lint` if apt has them | `pipx` is gone from `qemu/packages.d/rocm-golden.txt` |
+| `fave_packages` installs ansible, ansible-core and ansible-lint in one uv tool environment for the login user, and the uv tools `pyspelling`, `codespell` and `yamllint`; apt gains `jq`, `shellcheck`, `python3-jinja2` and `python3-pytest` | taken. The size was not measured, and the slim pass does not touch `~/.local/share/uv` |
+| roles include `check_platform` and `github_cli` by short name | resolves inside the collection ahead of `ANSIBLE_ROLES_PATH`: run on ansible-core 2.21.7 with a scratch collection and a same-named role on the roles path |
+
+`user_setup` changed only in `| bool` guards: it still removes snapd
+without a purge, at the same two lines.
+
+**Not run: a bake.** Three things are read from the roles and first met
+there: what the autoremove takes at that point of the bake, whether
+`rocm-version.service` exits 0 with no GPU and an unbuilt DKMS tree (the
+role's task fails the bake if it does not), and the image's size. The
+playbook-test lane is where they show.
 
 ## quick-start: ssh with a full agent, and a second `up`
 
@@ -7015,7 +7047,7 @@ it true for a guest that has them anyway:
 | not installed | gone from `qemu/packages.d/rocm-golden.txt`, from `rocm_ernic_setup_packages`, and from `perftest_setup_packages` |
 | the purge | the play "Take the archive's rdma-core development packages out of the guest", after everything that compiles and after the compiler cache is saved, before the stamp. `rocm_ernic_setup`'s `rdma_dev_purge` tasks |
 | the guard | `files/rdma-dev-purge-guard.sh` asks `apt-get --simulate purge` first and fails unless what goes is exactly the packages asked for. No companion is allowed: there is none. Before that, the purge is refused unless `/usr/local` has a header and a link library for each of libibverbs, librdmacm and libibumad (`include/infiniband/verbs.h`, `include/rdma/rdma_cma.h`, `include/infiniband/umad.h`, `lib/<library>.so`) |
-| never `autoremove` | on the published image it would take eleven unrelated packages that were already marked automatic (`hwdata`, `pnp.ids`, the `linux-tools-7.0.0-43` set and others) |
+| no `autoremove` in this purge | so that what goes is the list the guard was shown. On the published image an autoremove would have taken eleven unrelated packages that were already marked automatic (`hwdata`, `pnp.ids`, the `linux-tools-7.0.0-43` set and others). An autoremove in a bake is allowed since 2026-11-30, by the owner's decision: `rocm_setup` runs one after the ROCm install; see "The batesste collection at 4.1.0" |
 | the check | the `# begin: rdma-core` block of `qemu/checks/rocm-golden.sh`, and the same lines as `rocm_ernic_setup/files/rdma-core-check.sh`, which is the last task of the stamp play |
 
 On this bake's own guest the purge finds nothing and says so. It is there
