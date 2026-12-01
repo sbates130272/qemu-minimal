@@ -32,7 +32,23 @@
 - name: Check whether the pinned kernel is already the running one
   ansible.builtin.set_fact:
     rocm_ernic_setup_kernel_current: >-
-      {{ ansible_kernel.split('-')[0] == rocm_ernic_setup_kver }}
+      {{ ansible_kernel == rocm_ernic_setup_kernel_release
+         if rocm_ernic_setup_kernel_release | length > 0
+         else ansible_kernel.split('-')[0] == rocm_ernic_setup_kver }}
+    # debs_dir, then url, then the mirror.
+    rocm_ernic_setup_kernel_source: >-
+      {{ 'dir' if rocm_ernic_setup_kernel_debs_dir | length > 0
+         else 'url' if rocm_ernic_setup_kernel_url | length > 0
+         else 'mirror' }}
+
+- name: Fail when a kernel tar file is named without its checksum
+  ansible.builtin.assert:
+    that: rocm_ernic_setup_kernel_sha256 is match('^[0-9a-f]{64}$')
+    fail_msg: >-
+      rocm_ernic_setup_kernel_url is set and rocm_ernic_setup_kernel_sha256
+      is not 64 hex digits. A kernel is not installed from a file nothing
+      has checked.
+  when: rocm_ernic_setup_kernel_source == 'url'
 
 - name: Install the pinned mainline kernel
   when: not (rocm_ernic_setup_kernel_current | bool)
@@ -49,7 +65,7 @@
       retries: "{{ rocm_ernic_setup_kernel_fetch_retries }}"
       delay: "{{ rocm_ernic_setup_kernel_fetch_delay }}"
       until: rocm_ernic_setup_kernel_index is success
-      when: rocm_ernic_setup_kernel_debs_dir | length == 0
+      when: rocm_ernic_setup_kernel_source == 'mirror'
 
     # A caller with the .debs already on the controller -- a build cache --
     # names the directory and nothing is fetched.
@@ -60,42 +76,84 @@
       register: rocm_ernic_setup_kernel_local
       delegate_to: localhost
       become: false
-      when: rocm_ernic_setup_kernel_debs_dir | length > 0
-
-    - name: Select the kernel .deb files
-      ansible.builtin.set_fact:
-        # -64k is the arm64 64K-page flavour; see the header comment.
-        rocm_ernic_setup_kernel_debs: >-
-          {{ (rocm_ernic_setup_kernel_local.files | default([])
-              | map(attribute='path') | map('basename') | list
-              if rocm_ernic_setup_kernel_debs_dir | length > 0
-              else rocm_ernic_setup_kernel_index.content
-                   | regex_findall('linux-[a-z-]+-[0-9][^"]*\.deb'))
-             | reject('search', '-64k')
-             | unique | sort }}
-
-    - name: Assert the mainline ref published a usable kernel set
-      ansible.builtin.assert:
-        that:
-          - rocm_ernic_setup_kernel_debs | select('match', 'linux-image') | length > 0
-          - rocm_ernic_setup_kernel_debs | select('match', 'linux-headers') | length > 0
-          - rocm_ernic_setup_kernel_debs | select('match', 'linux-modules') | length > 0
-        fail_msg: >-
-          {{ rocm_ernic_setup_kernel_debs_dir
-             if rocm_ernic_setup_kernel_debs_dir | length > 0
-             else rocm_ernic_setup_kernel_mirror ~ '/' ~ rocm_ernic_setup_kernel_ref
-                  ~ '/' ~ rocm_ernic_setup_debarch ~ '/' }}
-          does not carry a complete image, headers and
-          modules set: {{ rocm_ernic_setup_kernel_debs | join(', ') | default('nothing') }}.
-          Mainline builds are pruned over time and can fail for a release --
-          check the ref, or move rocm_ernic_setup_kernel_ref and IONIC_KERNEL_REF
-          together.
+      when: rocm_ernic_setup_kernel_source == 'dir'
 
     - name: Create the kernel payload directory
       ansible.builtin.file:
         path: "{{ rocm_ernic_setup_kernel_payload_dir }}"
         state: directory
         mode: "0755"
+
+    # A kernel built elsewhere and published as one tar file. The checksum
+    # is the pin: a file that is not the one named installs nothing.
+    - name: Download the kernel tar file
+      ansible.builtin.get_url:
+        url: "{{ rocm_ernic_setup_kernel_url }}"
+        dest: "{{ rocm_ernic_setup_kernel_payload_dir }}.tar"
+        checksum: "sha256:{{ rocm_ernic_setup_kernel_sha256 }}"
+        mode: "0644"
+      register: rocm_ernic_setup_kernel_tar
+      retries: "{{ rocm_ernic_setup_kernel_fetch_retries }}"
+      delay: "{{ rocm_ernic_setup_kernel_fetch_delay }}"
+      until: rocm_ernic_setup_kernel_tar is success
+      when: rocm_ernic_setup_kernel_source == 'url'
+
+    - name: Unpack the kernel tar file
+      ansible.builtin.unarchive:
+        src: "{{ rocm_ernic_setup_kernel_payload_dir }}.tar"
+        dest: "{{ rocm_ernic_setup_kernel_payload_dir }}"
+        remote_src: true
+        owner: root
+        group: root
+      when: rocm_ernic_setup_kernel_source == 'url'
+
+    - name: List the kernel .deb files in the tar file
+      ansible.builtin.find:
+        paths: "{{ rocm_ernic_setup_kernel_payload_dir }}"
+        patterns: "linux-*.deb"
+      register: rocm_ernic_setup_kernel_unpacked
+      when: rocm_ernic_setup_kernel_source == 'url'
+
+    - name: Select the kernel .deb files
+      ansible.builtin.set_fact:
+        # -64k is the arm64 64K-page flavour; see the header comment. From
+        # the mirror, everything it lists. From a build of our own, the image
+        # and the headers and nothing else: see defaults/main.yml.
+        rocm_ernic_setup_kernel_debs: >-
+          {{ (rocm_ernic_setup_kernel_index.content
+              | regex_findall('linux-[a-z-]+-[0-9][^"]*\.deb')
+              if rocm_ernic_setup_kernel_source == 'mirror'
+              else (rocm_ernic_setup_kernel_local.files
+                    if rocm_ernic_setup_kernel_source == 'dir'
+                    else rocm_ernic_setup_kernel_unpacked.files)
+                   | map(attribute='path') | map('basename')
+                   | select('match', 'linux-(image|headers|modules)-[0-9]')
+                   | reject('search', '-dbg_') | list)
+             | reject('search', '-64k')
+             | unique | sort }}
+
+    # The mainline builds keep the modules in a package of their own; the
+    # kernel tree's packaging puts them in the image package.
+    - name: Assert there is a usable kernel set
+      ansible.builtin.assert:
+        that:
+          - rocm_ernic_setup_kernel_debs | select('match', 'linux-image') | length > 0
+          - rocm_ernic_setup_kernel_debs | select('match', 'linux-headers') | length > 0
+          - rocm_ernic_setup_kernel_source != 'mirror'
+            or rocm_ernic_setup_kernel_debs | select('match', 'linux-modules') | length > 0
+        fail_msg: >-
+          {{ rocm_ernic_setup_kernel_debs_dir
+             if rocm_ernic_setup_kernel_source == 'dir'
+             else rocm_ernic_setup_kernel_url
+             if rocm_ernic_setup_kernel_source == 'url'
+             else rocm_ernic_setup_kernel_mirror ~ '/' ~ rocm_ernic_setup_kernel_ref
+                  ~ '/' ~ rocm_ernic_setup_debarch ~ '/' }}
+          does not carry a complete kernel set (an image and headers, and
+          from the mirror a modules package):
+          {{ rocm_ernic_setup_kernel_debs | join(', ') | default('nothing', true) }}.
+          Mainline builds are pruned over time and can fail for a release --
+          check the ref, or move rocm_ernic_setup_kernel_ref and IONIC_KERNEL_REF
+          together.
 
     - name: Download the kernel .deb files
       ansible.builtin.get_url:
@@ -109,7 +167,7 @@
       retries: "{{ rocm_ernic_setup_kernel_fetch_retries }}"
       delay: "{{ rocm_ernic_setup_kernel_fetch_delay }}"
       until: rocm_ernic_setup_kernel_dl is success
-      when: rocm_ernic_setup_kernel_debs_dir | length == 0
+      when: rocm_ernic_setup_kernel_source == 'mirror'
 
     - name: Copy the kernel .deb files from the controller
       ansible.builtin.copy:
@@ -117,7 +175,7 @@
         dest: "{{ rocm_ernic_setup_kernel_payload_dir }}/{{ item }}"
         mode: "0644"
       loop: "{{ rocm_ernic_setup_kernel_debs }}"
-      when: rocm_ernic_setup_kernel_debs_dir | length > 0
+      when: rocm_ernic_setup_kernel_source == 'dir'
 
     # Read back by whoever records what the image was built from.
     - name: Record the kernel .deb files that were installed
@@ -136,7 +194,10 @@
       ansible.builtin.shell:
         executable: /bin/bash
         cmd: >-
-          apt-get install -y {{ rocm_ernic_setup_kernel_payload_dir }}/*.deb
+          apt-get install -y
+          {{ rocm_ernic_setup_kernel_debs
+             | map('regex_replace', '^', rocm_ernic_setup_kernel_payload_dir ~ '/')
+             | map('quote') | join(' ') }}
       environment:
         DEBIAN_FRONTEND: noninteractive
       changed_when: true
@@ -159,7 +220,10 @@
     - name: Find the pinned kernel image
       ansible.builtin.find:
         paths: /boot
-        patterns: "vmlinuz-{{ rocm_ernic_setup_kver }}-*"
+        patterns: >-
+          {{ 'vmlinuz-' ~ rocm_ernic_setup_kernel_release
+             if rocm_ernic_setup_kernel_release | length > 0
+             else 'vmlinuz-' ~ rocm_ernic_setup_kver ~ '-*' }}
         file_type: file
       register: rocm_ernic_setup_kernel_images
 
@@ -209,8 +273,11 @@
 
     - name: Remove the kernel payload
       ansible.builtin.file:
-        path: "{{ rocm_ernic_setup_kernel_payload_dir }}"
+        path: "{{ item }}"
         state: absent
+      loop:
+        - "{{ rocm_ernic_setup_kernel_payload_dir }}"
+        - "{{ rocm_ernic_setup_kernel_payload_dir }}.tar"
 
     # build-vm.sh proves the kernel with a separate boot rather than trusting
     # update-grub. Same idea: a kernel that installs but does not boot is a
@@ -226,8 +293,11 @@
   ansible.builtin.assert:
     that:
       - ansible_kernel.split('-')[0] == rocm_ernic_setup_kver
+      - rocm_ernic_setup_kernel_release | length == 0
+        or ansible_kernel == rocm_ernic_setup_kernel_release
     fail_msg: >-
-      Guest booted {{ ansible_kernel }}, not {{ rocm_ernic_setup_kver }}. grub
+      Guest booted {{ ansible_kernel }}, not
+      {{ rocm_ernic_setup_kernel_release | default(rocm_ernic_setup_kver, true) }}. grub
       picked a different entry, or the mainline .debs installed a kernel this
       role did not expect.
 

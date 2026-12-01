@@ -6,6 +6,17 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **The golden image's kernel is v7.2.6 with the io_uring dma-buf storage
+  series**, `7.2.6-dmabuf`, where it was the stock mainline 7.2.6. A guest
+  can register a dma-buf with io_uring and do NVMe and XFS direct I/O into
+  GPU memory. kernel-tools builds the kernel with the mainline build's
+  config and publishes it; the bake fetches it by URL and sha256
+  (`golden_kernel_release`, `golden_kernel_url` and `golden_kernel_sha256`
+  in `vm-rocm-golden.yml`). `rocm_ernic_setup` can install a kernel from a
+  checksummed tar file and be held to an exact kernel release, the slim
+  pass no longer needs a separate `linux-modules` package, and the guest
+  check refuses an image whose kernel lacks the series. In the next
+  published image.
 - **`quick-start --filesystem DIR`: a host directory in every guest, at
   `/mnt/host`, with ownership that suits both sides.** `--filesystem-readonly`
   shares it read-only, `run-vm` gains `--filesystem-readonly`, and a fleet

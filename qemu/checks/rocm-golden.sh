@@ -776,6 +776,36 @@ if [ -n "${_kdkms}" ]; then
     exit 1
 fi
 
+# begin: dmabuf io_uring
+# The kernel carries the io_uring dma-buf storage series: a dma-buf
+# registered with io_uring as a buffer, and NVMe and XFS direct I/O into
+# it. The series is in the kernel image, so a stock build of the same
+# version boots, loads every module here and passes everything above. No
+# device is needed to tell the two apart: the registration type is in the
+# io_uring uapi of the headers the modules were built against, the block
+# layer's entry point is a symbol of the running kernel, and the bake
+# recorded which build it was pinned to.
+_dmabuf_build="/lib/modules/${_kver}/build"
+_dmabuf_uapi="${_dmabuf_build}/include/uapi/linux/io_uring.h"
+if ! grep -qw IO_REGBUF_TYPE_DMABUF "${_dmabuf_uapi}"; then
+    echo "ERROR: ${_dmabuf_uapi} has no IO_REGBUF_TYPE_DMABUF: the installed" \
+         "kernel headers are not of a kernel with the io_uring dma-buf series" >&2
+    exit 1
+fi
+if ! sudo -n cat /proc/kallsyms | grep -qw bdev_init_dma_buf_io_ctx; then
+    echo "ERROR: the running kernel ${_kver} has no bdev_init_dma_buf_io_ctx:" \
+         "it was built without the io_uring dma-buf series" >&2
+    exit 1
+fi
+_dmabuf_pin=$(python3 -c 'import json; print(json.load(open("/etc/rocm-golden-guest.json")).get("golden_kernel_release", ""))')
+if [ "${_dmabuf_pin}" != "${_kver}" ]; then
+    echo "ERROR: the bake was pinned to kernel '${_dmabuf_pin}' and the guest" \
+         "runs ${_kver}" >&2
+    exit 1
+fi
+echo "kernel: ${_kver} has the io_uring dma-buf series (IO_REGBUF_TYPE_DMABUF)"
+# end: dmabuf io_uring
+
 # The pin: grub is told which kernel to put first by name, so a newer kernel
 # installed later does not take the boot by sorting above this one.
 grep -qx "GRUB_TOP_LEVEL=\"/boot/vmlinuz-${_kver}\"" \

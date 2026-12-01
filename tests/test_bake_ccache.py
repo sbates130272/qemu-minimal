@@ -163,7 +163,7 @@ class Playbook(unittest.TestCase):
         # first thing in the bake that compiles a module.
         self.assertLess(
             names.index(
-                "Install the pinned mainline kernel and the build toolchain"), at)
+                "Install the pinned kernel and the build toolchain"), at)
         self.assertLess(at, names.index(
             "Install the ionic modules and rdma-core provider "
             "(hardware-free build)"))
@@ -1025,7 +1025,8 @@ class Workflows(unittest.TestCase):
         for source in ("ansible/playbooks/vm-rocm-golden.yml",
                        "ansible/requirements.yml",
                        "rocjitsu_setup/files/amdgpu-emu-patches.py",
-                       "ionic_kernel_pin", "ernic_source_pin",
+                       "ionic_kernel_pin", "golden_kernel_release",
+                       "golden_kernel_sha256", "ernic_source_pin",
                        "sdxi_source_pin", "perftest_source_pin",
                        "fio_source_pin",
                        "rocm_setup_amdgpu_driver_version"):

@@ -67,11 +67,19 @@ class GoldenRow(unittest.TestCase):
         release = re.search(r"<bake-release>([^<]+)</bake-release>", FLEET).group(1)
         self.assertIn(f"Ubuntu%20{release}-", _badge("Golden Guest OS"))
 
-    def test_the_kernel_is_the_pinned_mainline_one(self):
-        pin = _pin("ionic_kernel_pin")
+    def test_the_kernel_is_the_pinned_build(self):
+        """The release the guest boots, and the kernel-tools release its
+        packages come from: the tag is the directory of golden_kernel_url."""
+        playbook = (REPO_ROOT / "ansible/playbooks/vm-rocm-golden.yml").read_text()
+        release = re.search(
+            r"^    golden_kernel_release: &golden_kernel_release (\S+)$",
+            playbook, re.M).group(1)
+        tag = re.search(
+            r"^    golden_kernel_url: &golden_kernel_url \S+/download/([^/]+)/",
+            playbook, re.M).group(1)
         badge = _badge("Golden Kernel")
-        self.assertIn(f"kernel-{pin.lstrip('v')}%20mainline-", badge)
-        self.assertIn(f"/mainline/{pin}/", badge)
+        self.assertIn(f"kernel-{release.replace('-', '--')}-", badge)
+        self.assertTrue(badge.endswith(f"/releases/tag/{tag}"), badge)
 
     def test_rocm_and_amdgpu_are_the_pinned_lines(self):
         self.assertIn(f"ROCm-{_pin('rocm_line_pin')}-", _badge("Golden ROCm"))

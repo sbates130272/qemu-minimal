@@ -47,7 +47,7 @@
 
 <!-- What the rocm-golden guest is baked with: pins in ansible/playbooks/vm-rocm-golden.yml and <bake-release> in qemu/stacks/rocm-golden.xml -->
 [![Golden Guest OS](https://img.shields.io/badge/rocm--golden-Ubuntu%20resolute-blueviolet?style=flat-square&logo=ubuntu)](qemu/stacks/rocm-golden.xml)
-[![Golden Kernel](https://img.shields.io/badge/kernel-7.2.6%20mainline-blueviolet?style=flat-square&logo=linux)](https://kernel.ubuntu.com/mainline/v7.2.6/)
+[![Golden Kernel](https://img.shields.io/badge/kernel-7.2.6--dmabuf-blueviolet?style=flat-square&logo=linux)](https://github.com/sbates130272/kernel-tools/releases/tag/golden-kernel-7.2.6-dmabuf-1)
 [![Golden ROCm](https://img.shields.io/badge/ROCm-10.2-blueviolet?style=flat-square)](ansible/playbooks/vm-rocm-golden.yml)
 [![Golden amdgpu](https://img.shields.io/badge/amdgpu--dkms-31.70-blueviolet?style=flat-square)](ansible/playbooks/vm-rocm-golden.yml)
 [![Golden ernic driver](https://img.shields.io/badge/ionic%20%2B%20SRQ%20%2B%20P4-90434a2-blueviolet?style=flat-square)](https://github.com/ROCm/rocm-ernic/commit/90434a237232275fc8002cb3a6b5121ba836c594)

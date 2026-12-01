@@ -89,12 +89,15 @@ class Playbook(unittest.TestCase):
         self.assertEqual(
             guard["ansible.builtin.assert"]["that"],
             ["ansible_kernel.split('-')[0] == ionic_kernel_pin "
-             "| regex_replace('^v', '')"])
+             "| regex_replace('^v', '')",
+             "ansible_kernel == golden_kernel_release"])
         self.assertIs(self.slim["gather_facts"], True)
         # The pin through its anchor, not a second copy of the version.
         text = GOLDEN.read_text()
         play = text[text.index("- name: Slim the baked image"):]
         self.assertIn("ionic_kernel_pin: *ionic_kernel_pin",
+                      play[:play.index("roles:")])
+        self.assertIn("golden_kernel_release: *golden_kernel_release",
                       play[:play.index("roles:")])
 
 
@@ -138,8 +141,13 @@ class GrubPin(unittest.TestCase):
         pin = _named(self.top, "Pin the boot entry to the pinned kernel")
         find = pin["block"][0]["ansible.builtin.find"]
         self.assertEqual(find["paths"], "/boot")
-        self.assertEqual(find["patterns"],
-                         "vmlinuz-{{ rocm_ernic_setup_kver }}-*")
+        # The exact release when the caller names one: two builds of one
+        # version would both match the version's glob.
+        self.assertEqual(
+            " ".join(find["patterns"].split()),
+            "{{ 'vmlinuz-' ~ rocm_ernic_setup_kernel_release "
+            "if rocm_ernic_setup_kernel_release | length > 0 "
+            "else 'vmlinuz-' ~ rocm_ernic_setup_kver ~ '-*' }}")
         check = pin["block"][1]["ansible.builtin.assert"]
         self.assertEqual(
             check["that"], "rocm_ernic_setup_kernel_images.files | length == 1")
@@ -175,6 +183,128 @@ class GrubPin(unittest.TestCase):
         self.assertEqual(
             when, "not (rocm_ernic_setup_kernel_current | bool) "
                   "or rocm_ernic_setup_kernel_grub_pinned is changed")
+
+
+class KernelSource(unittest.TestCase):
+    """Where kernel.yml takes the kernel packages from: a directory on the
+    controller, a checksummed tar file, or the mainline mirror."""
+
+    def setUp(self):
+        self.top = yaml.safe_load((ERNIC / "tasks/kernel.yml").read_text())
+        self.install = _named(
+            self.top, "Install the pinned mainline kernel")["block"]
+        self.defaults = yaml.safe_load(
+            (ERNIC / "defaults/main.yml").read_text())
+
+    def test_nothing_new_is_on_by_default(self):
+        for name in ("rocm_ernic_setup_kernel_url",
+                     "rocm_ernic_setup_kernel_sha256",
+                     "rocm_ernic_setup_kernel_release",
+                     "rocm_ernic_setup_kernel_debs_dir"):
+            self.assertEqual(self.defaults[name], "", name)
+
+    def test_a_tar_file_is_installed_only_against_its_checksum(self):
+        refuse = _named(
+            self.top, "Fail when a kernel tar file is named without its checksum")
+        self.assertEqual(refuse["when"],
+                         "rocm_ernic_setup_kernel_source == 'url'")
+        self.assertEqual(
+            refuse["ansible.builtin.assert"]["that"],
+            "rocm_ernic_setup_kernel_sha256 is match('^[0-9a-f]{64}$')")
+        get = _named(self.install, "Download the kernel tar file")
+        self.assertEqual(get["ansible.builtin.get_url"]["checksum"],
+                         "sha256:{{ rocm_ernic_setup_kernel_sha256 }}")
+        names = [t["name"] for t in self.install]
+        self.assertLess(names.index("Download the kernel tar file"),
+                        names.index("Unpack the kernel tar file"))
+
+    def test_only_the_selected_packages_are_installed(self):
+        """Not *.deb: a tar file may hold a linux-libc-dev."""
+        cmd = _named(self.install, "Install the kernel .deb files")[
+            "ansible.builtin.shell"]["cmd"]
+        self.assertNotIn("*.deb", cmd)
+        self.assertIn("rocm_ernic_setup_kernel_debs", cmd)
+
+    def _select(self, variables):
+        tasks = [
+            _named(self.top, "Check whether the pinned kernel is already "
+                             "the running one"),
+            _named(self.install, "Select the kernel .deb files"),
+            _named(self.install, "Assert there is a usable kernel set"),
+            {"ansible.builtin.debug": {
+                "msg": "debs={{ rocm_ernic_setup_kernel_debs | join(',') }}"
+                       " current={{ rocm_ernic_setup_kernel_current }}"}}]
+        play = [{"hosts": "localhost", "gather_facts": False, "vars": {
+            "rocm_ernic_setup_kver": "7.2.6",
+            "rocm_ernic_setup_kernel_ref": "v7.2.6",
+            "rocm_ernic_setup_debarch": "amd64",
+            "rocm_ernic_setup_kernel_mirror": "https://mirror.invalid",
+            "rocm_ernic_setup_kernel_debs_dir": "",
+            "rocm_ernic_setup_kernel_url": "",
+            "rocm_ernic_setup_kernel_release": "",
+            "ansible_kernel": "7.0.0-31-generic", **variables},
+            "tasks": tasks}]
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "play.yml").write_text(yaml.safe_dump(play))
+            return subprocess.run(
+                ["ansible-playbook", "-i", "localhost,", "-c", "local",
+                 "play.yml"], cwd=tmp, capture_output=True, text=True,
+                env={**os.environ, "ANSIBLE_NOCOLOR": "1",
+                     "ANSIBLE_STDOUT_CALLBACK": "default"})
+
+    BUILT = [{"path": f"/p/{name}"} for name in (
+        "linux-image-7.2.6-dmabuf_7.2.6-dmabuf.1_amd64.deb",
+        "linux-headers-7.2.6-dmabuf_7.2.6-dmabuf.1_amd64.deb",
+        "linux-image-7.2.6-dmabuf-dbg_7.2.6-dmabuf.1_amd64.deb",
+        "linux-libc-dev_7.2.6-dmabuf.1_amd64.deb")]
+
+    def test_a_build_of_our_own_gives_its_image_and_headers(self):
+        if not shutil.which("ansible-playbook"):
+            self.skipTest("needs ansible-playbook to evaluate the filters")
+        for variables in (
+                {"rocm_ernic_setup_kernel_url": "https://x.invalid/k.tar",
+                 "rocm_ernic_setup_kernel_unpacked": {"files": self.BUILT}},
+                {"rocm_ernic_setup_kernel_debs_dir": "/p",
+                 "rocm_ernic_setup_kernel_url": "https://x.invalid/k.tar",
+                 "rocm_ernic_setup_kernel_local": {"files": self.BUILT}}):
+            with self.subTest(variables=sorted(variables)):
+                done = self._select(variables)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                said = re.search(r'"msg": "debs=(\S*) current=(\S*)"',
+                                 done.stdout)
+                self.assertEqual(said.group(1).split(","), [
+                    "linux-headers-7.2.6-dmabuf_7.2.6-dmabuf.1_amd64.deb",
+                    "linux-image-7.2.6-dmabuf_7.2.6-dmabuf.1_amd64.deb"])
+
+    def test_the_mirror_still_needs_a_modules_package(self):
+        if not shutil.which("ansible-playbook"):
+            self.skipTest("needs ansible-playbook to evaluate the filters")
+        listing = ('"linux-image-unsigned-7.2.6-070206-generic_1_amd64.deb" '
+                   '"linux-headers-7.2.6-070206-generic_1_amd64.deb"')
+        done = self._select(
+            {"rocm_ernic_setup_kernel_index": {"content": listing}})
+        self.assertNotEqual(done.returncode, 0, done.stdout)
+        done = self._select({"rocm_ernic_setup_kernel_index": {
+            "content": listing
+            + ' "linux-modules-7.2.6-070206-generic_1_amd64.deb"'}})
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_another_build_of_the_pinned_version_is_not_current(self):
+        """A guest on the mainline 7.2.6 does not have the pinned build."""
+        if not shutil.which("ansible-playbook"):
+            self.skipTest("needs ansible-playbook to evaluate the filters")
+        for release, kernel, current in (
+                ("7.2.6-dmabuf", "7.2.6-070206-generic", "False"),
+                ("7.2.6-dmabuf", "7.2.6-dmabuf", "True"),
+                ("", "7.2.6-070206-generic", "True")):
+            with self.subTest(release=release, kernel=kernel):
+                done = self._select({
+                    "rocm_ernic_setup_kernel_release": release,
+                    "ansible_kernel": kernel,
+                    "rocm_ernic_setup_kernel_debs_dir": "/p",
+                    "rocm_ernic_setup_kernel_local": {"files": self.BUILT}})
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn(f"current={current}", done.stdout)
 
 
 class SlimTasks(unittest.TestCase):
@@ -261,8 +391,53 @@ exit 1
             "linux-image-unsigned-7.2.6-070206-generic",
             "linux-modules-7.2.6-070206-generic",
             "linux-virtual", "linux-image-virtual", "linux-headers-virtual"]
+        stale, running = self._sorted(
+            RUNNING, packages,
+            "linux-modules-7.2.6-070206-generic: /lib/modules/x/kernel")
+        self.assertEqual(running, {p for p in packages if "7.2.6" in p})
+        self.assertEqual(stale, set(packages) - running)
+
+    def test_a_kernel_built_from_the_tree_has_no_modules_package(self):
+        """The kernel tree's packaging keeps the modules in linux-image, and
+        its release has no build number: 7.2.6-dmabuf."""
+        if not shutil.which("ansible-playbook"):
+            self.skipTest("needs ansible-playbook to evaluate the filters")
+        packages = [
+            "linux-headers-7.0.0-31", "linux-headers-7.0.0-31-generic",
+            "linux-image-7.0.0-31-generic", "linux-modules-7.0.0-31-generic",
+            "linux-headers-7.2.6-dmabuf", "linux-image-7.2.6-dmabuf",
+            "linux-virtual", "linux-image-virtual", "linux-headers-virtual"]
+        stale, running = self._sorted(
+            "7.2.6-dmabuf", packages,
+            "linux-image-7.2.6-dmabuf: /lib/modules/7.2.6-dmabuf/kernel")
+        self.assertEqual(running, {"linux-headers-7.2.6-dmabuf",
+                                   "linux-image-7.2.6-dmabuf"})
+        self.assertEqual(stale, set(packages) - running)
+
+    def test_modules_no_kernel_package_owns_stop_the_purge(self):
+        if not shutil.which("ansible-playbook"):
+            self.skipTest("needs ansible-playbook to evaluate the filters")
+        packages = ["linux-image-7.0.0-31-generic", "linux-image-7.2.6-dmabuf"]
+        for owner in ({"rc": 1, "stdout": "", "stderr": "no path found"},
+                      {"rc": 0, "stdout": "somebody: /lib/modules/x/kernel"}):
+            with self.subTest(owner=owner):
+                done = self._run_sort("7.2.6-dmabuf", packages, owner)
+                self.assertNotEqual(done.returncode, 0, done.stdout)
+                self.assertIn("could leave nothing", done.stdout)
+
+    def _sorted(self, kernel, packages, owner):
+        done = self._run_sort(kernel, packages, {"rc": 0, "stdout": owner})
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        said = re.search(r'"msg": "stale=(\S*) running=(\S*)"', done.stdout)
+        stale, running = (set(g.split(",")) for g in said.groups())
+        return stale, running
+
+    def _run_sort(self, kernel, packages, owner):
+        sort = _named(self.tasks,
+                      "Sort the kernel packages into stale and running")
         play = [{"hosts": "localhost", "gather_facts": False, "vars": {
-            "ansible_kernel": RUNNING, "image_slim_purge_old_kernels": True,
+            "ansible_kernel": kernel, "image_slim_purge_old_kernels": True,
+            "image_slim_modules_owner": owner,
             "image_slim_kernel_pkgs": {"stdout_lines": packages}},
             "tasks": [
                 {k: v for k, v in sort.items()},
@@ -279,11 +454,7 @@ exit 1
                  "play.yml"], cwd=tmp, capture_output=True, text=True,
                 env={**os.environ, "ANSIBLE_NOCOLOR": "1",
                      "ANSIBLE_STDOUT_CALLBACK": "default"})
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        said = re.search(r'"msg": "stale=(\S*) running=(\S*)"', done.stdout)
-        stale, running = (set(g.split(",")) for g in said.groups())
-        self.assertEqual(running, {p for p in packages if "7.2.6" in p})
-        self.assertEqual(stale, {p for p in packages if "7.2.6" not in p})
+        return done
 
     def test_only_paths_the_script_listed_under_three_trees_are_removed(self):
         remove = _named(self.tasks, "Remove what the purged kernels left behind")
