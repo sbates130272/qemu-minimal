@@ -102,7 +102,7 @@
     # takes 64 hex digits for one.
     golden_kernel_release: &golden_kernel_release 7.2.6-dmabuf
     golden_kernel_url: &golden_kernel_url https://github.com/sbates130272/kernel-tools/releases/download/golden-kernel-7.2.6-dmabuf-1/golden-kernel-7.2.6-dmabuf-1.tar
-    golden_kernel_sha256: &golden_kernel_sha256 "0000000000000000000000000000000000000000000000000000000000000000"  # pre-commit: ignore
+    golden_kernel_sha256: &golden_kernel_sha256 "99a4ef251b048d744d82f5d561442359a7fd73c24c64b4053af2ee631205d59a"  # pre-commit: ignore
     # The commit of rocm-ernic the guest's half of the device is BUILT FROM:
     # ernic_source checks it out on the controller (the role has no default
     # for it), and the SRQ and P4 series, the scripts that fetch and build

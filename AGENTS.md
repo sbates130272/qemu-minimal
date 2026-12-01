@@ -7109,15 +7109,16 @@ play beside `ionic_kernel_pin`:
 |---|---|---|
 | `golden_kernel_release` | `7.2.6-dmabuf`, the exact `uname -r` | `rocm_ernic_setup_kernel_release`, the slim play's assert, the stamp, the guest check |
 | `golden_kernel_url` | the tar file of kernel-tools' release `golden-kernel-7.2.6-dmabuf-1` | `rocm_ernic_setup_kernel_url`, the stamp, the README's "Golden Kernel" badge |
-| `golden_kernel_sha256` | **a placeholder, 64 zeros** | `rocm_ernic_setup_kernel_sha256`, the stamp |
+| `golden_kernel_sha256` | `99a4ef25...05d59a`, the sha256 GitHub records for that asset | `rocm_ernic_setup_kernel_sha256`, the stamp |
 
-- **The placeholder fails a test on purpose**
+- **A placeholder checksum fails a test on purpose**
   (`GoldenKernel.test_the_checksum_is_a_sha256_somebody_read_off_a_release`
-  in `tests/test_playbook_pins.py`), and a bake given no directory of
-  packages fails at the download. The release does not exist yet:
-  kernel-tools has to publish it, and its sha256 goes here. A build is not
-  reproducible (the module signing key is generated for each), so the
-  checksum is the published file's and no other's.
+  in `tests/test_playbook_pins.py`); the pin was 64 zeros until the
+  release existed. kernel-tools published `golden-kernel-7.2.6-dmabuf-1` on
+  2026-12-01, a 143,441,920-byte tar file, and the checksum here is the
+  digest GitHub reports for it. A build is not reproducible (the module
+  signing key is generated for each), so the checksum is the published
+  file's and no other's.
 - **`release` and `sha256` are in the compiler-cache key**
   (`bake-ccache-restore`, eight pins now): every module is compiled
   against the kernel's headers, so a new build is a cold bake that has to
@@ -7257,9 +7258,9 @@ another day; nothing was done to find out why.
   made with `gen-vm --backing-file`, the bake's key linked into the key
   directory and `image-ref` holding the fleet's `<backing-ref>`.
 
-**Not run**: the kernel-tools workflow, so no release, and nobody has seen
-the build fit a GitHub runner's disk (34 GB of build tree) or its time
-limit; a bake that downloads the kernel; either bake lane, and so the
+**Not run**: a bake that downloads the kernel, so the published file has
+been installed by nothing here (the release exists since 2026-12-01; how it
+was built was not looked at from this repository); either bake lane, and so the
 compiler cache with the new key; `helios-tray`, `mi355x-server`, `xio`
 and `storage` on this kernel, the storage flavor's nvmet, NFS-over-RDMA
 and hipObject among them; rocm-xio and vfu-dma built against it; guests
