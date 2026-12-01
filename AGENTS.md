@@ -5007,11 +5007,60 @@ passed. `gen_vm._ca_extra_vars()` now passes
   there is the certificate's base64 text, not a path.
 - It covers uv run as the login user, which is every uv call in a bake.
 
-**Not run: a full bake.** Three things are read from the roles and first met
-there: what the autoremove takes at that point of the bake, whether
-`rocm-version.service` exits 0 with no GPU and an unbuilt DKMS tree (the
-role's task fails the bake if it does not), and the image's size. The
-playbook-test lane is where they show.
+**Baked twice on the dev host, 2026-12-01, by hand, and the guest check
+passes on both.** Each from the cloud image with `gen-vm --bake --xml
+qemu/stacks/rocm-golden.xml --no-compact --ca-cert <the ZScaler cert>`, a
+scratch images directory, a cold compiler cache of its own, and
+`ANSIBLE_COLLECTIONS_PATH` naming a collections directory of its own (next
+paragraph). Each image was then booted with `run-vm`, no device attached,
+and `qemu/checks/rocm-golden.sh` run against it over `qemu-tool ssh`.
+
+| | stock kernel | the dma-buf kernel |
+|---|---|---|
+| tree | the bump and the `--ca-cert` change | the same with the dma-buf kernel commit, packages from a local directory (`rocm_ernic_setup_kernel_debs_dir`) |
+| recap | ok=621 changed=194 failed=0 rescued=1, over two runs: the first stopped on one package `archive.ubuntu.com` did not serve, and `--ansible-only` resumed the guest | ok=626 changed=212 failed=0 rescued=1, one run |
+| guest check | exit 0, on `7.2.6-070206-generic` | exit 0, on `7.2.6-dmabuf` |
+| image, uncompacted | 6.65 GiB | 7.08 GiB |
+
+The one rescue in each is the collection's device check with no NIC, as
+before. What the three open questions turned out to be, the same in both:
+
+- **The autoremove removed nothing**: the task reported `ok`. It runs
+  before the kernel purge, which is what orphans the eleven packages the
+  finished image can still autoremove (`apt-get -s autoremove` counted 11
+  on the first image), so it does not reach those.
+- **`rocm-version.service` exits 0 with no GPU.** The timer is enabled and
+  active. On the booted image the file read `rocm_version_info
+  {version="10.2.0"}`, `rocm_hip_version_info
+  {hip_version="7.17.26434-0000000"}`, `amdgpu_dkms_present 1` and
+  `amdgpu_dkms_version_info{dkms_version="31.70.0.0"}`.
+- **Size**: the uv tool environments are 318 MB in the login user's home
+  (ansible 15.0.0, codespell, pyspelling, yamllint). No image from before
+  the bump was baked the same way to compare the whole with.
+
+Also read off the first image: `gh` 2.106.0 from `github-cli.sources`;
+`pipx` not installed; all seven `/opt/rocm` names and `core`, `core-10` as
+alternatives links, `/usr/bin/hipcc` resolving into the prefix, no
+`rocm-path.sh`, and a login shell's `ROCM_PATH` `/opt/rocm/core-10.2`; the
+only failed unit `rocm-ernic-netcfg.service`, as on any boot with no NIC.
+Both images carry the corporate CA and `system-certs = true` in the login
+user's `uv.toml`, so neither is one to publish.
+
+**Two checkouts with different pins share one collections directory, and a
+bake in one breaks a bake in the other.** `gen-vm` installs into
+`~/.ansible/collections` whenever `requirements.yml` differs from what it
+recorded there. On 2026-11-30 a bake in a worktree that still pinned 3.4.0
+started while a bake of 4.1.0 was in its ROCm play: it reinstalled 3.4.0,
+and the running play, which had the 4.1.0 task list in memory, failed at
+"Install the rocm-version collector script" with `Could not find or access
+'rocm-version.sh'`. The published 4.1.0 has the file. Until `gen-vm` keeps
+collections apart, give a bake its own with `ANSIBLE_COLLECTIONS_PATH=<dir>`:
+`gen-vm` installs into the first entry and the playbook reads from it.
+
+**Not run with 4.1.0**: a guest with its devices attached (`quick-start
+test`), so amdgpu binding under this bake and the collector's series
+through Prometheus are unseen; a bake with no `--ca-cert`, which is every
+CI bake; and any lane.
 
 ## quick-start: ssh with a full agent, and a second `up`
 
