@@ -218,6 +218,14 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **`gen-vm --ca-cert` now covers uv.** The flag put the certificate in
+  the guest's system trust store, which uv ignores, so behind a
+  TLS-inspecting proxy the `uv tool install` tasks of
+  `sbates130272.batesste.fave_packages` failed with `UnknownIssuer`. A
+  bake given the flag now passes the playbook
+  `fave_packages_uv_system_certs=true`. Pass the flag with
+  `--ansible-only` too. A bake given no certificate is unchanged.
+
 - **`quick-start` waited for ever on healthy guests when an ssh-agent held
   six keys.** ssh offers an agent's keys before the one named with `-i`
   and the guest allows six attempts. Every ssh qemu-tool runs with a key

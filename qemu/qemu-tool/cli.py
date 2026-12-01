@@ -776,7 +776,13 @@ def _add_gen_vm(
     )
     g.add_argument(
         "--ca-cert", type=Path, default=_UNSET, metavar="FILE",
-        help="CA certificate to inject into the guest trust store.",
+        help=(
+            "CA certificate to inject into the guest trust store, for a "
+            "host behind a TLS-inspecting proxy. A playbook is also told "
+            "to have uv trust that store "
+            "(fave_packages_uv_system_certs), so pass it with "
+            "--ansible-only as well."
+        ),
     )
     g.add_argument(
         "--cache-dir", type=Path, default=_UNSET, metavar="DIR",

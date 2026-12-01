@@ -4987,7 +4987,27 @@ the golden ROCm play so that they read as decisions.
 `user_setup` changed only in `| bool` guards: it still removes snapd
 without a purge, at the same two lines.
 
-**Not run: a bake.** Three things are read from the roles and first met
+**`gen-vm --ca-cert` tells the playbook, not only the guest.** The flag
+writes the certificate into the guest's system trust store at first boot.
+uv has a root list of its own and ignores that store, and 4.x runs
+`uv tool install` for ansible and the extra tools, so the first bake on the
+dev host (behind ZScaler, 2026-11-30) failed at "Install ansible and
+ansible-lint for the login user via uv" with `invalid peer certificate:
+UnknownIssuer` for `pypi.org`, the `github_cli` downloads before it having
+passed. `gen_vm._ca_extra_vars()` now passes
+`-e fave_packages_uv_system_certs=true` whenever a CA is named, ahead of
+`ANSIBLE_EXTRA_ARGS`, and nothing otherwise, so a bake in CI writes no
+`~/.config/uv/uv.toml` into a published image.
+
+- `--ansible-only` needs the flag again: that run does no cloud-init and
+  only reads the flag to know what to tell the playbook.
+- The file's name must end `.crt`: `gen-vm` keeps the name and
+  `update-ca-certificates` reads no other suffix. On the dev host that is
+  `/usr/local/share/ca-certificates/amd-corp-cert-zscalar.crt`. `AMD_CERT`
+  there is the certificate's base64 text, not a path.
+- It covers uv run as the login user, which is every uv call in a bake.
+
+**Not run: a full bake.** Three things are read from the roles and first met
 there: what the autoremove takes at that point of the bake, whether
 `rocm-version.service` exits 0 with no GPU and an unbuilt DKMS tree (the
 role's task fails the bake if it does not), and the image's size. The

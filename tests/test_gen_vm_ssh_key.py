@@ -316,7 +316,21 @@ class AnsibleKey(Fixture):
         source = (PKG / "gen_vm.py").read_text()
         run = source[source.index("def _run_ansible("):]
         self.assertIn("*private_key_extra]", run)
-        self.assertIn("private_key_extra = _key_extra_vars(cfg)", run)
+        self.assertIn("private_key_extra = (_key_extra_vars(cfg)", run)
+        self.assertIn("_ca_extra_vars(cfg)", run)
+
+    def test_a_ca_certificate_tells_the_playbook_uv_must_trust_it(self):
+        """uv ignores the system trust store --ca-cert writes to."""
+        self.assertEqual(gen_vm._ca_extra_vars(self.cfg()), [])
+        self.assertEqual(
+            gen_vm._ca_extra_vars(self.cfg(ca_cert_file=self.tmp / "ca.crt")),
+            ["-e", "fave_packages_uv_system_certs=true"])
+
+    def test_the_callers_extra_args_come_after_and_so_win(self):
+        source = (PKG / "gen_vm.py").read_text()
+        run = source[source.index("def _run_ansible("):]
+        self.assertLess(run.index("*private_key_extra]"),
+                        run.index("ap_cmd += shlex.split(extra_args)"))
 
     def test_with_no_key_nothing_is_passed(self):
         self.assertEqual(gen_vm._key_extra_vars(self.cfg()), [])

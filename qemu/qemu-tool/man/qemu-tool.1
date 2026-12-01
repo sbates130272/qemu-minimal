@@ -1121,7 +1121,13 @@ Use an existing image as the backing file instead of downloading a cloud image.
 Run Ansible against the VM after first boot using the specified playbook.
 .TP
 .BI \-\-ca\-cert " FILE"
-Inject a CA certificate into the guest trust store.
+Inject a CA certificate into the guest trust store, for a host behind a
+TLS-inspecting proxy.
+A playbook is also told to have uv trust that store (the extra var
+.BR fave_packages_uv_system_certs ),
+since uv ignores it otherwise; pass the flag with
+.B \-\-ansible\-only
+as well, which runs the playbook and no cloud-init.
 .TP
 .B \-\-ansible\-only
 Skip cloud-init provisioning; only re-run Ansible against an existing backing image.

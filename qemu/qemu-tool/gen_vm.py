@@ -1056,7 +1056,8 @@ def _run_ansible(cfg: VMConfig, images: Path, backing: Path) -> None:
         print(f"Running Ansible playbook {playbook}...")
         _restore_blocking_stdio()
 
-        private_key_extra = _key_extra_vars(cfg) + _cache_extra_vars(cfg)
+        private_key_extra = (_key_extra_vars(cfg) + _cache_extra_vars(cfg)
+                             + _ca_extra_vars(cfg))
         ap_cmd = ["ansible-playbook", "-i", str(inventory), str(playbook),
                   "-e", f"ansible_host={vm_host}",
                   "-e", f"ansible_port={vm_port}",
@@ -1178,6 +1179,23 @@ def _prepare_cache_dir(cfg: VMConfig) -> None:
     if not os.access(cache, os.W_OK | os.X_OK):
         sys.exit(f"Error: the cache directory {cache} is not writable\n"
                  "       (--cache-dir and <bake-cache-dir>).")
+
+
+def _ca_extra_vars(cfg: VMConfig) -> list[str]:
+    """The ansible-playbook -e pair that goes with --ca-cert.
+
+    The flag puts the certificate in the guest's system trust store, which
+    is what apt, curl, git and Python read. uv carries a root list of its
+    own and ignores that store, so behind a TLS-inspecting proxy every
+    `uv tool install` sbates130272.batesste.fave_packages runs failed with
+    UnknownIssuer though the certificate was in the guest. The role has a
+    switch that tells uv to trust the system store; a caller that names a
+    CA is the one case that needs it. Nothing without the flag, so a bake
+    given no certificate writes no uv configuration into its image.
+    """
+    if cfg.ca_cert_file is None:
+        return []
+    return ["-e", "fave_packages_uv_system_certs=true"]
 
 
 def _key_extra_vars(cfg: VMConfig) -> list[str]:
