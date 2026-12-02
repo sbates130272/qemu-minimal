@@ -9,7 +9,7 @@
 # An empty commit turns the check off, and nothing else does.
 hipobject_setup_repo: https://github.com/ROCm/hipObject.git
 hipobject_setup_ref: develop
-hipobject_setup_commit: 612d86f241ae3fa63625d42ecaa36418bef2962b  # develop
+hipobject_setup_commit: eeb1eb938b7b6d9c3818a408d5390e4c3436a69f  # develop
 
 # The ROCm tree, or a path whose bin/ links into it.
 hipobject_setup_rocm_path: /opt/rocm

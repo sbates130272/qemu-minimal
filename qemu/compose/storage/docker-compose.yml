@@ -4,7 +4,7 @@
 # Regenerate after changing qemu/stacks/storage.xml:
 #   qemu-tool gen-compose --xml qemu/stacks/storage.xml
 #
-# xml-sha256: 64398b0e3fa3143a4847d6fc703b5b66fb7ba0e68d3dec2144649b6882ce92c5  # pre-commit: ignore
+# xml-sha256: b36a22e01085a49c5928c3cbb411dde2de5cd770438a8d681ffe7d8388adb95f  # pre-commit: ignore
 
 x-logging: &logging
   driver: json-file
