@@ -684,7 +684,7 @@ class Role(unittest.TestCase):
         rocjitsu = next(at for at, r in enumerate(roles) if "rocjitsu_setup" in r)
         sdxi = next(at for at, r in enumerate(roles) if "sdxi_setup" in r)
         self.assertLess(rocjitsu, sdxi)
-        self.assertEqual(plays[sdxi]["tags"], ["install"])
+        self.assertIn("install", plays[sdxi]["tags"])
         self.assertNotIn("sdxi_setup_metrics", plays[sdxi].get("vars", {}))
         rocjitsu_main = (PLAYBOOKS / "roles/rocjitsu_setup/tasks/main.yml"
                          ).read_text()

@@ -172,8 +172,20 @@ rocm_ernic_setup_kernel_mirror: https://kernel.ubuntu.com/mainline
 rocm_ernic_setup_kernel_fetch_retries: 8
 rocm_ernic_setup_kernel_fetch_delay: 10
 # A directory ON THE CONTROLLER that already holds the .debs for the pinned
-# ref. When set they are copied in and the mirror is not contacted at all.
+# ref. When set they are copied in and nothing is fetched.
 rocm_ernic_setup_kernel_debs_dir: ""
+# A tar file of .debs built for the pinned ref, fetched by the guest and
+# checked against the sha256 before anything is unpacked. When set the mirror
+# is not contacted; the directory above outranks it. Only linux-image and
+# linux-headers packages are taken from either: a kernel built with the
+# tree's own packaging keeps its modules in the image package, and its
+# linux-libc-dev would replace the release's.
+rocm_ernic_setup_kernel_url: ""
+rocm_ernic_setup_kernel_sha256: ""
+# The exact `uname -r` the installed kernel has to be. Empty accepts any
+# build of the pinned ref, which is what the mirror serves. Set, a guest on
+# another build of the same ref is not "already on the pinned kernel".
+rocm_ernic_setup_kernel_release: ""
 # Where the .debs land in the guest before the single apt transaction.
 rocm_ernic_setup_kernel_payload_dir: /tmp/mainline-kernel
 rocm_ernic_setup_kernel_reboot_timeout: 600

@@ -163,14 +163,16 @@ class Playbook(unittest.TestCase):
         # first thing in the bake that compiles a module.
         self.assertLess(
             names.index(
-                "Install the pinned mainline kernel and the build toolchain"), at)
+                "Install the pinned kernel and the build toolchain"), at)
         self.assertLess(at, names.index(
             "Install the ionic modules and rdma-core provider "
             "(hardware-free build)"))
 
     def test_save_is_a_bake_play_that_does_nothing_else(self):
         play = _play(self.SAVE)
-        self.assertEqual(play["tags"], ["install"])
+        # A bake play, and one of a kernel-only run, which builds through
+        # the cache too and has to leave none of it in the image.
+        self.assertEqual(play["tags"], ["install", "kernel"])
         # With no cache directory all this play does is the removal, which
         # needs no facts.
         self.assertIs(play["gather_facts"], False)
@@ -252,8 +254,10 @@ class Playbook(unittest.TestCase):
 
     def test_nothing_else_in_the_playbook_touches_the_cache(self):
         text = PLAYBOOK.read_text()
-        self.assertEqual(text.count("name: bake_ccache"), 3)
-        self.assertEqual(text.count(GATE), 2)
+        # restore twice: in the bake's first play and in the play that
+        # installs a kernel into a baked image; then save and remove.
+        self.assertEqual(text.count("name: bake_ccache"), 4)
+        self.assertEqual(text.count(GATE), 3)
 
 
 _NS = "http://qemu-tool/fleet/1.0"
@@ -1025,7 +1029,8 @@ class Workflows(unittest.TestCase):
         for source in ("ansible/playbooks/vm-rocm-golden.yml",
                        "ansible/requirements.yml",
                        "rocjitsu_setup/files/amdgpu-emu-patches.py",
-                       "ionic_kernel_pin", "ernic_source_pin",
+                       "ionic_kernel_pin", "golden_kernel_release",
+                       "golden_kernel_sha256", "ernic_source_pin",
                        "sdxi_source_pin", "perftest_source_pin",
                        "fio_source_pin",
                        "rocm_setup_amdgpu_driver_version"):

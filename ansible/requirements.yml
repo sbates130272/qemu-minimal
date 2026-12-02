@@ -38,8 +38,23 @@ collections:
   # GitHub rate-limits the version lookup. user_setup still removes snapd
   # without purging it, so the purge in vm-basic.yml stays. The rdma_setup
   # default changes do not apply: no playbook here runs that role.
+  #
+  # 4.1.0 (and 4.0.0 under it) is a major for a bake, taken whole by the
+  # owner's decision of 2026-11-30. fave_packages moves from pipx to uv: it
+  # removes the apt pipx package, installs ansible, ansible-core and
+  # ansible-lint in one uv tool environment for the login user, and adds the
+  # uv tools pyspelling, codespell and yamllint. gh comes from GitHub's own
+  # APT repository (the github_cli role, which fave_packages and git_setup
+  # both include), so the image carries a github-cli.sources entry.
+  # rocm_setup registers the versionless /opt/rocm paths through
+  # update-alternatives, exports ROCM_PATH from /etc/profile.d/rocm.sh,
+  # installs the rocm-version textfile collector, installs with state
+  # latest and runs apt autoremove after the ROCm install. The roles
+  # include one another by short name now; a collection role resolves that
+  # inside its own collection ahead of the roles path. user_setup still
+  # removes snapd without purging it, so the purge in vm-basic.yml stays.
   - name: sbates130272.batesste
-    version: "3.4.0"
+    version: "4.1.0"
   # rocm-ernic's collection, installed from the upstream git tree. Upstream
   # does not publish it to Galaxy. It did once, at 0.1.0 only and under
   # another namespace, and renamed it rocm.ernic when it stopped; CHANGELOG.md

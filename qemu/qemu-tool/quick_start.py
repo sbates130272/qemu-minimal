@@ -36,6 +36,7 @@ What is new here:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -52,14 +53,14 @@ from . import settings
 from .check_system import docker_compose_ok, free_gb, kvm_usable
 from .compose import (_apply_identity, _precreate_data_dirs,
                       interpolation_env, resolve_identity)
-from .config import VMConfig
+from .config import VMConfig, kernel_problem
 from .fleet_xml import (
     NS_FLEET, FleetConfig, FleetXml, guest_names, guest_roles, servers_for,
 )
 from .gen_compose import FORK_MARK as _FORK_MARK, pins_fork_qemu
 from .gen_compose import run as gen_compose_run
-from .gen_vm import run as gen_vm_run
-from .ports import is_loopback, port_bindable, reach_name
+from .gen_vm import kernel_debs_problem, run as gen_vm_run
+from .ports import DEFAULT_SSH_PORT, is_loopback, port_bindable, reach_name
 from .resources import STACKS as _STACKS_PACKAGE, overlay_fleet, shipped_path
 
 VERBS = ("all", "preflight", "up", "test", "report", "down", "logs")
@@ -226,6 +227,8 @@ class _State:
     # whether guests may write it.
     share: Path | None = None
     share_readonly: bool = False
+    # --ca-cert: for the one boot that installs a fleet's kernel.
+    ca_cert: Path | None = None
 
     # ---- convenience readers -------------------------------------------
     @property
@@ -1246,12 +1249,182 @@ def clean_overlays(state: _State) -> None:
             path.unlink()
 
 
+# ---------------------------------------------------------------------------
+# A kernel of the caller's, in an image derived from the published one
+# ---------------------------------------------------------------------------
+
+_KERNEL_TAG = "kernel"
+_KERNEL_PLAYBOOK = "ansible/playbooks/vm-rocm-golden.yml"
+
+
+def _kernel_named(state: _State) -> bool:
+    fleet = state.fleet
+    return bool(fleet.bake_kernel_url or fleet.bake_kernel_debs)
+
+
+def _kernel_identity(state: _State) -> dict[str, str]:
+    """What a derived image is the image OF: the base and the kernel.
+
+    For a directory the packages themselves are named, by size and time, so
+    that a rebuilt kernel under the same release is another image.
+    """
+    fleet = state.fleet
+    what = {"backing_ref": fleet.backing_ref,
+            "release": fleet.bake_kernel_release}
+    if fleet.bake_kernel_url:
+        what["url"] = fleet.bake_kernel_url
+        what["sha256"] = fleet.bake_kernel_sha256
+    else:
+        debs = Path(fleet.bake_kernel_debs).expanduser()
+        try:
+            names = sorted(p for p in debs.iterdir() if p.suffix == ".deb")
+        except OSError:
+            names = []
+        what["debs"] = ";".join(
+            f"{p.name}:{p.stat().st_size}:{p.stat().st_mtime_ns}" for p in names)
+    return what
+
+
+def _kernel_image_name(state: _State) -> str:
+    digest = hashlib.sha256(
+        json.dumps(_kernel_identity(state), sort_keys=True).encode()).hexdigest()
+    return f"{state.prefix}-kernel-{digest[:12]}"
+
+
+def _check_kernel(state: _State) -> None:
+    """Refuse, before anything is pulled, a kernel this run cannot install."""
+    if not _kernel_named(state) and not (state.fleet.bake_kernel_sha256
+                                         or state.fleet.bake_kernel_release):
+        return
+    fleet = state.fleet
+    debs = Path(fleet.bake_kernel_debs).expanduser() if fleet.bake_kernel_debs else None
+    problem = kernel_problem(fleet.bake_kernel_url, fleet.bake_kernel_sha256,
+                             debs, fleet.bake_kernel_release)
+    if problem is None and debs is not None:
+        problem = kernel_debs_problem(debs)
+    if problem:
+        _die(f"the fleet's kernel cannot be installed: {problem.rstrip('.')}.")
+    if state.repo_root is None:
+        _die("a fleet that names a kernel (<bake-kernel-url> or "
+             "<bake-kernel-debs>) needs a qemu-minimal checkout: the kernel "
+             f"is installed by {_KERNEL_PLAYBOOK}, which an installed "
+             "qemu-tool does not carry. Run from a checkout or pass --repo.")
+    if not (state.repo_root / _KERNEL_PLAYBOOK).is_file():
+        _die(f"{state.repo_root / _KERNEL_PLAYBOOK} is not there; it is what "
+             "installs the fleet's kernel.")
+    # The guests of a stack run in its containers. This one boot does not:
+    # gen-vm starts QEMU here, as a bake does.
+    missing = [tool for tool in ("qemu-system-x86_64", "ansible-playbook",
+                                 "ansible-galaxy", "qemu-img")
+               if shutil.which(tool) is None]
+    if state.ca_cert is not None and not state.ca_cert.expanduser().is_file():
+        _die(f"--ca-cert {state.ca_cert} is not a file")
+    if missing:
+        _die("installing the fleet's kernel boots the guest image once on "
+             f"this host, and {', '.join(missing)} "
+             f"{'is' if len(missing) == 1 else 'are'} not on PATH "
+             "(Ubuntu: qemu-system-x86, qemu-utils, ansible-core).")
+
+
+def _backing_of(overlay: Path) -> Path | None:
+    """The backing file an overlay records, or None when it cannot be asked."""
+    try:
+        said = subprocess.run(
+            ["qemu-img", "info", "-U", "--output=json", str(overlay)],
+            capture_output=True, text=True, check=True).stdout
+        name = json.loads(said).get("full-backing-filename") \
+            or json.loads(said).get("backing-filename")
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return None
+    return Path(name).resolve() if name else None
+
+
+def derive_kernel_image(state: _State, pulled: Path) -> Path:
+    """The published image with the fleet's kernel in it, made once and kept.
+
+    An overlay of the pulled image, booted with no device, in which the
+    kernel plays of the golden playbook install the kernel, reboot into it
+    and build every driver for it. Guests are then overlays of this file.
+    Named for the base image and the kernel, so another kernel is another
+    file and the same one is found again; the record beside it is written
+    only when the playbook finished, so a run that failed is made again.
+    """
+    images = state.images_dir
+    name = _kernel_image_name(state)
+    derived = images / f"{name}-backing.qcow2"
+    record = derived.with_suffix(".qcow2.kernel.json")
+    release = state.fleet.bake_kernel_release
+    if derived.is_file() and record.is_file():
+        print(f"{derived.name} already carries kernel {release}, using it")
+        return derived
+
+    _say(f"Installing kernel {release} into a copy of the guest image")
+    print("this boots the image once with no device and builds its drivers "
+          "for the kernel: allow 15 to 30 minutes, once for each kernel")
+    for stale in (derived, record, images / f"{name}.qcow2",
+                  images / f"{name}.json"):
+        stale.unlink(missing_ok=True)
+    subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2",
+                    "-b", str(pulled.resolve()), str(derived)], check=True)
+
+    fields = settings.bake_overrides(state.fleet)
+    fields.update(
+        vm_name=name, images=images, username=state.username,
+        ssh_key_file=state.key.with_name(state.key.name + ".pub"),
+        ansible_playbook=state.repo_root / _KERNEL_PLAYBOOK,
+        ansible_only=True, ansible_tags=(_KERNEL_TAG,),
+        # Compacting rewrites the file whole, and this one is an overlay.
+        compact=False, ssh_port=DEFAULT_SSH_PORT, ssh_port_auto=True,
+        ca_cert_file=state.ca_cert)
+    for gone in ("packages", "password"):
+        fields.pop(gone, None)
+    try:
+        gen_vm_run(VMConfig(**fields))
+    except SystemExit as stop:
+        derived.unlink(missing_ok=True)
+        _die(f"the kernel could not be installed ({stop}). The guest image "
+             "is untouched; the copy that failed was removed.")
+    # gen-vm leaves an overlay and a sidecar under the image's own name,
+    # which no guest uses.
+    (images / f"{name}.qcow2").unlink(missing_ok=True)
+    record.write_text(json.dumps(_kernel_identity(state), indent=2) + "\n")
+    return derived
+
+
 def make_overlays(state: _State) -> None:
     """Two overlays of one backing file. This is the long step: ~2 GB
-    pulled and unpacked to ~8.5 GB, once, however many guests there are."""
+    pulled and unpacked to ~8.5 GB, once, however many guests there are.
+
+    With a kernel named by the fleet the guests are overlays of an image
+    derived from that one; see derive_kernel_image()."""
     _say("Creating the guest overlays")
     images = state.images_dir
     base_cfg = settings.vm_overrides(state.fleet)
+    pulled = images / f"{state.vm(1)}-backing.qcow2"
+    wanted: Path | None = None
+    if _kernel_named(state):
+        if not pulled.is_file():
+            # Pull through the first guest, as below, then drop the overlay
+            # that made: it is on the published image, not the derived one.
+            fields = dict(base_cfg, vm_name=state.vm(1),
+                          backing_image=state.fleet.backing_ref,
+                          backing_file=None)
+            gen_vm_run(VMConfig(**fields))
+            (images / f"{state.vm(1)}.qcow2").unlink(missing_ok=True)
+        wanted = derive_kernel_image(state, pulled).resolve()
+
+    for index in range(1, state.vm_count + 1):
+        existing = images / f"{state.vm(index)}.qcow2"
+        if not existing.is_file():
+            continue
+        has = _backing_of(existing)
+        target = wanted or pulled.resolve()
+        if has is not None and has != target:
+            _die(f"{existing.name} is a guest disk on {has.name}, and this "
+                 f"fleet's guests go on {target.name}: the fleet's kernel "
+                 "changed since that disk was made. Re-run with "
+                 "--clean-overlays to replace the guest disks (what was "
+                 "written to them is lost), after `quick-start down`.")
 
     for index in range(1, state.vm_count + 1):
         name = state.vm(index)
@@ -1260,7 +1433,10 @@ def make_overlays(state: _State) -> None:
             continue
         fields = dict(base_cfg)
         fields["vm_name"] = name
-        if index == 1:
+        if wanted is not None:
+            fields["backing_image"] = None
+            fields["backing_file"] = wanted
+        elif index == 1:
             fields["backing_image"] = state.fleet.backing_ref
             fields["backing_file"] = None
         else:
@@ -2400,6 +2576,7 @@ def run(
     vfu_doorbell: bool = False,
     share: Path | None = None,
     share_readonly: bool = False,
+    ca_cert: Path | None = None,
 ) -> None:
     fleet_stem, stack_stem, key_stem, playbook = VARIANTS[variant]
 
@@ -2448,6 +2625,7 @@ def run(
         vfu_doorbell=vfu_doorbell,
         share=share,
         share_readonly=share_readonly,
+        ca_cert=ca_cert,
         playbook=playbook,
         variant=variant,
     )
@@ -2481,6 +2659,8 @@ def run(
     # Before the preflight, the pull and the boot: a test this fleet cannot
     # run is refused now. The other verbs run no test, so they ignore the
     # switches, and say so: silence there reads as the test having been run.
+    if verb in ("all", "up"):
+        _check_kernel(state)
     if verb in ("all", "test"):
         _check_xio_test(state)
         _check_vfu_doorbell(state)

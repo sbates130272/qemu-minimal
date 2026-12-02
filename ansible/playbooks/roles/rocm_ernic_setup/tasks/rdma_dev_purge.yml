@@ -13,9 +13,9 @@
 # apt says nothing when it does. So, in this order: there has to be an
 # rdma-core to build against once these are gone; apt is asked what the
 # purge would remove, and it must be these and nothing else
-# (files/rdma-dev-purge-guard.sh); and nothing is autoremoved, which on the
-# published image would take eleven unrelated packages that were already
-# marked automatic.
+# (files/rdma-dev-purge-guard.sh); and this purge autoremoves nothing, so
+# that what it removes is the list the guard was shown. rocm_setup runs the
+# bake's one autoremove, earlier, after the ROCm install.
 
 # Anything but "not-installed" and "config-files" (removed, configuration
 # left) counts: a half-installed package still has files on disk.

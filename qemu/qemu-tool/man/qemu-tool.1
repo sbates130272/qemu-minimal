@@ -703,6 +703,55 @@ take the stack down first. Only meaningful with the
 or
 .B all
 verbs.
+.TP
+.BI \-\-ca\-cert " FILE"
+A CA certificate for a host behind a TLS-inspecting proxy. It is put into
+the copy of the guest image that a fleet's kernel is installed in (see
+below), before anything in that copy is downloaded. Not used when the fleet
+names no kernel: the
+.B test
+verb installs the certificate the
+.B AMD_CERT
+environment variable holds.
+.PP
+.B A kernel of your own in the guests.
+A fleet file that sets
+.B <bake\-kernel\-url>
+with
+.BR <bake\-kernel\-sha256> ,
+or
+.BR <bake\-kernel\-debs> ,
+and
+.B <bake\-kernel\-release>
+(see
+.BR "SETTINGS FILE" )
+has its guests boot that kernel.
+.B up
+pulls the published image as usual, makes a copy\-on\-write image on top of
+it, boots that once on this host with no device, and runs the kernel plays of
+.I vm\-rocm\-golden.yml
+in it: the kernel is installed, every driver the image carries (amdgpu, the
+RDMA NIC, P4 and SDXI) is built for it, and the old kernel is removed. The
+guests are then overlays of that image. It is made once for each kernel and
+found again by later runs; allow 15 to 30 minutes the first time. It needs
+a qemu\-minimal checkout for the playbook, and
+.BR qemu\-system\-x86_64 ,
+.B ansible\-playbook
+and
+.B ansible\-galaxy
+on this host. The kernel has to be of the kernel version the image's drivers
+are built from, and packaged as a
+.B linux\-image
+that carries its own modules with a
+.BR linux\-headers ,
+which is what the kernel tree's own
+.B bindeb\-pkg
+makes. Guest disks made before the kernel was named are on the published
+image, and
+.B up
+stops and asks for
+.B \-\-clean\-overlays
+when it finds one.
 .SH RUN-VM OPTIONS
 .TP
 .BI \-\-filesystem " DIR"
@@ -1121,7 +1170,15 @@ Use an existing image as the backing file instead of downloading a cloud image.
 Run Ansible against the VM after first boot using the specified playbook.
 .TP
 .BI \-\-ca\-cert " FILE"
-Inject a CA certificate into the guest trust store.
+Inject a CA certificate into the guest trust store, for a host behind a
+TLS-inspecting proxy.
+A playbook is also told to have uv trust that store (the extra var
+.BR fave_packages_uv_system_certs ),
+since uv ignores it otherwise. With
+.BR \-\-ansible\-only ,
+which runs no cloud-init, the certificate is copied into the guest over SSH
+before the playbook starts and the trust store is rebuilt, so an image that
+was baked or pulled without it can still download through the proxy.
 .TP
 .B \-\-ansible\-only
 Skip cloud-init provisioning; only re-run Ansible against an existing backing image.
@@ -1150,6 +1207,91 @@ names no cache directory, since the directory is a fact about one host. The
 workflow that publishes the rocm\-golden image passes this flag, so a kernel
 module in a published image may be linked from objects an earlier bake
 compiled.
+.TP
+.BI \-\-ansible\-tags " TAGS"
+Limit the playbook to the plays and tasks that carry one of these tags, comma
+separated; it is
+.BR ansible\-playbook 's
+.BR \-\-tags .
+With
+.B \-\-bake \-\-ansible\-only
+and
+.BR \-\-kernel\-url " or " \-\-kernel\-debs ,
+the tag
+.B kernel
+makes a kernel\-only run of
+.IR vm\-rocm\-golden.yml :
+an image that playbook already baked is given another kernel, every driver
+is built for it, the image's record is rewritten and the old kernel is
+purged, and nothing else is built again.
+.TP
+.BI \-\-kernel\-url " URL"
+With
+.BR \-\-bake :
+a tar file of
+.B linux\-image
+and
+.B linux\-headers
+packages that the bake installs in place of the kernel its playbook pins.
+The guest downloads it and checks it against
+.B \-\-kernel\-sha256
+before anything is unpacked. gen\-vm hands the playbook the extra variables
+.BR bake_kernel_url ,
+.B bake_kernel_sha256
+and
+.BR bake_kernel_release ;
+.I vm\-rocm\-golden.yml
+installs that kernel, reboots into it, and builds every driver for it.
+Needs
+.B \-\-kernel\-sha256
+and
+.BR \-\-kernel\-release ;
+not together with
+.BR \-\-kernel\-debs .
+Default:
+.BR <bake\-kernel\-url> ,
+else the kernel the playbook pins. Refused without
+.BR \-\-bake ,
+and when the bake has no playbook.
+.TP
+.BI \-\-kernel\-sha256 " HEX"
+The sha256 of the
+.B \-\-kernel\-url
+file, 64 hexadecimal digits. Default:
+.BR <bake\-kernel\-sha256> .
+.TP
+.BI \-\-kernel\-debs " DIR"
+With
+.BR \-\-bake :
+a directory on this host of
+.B linux\-image
+and
+.B linux\-headers
+packages to install in place of the playbook's kernel, copied into the guest
+(the extra variable
+.BR bake_kernel_debs_dir ).
+For a kernel built on this host. Needs
+.BR \-\-kernel\-release ;
+not together with
+.BR \-\-kernel\-url ,
+and it replaces a
+.B <bake\-kernel\-url>
+a settings file names. Default:
+.BR <bake\-kernel\-debs> .
+.TP
+.BI \-\-kernel\-release " RELEASE"
+The
+.B uname \-r
+the kernel named by
+.B \-\-kernel\-url
+or
+.B \-\-kernel\-debs
+boots as, such as
+.BR 7.2.6\-dmabuf .
+The bake fails unless the guest comes back on it. The image's drivers are
+built from sources pinned to one kernel version, so the release has to be of
+the playbook's major and minor version. Default:
+.BR <bake\-kernel\-release> .
 .TP
 .B \-\-cache\-replace
 With a cache directory: the cache in it was saved for other source pins, so
@@ -2916,6 +3058,20 @@ A
 .B \-\-cache\-dir
 flag wins.
 .TP
+.BR <bake\-kernel\-url> ", " <bake\-kernel\-sha256> ", " <bake\-kernel\-debs> ", " <bake\-kernel\-release>
+The kernel a bake installs in place of the one its playbook pins: the
+.BR \-\-kernel\-url ,
+.BR \-\-kernel\-sha256 ,
+.B \-\-kernel\-debs
+and
+.B \-\-kernel\-release
+of the bake. A kernel comes from one place, a tar file by URL and checksum
+or a directory of packages on this host, and its release is always named.
+All unset, which is what
+.I rocm\-golden.xml
+leaves them, the bake installs the playbook's kernel; set them in an overlay
+of your own. A flag wins.
+.TP
 .BR <publish\-ref> ", " <publish\-flavour>
 Registry repository, without a tag, and the flavour recorded with the image.
 .B publish\-qcow\-prune
@@ -3155,6 +3311,31 @@ Emit a libvirt domain XML:
 .RS
 .EX
 qemu\-tool run\-vm \-\-vm\-name myvm \-\-convert\-to\-libvirt myvm.xml
+.EE
+.RE
+.PP
+Bake the golden image with a kernel built on this host:
+.PP
+.RS
+.EX
+qemu\-tool gen\-vm \-\-bake \-\-xml qemu/stacks/rocm\-golden.xml \e
+    \-\-kernel\-debs ~/build/debs \-\-kernel\-release 7.2.6\-mine
+.EE
+.RE
+.PP
+Run the default stack with a published kernel in its guests. The overlay
+names the kernel, and the first run installs it into a copy of the guest
+image:
+.PP
+.RS
+.EX
+<fleet xmlns="http://qemu\-tool/fleet/1.0">
+  <bake\-kernel\-url>https://example.com/kernel\-7.2.6\-mine.tar</bake\-kernel\-url>
+  <bake\-kernel\-sha256>(64 hex digits)</bake\-kernel\-sha256>
+  <bake\-kernel\-release>7.2.6\-mine</bake\-kernel\-release>
+</fleet>
+
+qemu\-tool quick\-start \-\-xml qemu/stacks/rocm\-golden.xml \-\-xml kernel.xml
 .EE
 .RE
 .PP

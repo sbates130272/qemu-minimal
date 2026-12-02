@@ -280,4 +280,64 @@ class VMConfig:
     cache_dir: Path | None = None
     # The cache in cache_dir was saved for other pins: save it again.
     cache_replace: bool = False
+    # The kernel a bake installs in place of its playbook's own: a tar file
+    # by URL and sha256, or a directory of packages on this host, and the
+    # release they boot as. Handed to the playbook as bake_kernel_*.
+    kernel_url: str | None = None
+    kernel_sha256: str | None = None
+    kernel_debs: Path | None = None
+    kernel_release: str | None = None
+    # Tags the playbook is limited to (ansible-playbook --tags); empty runs
+    # every play that is not tagged `never`.
+    ansible_tags: tuple[str, ...] = ()
     ansible_only: bool = False
+
+
+_KERNEL_SHA256 = re.compile(r"[0-9a-f]{64}\Z")
+_KERNEL_RELEASE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+_~-]*\Z")
+
+
+def kernel_problem(url: str | None, sha256: str | None,
+                   debs: "Path | None", release: str | None) -> str | None:
+    """What is wrong with a bake's kernel settings, or None.
+
+    The one check of --kernel-url, --kernel-sha256, --kernel-debs and
+    --kernel-release and of the <bake-kernel-*> elements behind them. A
+    kernel comes from exactly one place, a download is never installed
+    unchecked, and the release is always named: it is what the bake waits
+    for after its reboot and what the drivers are then built for, so a
+    package that boots as something else has to fail there and not later.
+    """
+    if not (url or sha256 or debs or release):
+        return None
+    if url and debs:
+        return ("a kernel comes from one place: --kernel-url "
+                "(<bake-kernel-url>) or --kernel-debs (<bake-kernel-debs>), "
+                "not both")
+    if not (url or debs):
+        named = ("--kernel-sha256 (<bake-kernel-sha256>)" if sha256
+                 else "--kernel-release (<bake-kernel-release>)")
+        return (f"{named} names no kernel to install: give --kernel-url "
+                "(<bake-kernel-url>) or --kernel-debs (<bake-kernel-debs>)")
+    if url:
+        if not re.match(r"https?://[^\s/]+/\S+\Z", url):
+            return (f"--kernel-url (<bake-kernel-url>) is not an http or "
+                    f"https URL of a file: {url!r}")
+        if not sha256:
+            return ("--kernel-url (<bake-kernel-url>) needs --kernel-sha256 "
+                    "(<bake-kernel-sha256>): a downloaded kernel is installed"
+                    " only after its checksum has been checked")
+        if not _KERNEL_SHA256.match(sha256):
+            return ("--kernel-sha256 (<bake-kernel-sha256>) is not 64 "
+                    f"lower-case hexadecimal digits: {sha256!r}")
+    elif sha256:
+        return ("--kernel-sha256 (<bake-kernel-sha256>) goes with "
+                "--kernel-url (<bake-kernel-url>); a directory of packages "
+                "has no checksum")
+    if not release:
+        return ("--kernel-release (<bake-kernel-release>) is needed: the "
+                "uname -r the kernel boots as, e.g. 7.2.6-dmabuf")
+    if not _KERNEL_RELEASE.match(release):
+        return ("--kernel-release (<bake-kernel-release>) is not a kernel "
+                f"release such as 7.2.6-dmabuf: {release!r}")
+    return None

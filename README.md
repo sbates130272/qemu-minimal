@@ -34,7 +34,7 @@
 [![Vm-rocm-golden Smoke Test](https://img.shields.io/github/actions/workflow/status/sbates130272/qemu-minimal/qemu-minimal-smoke-test-vm-rocm-golden.yml?branch=main&label=smoke-test-vm-rocm-golden&style=flat-square)](https://github.com/sbates130272/qemu-minimal/actions/workflows/qemu-minimal-smoke-test-vm-rocm-golden.yml)
 
 <!-- Ansible collections pinned in ansible/requirements.yml -->
-[![Batesste Collection](https://img.shields.io/badge/sbates130272.batesste-3.4.0-9cf?style=flat-square)](https://galaxy.ansible.com/ui/repo/published/sbates130272/batesste/)
+[![Batesste Collection](https://img.shields.io/badge/sbates130272.batesste-4.1.0-9cf?style=flat-square)](https://galaxy.ansible.com/ui/repo/published/sbates130272/batesste/)
 [![Rocm-ernic Collection](https://img.shields.io/badge/rocm.ernic-bd90234-9cf?style=flat-square)](https://github.com/ROCm/rocm-ernic/tree/bd902345b0f8f3863f535a0a09da9f21ce744737/ansible)
 
 <!-- CI images pinned in qemu/stacks/rocm-golden.xml, and the guest its <backing-ref> pulls, which this repo publishes under its own stamp; QEMU and the ernic server are the sbates-fork pair in every shipped stack and every workflow, for P2P DMA between vfio-user devices -->
@@ -47,7 +47,7 @@
 
 <!-- What the rocm-golden guest is baked with: pins in ansible/playbooks/vm-rocm-golden.yml and <bake-release> in qemu/stacks/rocm-golden.xml -->
 [![Golden Guest OS](https://img.shields.io/badge/rocm--golden-Ubuntu%20resolute-blueviolet?style=flat-square&logo=ubuntu)](qemu/stacks/rocm-golden.xml)
-[![Golden Kernel](https://img.shields.io/badge/kernel-7.2.6%20mainline-blueviolet?style=flat-square&logo=linux)](https://kernel.ubuntu.com/mainline/v7.2.6/)
+[![Golden Kernel](https://img.shields.io/badge/kernel-7.2.6--dmabuf-blueviolet?style=flat-square&logo=linux)](https://github.com/sbates130272/kernel-tools/releases/tag/golden-kernel-7.2.6-dmabuf-1)
 [![Golden ROCm](https://img.shields.io/badge/ROCm-10.2-blueviolet?style=flat-square)](ansible/playbooks/vm-rocm-golden.yml)
 [![Golden amdgpu](https://img.shields.io/badge/amdgpu--dkms-31.70-blueviolet?style=flat-square)](ansible/playbooks/vm-rocm-golden.yml)
 [![Golden ernic driver](https://img.shields.io/badge/ionic%20%2B%20SRQ%20%2B%20P4-90434a2-blueviolet?style=flat-square)](https://github.com/ROCm/rocm-ernic/commit/90434a237232275fc8002cb3a6b5121ba836c594)
@@ -1442,6 +1442,65 @@ takes a number only, because a stack's published ports are written into its
 generated compose file, and `quick-start` already moves them off a taken
 port at run time.
 
+### A kernel of your own
+
+The golden image boots the kernel its playbook pins. To test another, name
+it in a fleet file and the guests boot that one, with every driver the image
+carries (amdgpu, the RDMA NIC, P4 and SDXI) built for it. Three elements,
+all unset in the shipped fleet files:
+
+```xml
+<fleet xmlns="http://qemu-tool/fleet/1.0">
+  <bake-kernel-url>https://example.com/kernel-7.2.6-mine.tar</bake-kernel-url>
+  <bake-kernel-sha256>...64 hex digits...</bake-kernel-sha256>
+  <bake-kernel-release>7.2.6-mine</bake-kernel-release>
+</fleet>
+```
+
+or, for a kernel built on this host, `<bake-kernel-debs>` naming the
+directory of packages in place of the URL and its checksum. Each has a
+flag on `gen-vm` that wins: `--kernel-url`, `--kernel-sha256`,
+`--kernel-debs` and `--kernel-release`.
+
+| Command | What the kernel settings do |
+|---|---|
+| `qemu-tool gen-vm --bake --xml ...` | The whole bake, from the cloud image, with that kernel in place of the pinned one |
+| `qemu-tool gen-vm --bake --ansible-only --ansible-tags kernel --xml ...` | A kernel-only run against an image already baked: the kernel is installed, each driver is built for it, the image's record is rewritten and the old kernel is purged. Nothing else is built again |
+| `qemu-tool quick-start --xml qemu/stacks/rocm-golden.xml --xml kernel.xml` | `up` pulls the published image, makes a copy-on-write image on top of it, runs the kernel-only run in that, and boots the guests as overlays of it. Made once for each kernel, in the images directory, and found again by later runs |
+
+What a kernel has to be:
+
+- **Of the kernel version the drivers are built from**, 7.2 today: the same
+  major and minor, with any patches and any local version. The ionic series
+  is fetched at one kernel version and the amdgpu patches match that
+  kernel's source by exact string, so another version is refused before the
+  kernel is fetched.
+- **Packaged as a `linux-image` that carries its own modules, and a
+  `linux-headers`**, which is what the kernel tree's `make bindeb-pkg`
+  builds and what [kernel-tools](https://github.com/sbates130272/kernel-tools)
+  publishes. Ubuntu's mainline builds keep the modules in a third package,
+  which is not taken.
+- **Named by its release.** `<bake-kernel-release>` is the `uname -r`, and
+  the run fails unless the guest reboots into exactly that.
+
+`quick-start` needs a qemu-minimal checkout for this, since the playbook is
+not in an installed qemu-tool, and `qemu-system-x86_64`, `ansible-playbook`
+and `ansible-galaxy` on the host: the one boot that installs the kernel
+runs here, with no device, not in the stack's containers. Allow 15 to 30
+minutes the first time. Behind a TLS-inspecting proxy pass `--ca-cert FILE`:
+the published image has no certificate of yours, and the kernel and the
+driver sources are downloaded in the guest. Guest disks made before the kernel was named are
+overlays of the published image; `up` stops and asks for `--clean-overlays`
+when it finds one.
+
+The guest check, `qemu/checks/rocm-golden.sh`, is the published image's: it
+requires the kernel that image pins, with the io_uring dma-buf series, and
+fails an image given another.
+
+[qemu-tool-action](https://github.com/sbates130272/qemu-tool-action) has
+`kernel-url`, `kernel-sha256`, `kernel-debs` and `kernel-release` inputs
+that set these elements for a CI job.
+
 ## Images Directory
 
 When installed system-wide via the `.deb` package, `gen-vm` and `run-vm`
@@ -1655,6 +1714,11 @@ takes every stack on the system.
 | `--ansible-playbook FILE` | — | Path to an Ansible playbook to run against the VM image after cloud-init |
 | `--cache-dir DIR` | `<bake-cache-dir>`, else none | With `--bake`: carry the bake's compiler cache in this directory between bakes |
 | `--cache-replace` | off | The cache in that directory was saved for other pins: save this bake's over it |
+| `--kernel-url URL` | `<bake-kernel-url>`, else the playbook's kernel | With `--bake`: a tar file of `linux-image` and `linux-headers` packages to install in place of the kernel the playbook pins |
+| `--kernel-sha256 HEX` | `<bake-kernel-sha256>` | The sha256 of that file, checked in the guest before it is unpacked |
+| `--kernel-debs DIR` | `<bake-kernel-debs>` | In place of `--kernel-url`: a directory of those packages on this host |
+| `--kernel-release RELEASE` | `<bake-kernel-release>` | The `uname -r` the kernel boots as; the bake fails unless the guest comes back on it |
+| `--ansible-tags TAGS` | every play | Limit the playbook to these tags; `kernel` with `--bake --ansible-only` puts another kernel into an image already baked |
 
 ### run-vm flags
 

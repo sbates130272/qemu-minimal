@@ -6,6 +6,31 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **A kernel of your own in the guests.** Three fleet elements name it,
+  `<bake-kernel-url>` with `<bake-kernel-sha256>`, or `<bake-kernel-debs>`,
+  and `<bake-kernel-release>`; `gen-vm` has `--kernel-url`,
+  `--kernel-sha256`, `--kernel-debs` and `--kernel-release` for the same.
+  `gen-vm --bake` installs that kernel in place of the one the playbook
+  pins. `gen-vm --bake --ansible-only --ansible-tags kernel` puts it into
+  an image already baked: the kernel is installed, amdgpu, the RDMA NIC
+  driver, P4 and SDXI are built for it, and the old kernel is purged.
+  `quick-start` does that for a fleet that names a kernel, in a
+  copy-on-write image on top of the published one, once for each kernel,
+  and boots the guests as overlays of it. The kernel has to be of the
+  kernel version the image's drivers are built from and packaged as the
+  kernel tree's `bindeb-pkg` makes it.
+
+- **The golden image's kernel is v7.2.6 with the io_uring dma-buf storage
+  series**, `7.2.6-dmabuf`, where it was the stock mainline 7.2.6. A guest
+  can register a dma-buf with io_uring and do NVMe and XFS direct I/O into
+  GPU memory. kernel-tools builds the kernel with the mainline build's
+  config and publishes it; the bake fetches it by URL and sha256
+  (`golden_kernel_release`, `golden_kernel_url` and `golden_kernel_sha256`
+  in `vm-rocm-golden.yml`). `rocm_ernic_setup` can install a kernel from a
+  checksummed tar file and be held to an exact kernel release, the slim
+  pass no longer needs a separate `linux-modules` package, and the guest
+  check refuses an image whose kernel lacks the series. In the next
+  published image.
 - **`quick-start --filesystem DIR`: a host directory in every guest, at
   `/mnt/host`, with ownership that suits both sides.** `--filesystem-readonly`
   shares it read-only, `run-vm` gains `--filesystem-readonly`, and a fleet
@@ -175,6 +200,18 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **`sbates130272.batesste` is pinned at 4.1.0** (was 3.4.0), with every
+  new default taken. In the next golden image: `gh` comes from GitHub's
+  APT repository, whose source the image now carries; ansible,
+  ansible-core and ansible-lint are one uv tool environment, beside
+  `pyspelling`, `codespell` and `yamllint`, and the apt `pipx` is gone;
+  `rocm_setup` installs with state `latest`, runs `apt autoremove` after
+  the ROCm install, and adds the `rocm-version` collector, which publishes
+  `rocm_version_*` and `amdgpu_dkms_*` through node_exporter. `rocm_setup`
+  also registers the versionless `/opt/rocm` paths and exports
+  `ROCM_PATH`, so `rocjitsu_setup` checks them and no longer makes them.
+  No bake has run with it.
+
 - **The site has a user guide, and it is the man page.** Each section of
   `qemu-tool.1` is a page under "User guide": every subcommand with its
   options, the settings file, the environment, the examples. The pages are
@@ -205,6 +242,14 @@ All notable changes to this project will be documented in this file.
   what a metric measures changed.
 
 ### Fixed
+
+- **`gen-vm --ca-cert` now covers uv.** The flag put the certificate in
+  the guest's system trust store, which uv ignores, so behind a
+  TLS-inspecting proxy the `uv tool install` tasks of
+  `sbates130272.batesste.fave_packages` failed with `UnknownIssuer`. A
+  bake given the flag now passes the playbook
+  `fave_packages_uv_system_certs=true`. Pass the flag with
+  `--ansible-only` too. A bake given no certificate is unchanged.
 
 - **`quick-start` waited for ever on healthy guests when an ssh-agent held
   six keys.** ssh offers an agent's keys before the one named with `-i`

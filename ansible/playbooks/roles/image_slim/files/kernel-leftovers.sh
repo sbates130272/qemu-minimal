@@ -17,8 +17,16 @@ running=$1
 # For the tests, which build a tree to list.
 root=${IMAGE_SLIM_ROOT:-}
 
+# Under both spellings: /lib is a link to /usr/lib, and dpkg knows a file by
+# the path its package shipped it under, which for Ubuntu's mainline kernels
+# is /usr/lib/modules. Asked for /lib alone, an installed kernel's tree had
+# no owner and was listed for removal.
 owned() {
-    dpkg-query -S "$1" > /dev/null 2>&1
+    dpkg-query -S "$1" > /dev/null 2>&1 && return 0
+    case "$1" in
+        /lib/*) dpkg-query -S "/usr$1" > /dev/null 2>&1 ;;
+        *) return 1 ;;
+    esac
 }
 
 kept=" $running "

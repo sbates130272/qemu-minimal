@@ -197,20 +197,51 @@
 # the running kernel, and every later DKMS build fails. Matching on the version
 # alone keeps both. It also keeps a different flavour of the same version
 # (-lowlatency), which is the safe direction to err in.
+#
+# The version has to END the package name, give or take a flavour. A search
+# for it anywhere was right while every other kernel was another version.
+# It is wrong for two builds of one version: a kernel built from the tree
+# is 7.2.6-dmabuf, its version without the flavour is 7.2.6, and that is in
+# the name of every package of the mainline 7.2.6-070206 as well. A guest
+# given the first over the second (a kernel-only bake) then called the old
+# kernel's packages the running one's, purged nothing, and failed the check
+# below with two kernels in /boot.
 - name: Sort the kernel packages into stale and running
   ansible.builtin.set_fact:
     image_slim_running_kernel_version: >-
       {{ ansible_kernel | regex_replace('-[a-z][a-z0-9]*$', '') }}
     image_slim_stale_kernel_pkgs: >-
       {{ image_slim_kernel_pkgs.stdout_lines | default([])
-         | reject('search', ansible_kernel
-                  | regex_replace('-[a-z][a-z0-9]*$', '') | regex_escape)
+         | reject('search', (ansible_kernel
+                             | regex_replace('-[a-z][a-z0-9]*$', '')
+                             | regex_escape) ~ '(-[a-z][a-z0-9]*)?$')
          | list }}
     image_slim_running_kernel_pkgs: >-
       {{ image_slim_kernel_pkgs.stdout_lines | default([])
-         | select('search', ansible_kernel
-                  | regex_replace('-[a-z][a-z0-9]*$', '') | regex_escape)
+         | select('search', (ansible_kernel
+                             | regex_replace('-[a-z][a-z0-9]*$', '')
+                             | regex_escape) ~ '(-[a-z][a-z0-9]*)?$')
          | list }}
+  when: image_slim_purge_old_kernels | bool
+
+# Which package the modules are in differs by who built the kernel: the
+# mainline builds have a linux-modules package, the kernel tree's own
+# packaging puts them in linux-image. So ask dpkg who owns the tree.
+#
+# Under both spellings of the path. /lib is a link to /usr/lib and dpkg
+# knows a file by the path its package shipped it under: the kernel tree's
+# packaging ships /lib/modules, Ubuntu's mainline builds /usr/lib/modules,
+# and asking for the first alone found no owner for a mainline kernel and
+# failed the bake at this assert.
+- name: Find the package that owns the running kernel's modules
+  ansible.builtin.shell:
+    cmd: |
+      dpkg-query -S /lib/modules/{{ ansible_kernel | quote }}/kernel 2>/dev/null \
+        || dpkg-query -S /usr/lib/modules/{{ ansible_kernel | quote }}/kernel
+    executable: /bin/bash
+  register: image_slim_modules_owner
+  changed_when: false
+  failed_when: false
   when: image_slim_purge_old_kernels | bool
 
 # Before the purge, not after: once the other kernels are gone the running
@@ -219,11 +250,15 @@
   ansible.builtin.assert:
     that:
       - image_slim_running_kernel_pkgs | select('match', 'linux-image-') | length > 0
-      - image_slim_running_kernel_pkgs | select('match', 'linux-modules-') | length > 0
+      - image_slim_modules_owner.rc == 0
+      - image_slim_modules_owner.stdout is match('[^ ]*linux-(image|modules)-')
     fail_msg: >-
-      No linux-image and linux-modules package is installed for the running
-      kernel {{ ansible_kernel }}, so purging the others could leave nothing
-      to boot. Installed: {{ image_slim_kernel_pkgs.stdout_lines | join(', ') }}.
+      No linux-image package is installed for the running kernel
+      {{ ansible_kernel }}, or no kernel package owns its modules
+      ({{ image_slim_modules_owner.stdout | default('') }}
+      {{ image_slim_modules_owner.stderr | default('') }}), so purging the
+      others could leave nothing to boot.
+      Installed: {{ image_slim_kernel_pkgs.stdout_lines | join(', ') }}.
   when: image_slim_purge_old_kernels | bool
 
 # A kernel installed from .deb files is marked manual already. This makes it

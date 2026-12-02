@@ -22,7 +22,7 @@ file up to date as infrastructure changes.
 - `images/` — git-ignored; older local guest images. Stacks use `/var/lib/qemu-tool/images`, see "VM images"
 - `ansible/playbooks/` — five playbooks and ten roles, and nothing else:
   - `vm-basic.yml` — a complete bake on its own, and the base of the golden
-  - `vm-rocm-golden.yml` — the one image beyond it: imports `vm-basic.yml`, then the mainline kernel and ernic prerequisites, ROCm, the rocjitsu roles, SRQ + P4, SDXI, perftest and fio built from source, and one slim pass. Every bake play is tagged `install`; `tests/test_playbook_pins.py` fails a play with no tag, because an untagged play runs in every bake. Three plays need a device and are tagged `never`: `--tags configure` sets up the NIC and builds no driver (known issue 16 says why it must not), `--tags firmware` installs `ip_discovery.bin` from the rocjitsu serving the guest, and `--tags test` runs the GPU workloads. The pins (`ionic_kernel_pin` with `ionic_kernel_pin_commit` and `ionic_kernel_mirror`, `ernic_source_pin`, `rocm_line_pin`, `sdxi_source_pin`, `perftest_source_pin`, `fio_source_pin`) are each defined once and shared between plays through YAML anchors; see "Where the ionic kernel sources come from" for the first three. Its defaults are a published image's, and a bake needs no Docker daemon when given `-e rocjitsu_firmware_script=<path to vfio_guest_firmware.py>`. Given a cache directory (`gen-vm --bake --cache-dir DIR`, or `<bake-cache-dir>` in a fleet file, which reaches the playbook as the extra var `bake_cache_dir`) the module builds go through a compiler cache kept in that directory; there is none by default, and the two workflows that bake the guest, the playbook-test lane and the publish workflow, each pass one and share what it holds — see "The bake's compiler cache". The slim play also purges every kernel but the running one, after asserting that is the pinned one — see "One kernel in the baked image". The acceptance test is `qemu/checks/rocm-golden.sh`, which the playbook-test lane runs against the baked guest and batesste-ci-images runs against the published one
+  - `vm-rocm-golden.yml` — the one image beyond it: imports `vm-basic.yml`, then the pinned kernel (v7.2.6 with the io_uring dma-buf series; see "The guest kernel") and ernic prerequisites, ROCm, the rocjitsu roles, SRQ + P4, SDXI, perftest and fio built from source, and one slim pass. Every bake play is tagged `install`; `tests/test_playbook_pins.py` fails a play with no tag, because an untagged play runs in every bake. Three plays need a device and are tagged `never`: `--tags configure` sets up the NIC and builds no driver (known issue 16 says why it must not), `--tags firmware` installs `ip_discovery.bin` from the rocjitsu serving the guest, and `--tags test` runs the GPU workloads. The pins (`ionic_kernel_pin` with `ionic_kernel_pin_commit` and `ionic_kernel_mirror`, `ernic_source_pin`, `rocm_line_pin`, `sdxi_source_pin`, `perftest_source_pin`, `fio_source_pin`) are each defined once and shared between plays through YAML anchors; see "Where the ionic kernel sources come from" for the first three. Its defaults are a published image's, and a bake needs no Docker daemon when given `-e rocjitsu_firmware_script=<path to vfio_guest_firmware.py>`. Given a cache directory (`gen-vm --bake --cache-dir DIR`, or `<bake-cache-dir>` in a fleet file, which reaches the playbook as the extra var `bake_cache_dir`) the module builds go through a compiler cache kept in that directory; there is none by default, and the two workflows that bake the guest, the playbook-test lane and the publish workflow, each pass one and share what it holds — see "The bake's compiler cache". The slim play also purges every kernel but the running one, after asserting that is the pinned one — see "One kernel in the baked image". The acceptance test is `qemu/checks/rocm-golden.sh`, which the playbook-test lane runs against the baked guest and batesste-ci-images runs against the published one
   - `vm-quickstart.yml` — configures and tests a running fleet; what `qemu-tool quick-start test` runs. Four of its plays are optional and off by default: the SDXI test (`--sdxi-test`), the P4 fp8 test (`--p4-test`), the hipFile test (`--hipfile-test`) and the GPU-memory RDMA test (`--rocm-rdma-test`)
   - roles `rocm_ernic_setup` (image prep, device naming, boot-time addressing, the P4 client and who may open `/dev/ernic-p4`, the mirror and commit check for the ionic kernel sources, and `driver_check`, which asks a guest whether its ionic driver is still the baked SRQ + P4 build), `rocjitsu_setup` (firmware, amdgpu, tools, live tests), `sdxi_setup`, `image_slim` and `bake_ccache` (the compiler cache: `restore`, `save` and `remove`, no `main`). Each has task files callers reach with `tasks_from`; all five are linted at the `production` profile in CI
   - `vm-xio.yml` — configures a running guest of the xio stack; what `qemu-tool quick-start --flavor xio test` runs. Firmware and the amdgpu probe, and, only with `--xio-test`, the `rocm_xio_setup` role: rocm-xio is not in the golden image
@@ -711,7 +711,7 @@ the XSD has a bullet of its own.
   with one repeated (267 documents, all three answers), every decimal
   digit Python knows in a single integer, an integer one digit past
   `int()`'s limit, and 400 generated addresses. **Every flat setting is
-  held to its kind, whether or not a document sets it**: 20 of the 79 are
+  held to its kind, whether or not a document sets it**: 24 of the 83 are
   in no listed document and no shipped file, and typing one of those as
   another kind, in either renderer, used to pass the suite. One test reads
   each setting's declaration in both rendered schemas (`kind.<kind>` and
@@ -4849,9 +4849,14 @@ upstream's `amdrocm-core<line>-gfx*` metapackage, read on the dev host
 `bin`, `lib`, `include`, `llvm`, `amdgcn`, `libexec` and `share` under
 `/opt/rocm` with `update-alternatives`, plus `core` and `core-10`. The
 bake's minimal install does not pull that package (it would bring every
-math library), so `rocjitsu_setup`'s `rocm_env` tasks link the same seven
-by hand, each where the tree has the directory and nothing holds the name;
-the guest check requires each to resolve into `ROCM_PATH`. Not baked.
+math library). Since `sbates130272.batesste` 4.0.0 `rocm_setup` registers
+the same names with `update-alternatives` on a minimal install, and
+exports `ROCM_PATH` from `/etc/profile.d/rocm.sh`; `rocjitsu_setup`'s
+`rocm_env` tasks, which linked the seven by hand and wrote
+`/etc/profile.d/rocm-path.sh`, now only check both for the pinned line
+and remove that file from a guest that has it. They still write
+`/etc/environment`, which the role does not. The guest check requires each
+name to resolve into `ROCM_PATH`. Not baked.
 `perftest_setup` and `fio_hipfile_setup` still take the versioned path;
 their comments that `/opt/rocm` has no `include` describe images up to
 `20261119.g2aea67d`.
@@ -4960,6 +4965,102 @@ for the rocm-ernic entry. `_ensure_ansible_collection` records the file's
 sha256 in `<collections>/ansible_collections/.qemu-tool-requirements.sha256`
 and skips galaxy when it matches; remove that file to install again. It
 does not notice a collection changed or removed by hand.
+
+## The batesste collection at 4.1.0
+
+`ansible/requirements.yml` pins `sbates130272.batesste` at 4.1.0 since
+2026-11-30; it was 3.4.0. 4.0.0 is the major. The owner took every new
+default, so the playbooks turn nothing off, and three of them are stated in
+the golden ROCm play so that they read as decisions.
+
+| What the roles now do | Here |
+|---|---|
+| `rocm_setup` runs `apt autoremove --purge` after the ROCm install (`rocm_setup_autoremove_rocm`) | **on, and an autoremove in a bake is allowed.** The rule was "never autoremove". What stays: the kernel purge in `image_slim` and the rdma-core purge pass `autoremove: false`, because each guard is shown an exact list |
+| `rocm_setup_package_state: latest` | on. No difference from the cloud image; an `--ansible-only` rerun takes newer patch revisions of the pinned line |
+| the `rocm-version` textfile collector: `/usr/local/bin/rocm-version.sh`, `rocm-version.service` and an hourly `rocm-version.timer`, `rocm_version_*` and `amdgpu_dkms_*` through `fleet-node` | on. The bake runs it once while amdgpu-dkms is still unbuilt, so the baked `rocm-version.prom` says no DKMS module until the timer runs, two minutes after a boot |
+| `rocm_setup` registers `/opt/rocm/{bin,lib,include,llvm,amdgcn,libexec,share}`, `/opt/rocm/core`, `/opt/rocm/core-<major>` and `/usr/bin` links for `hipcc`, `rocminfo`, `amd-smi` and the clang tools, and exports `ROCM_PATH` from `/etc/profile.d/rocm.sh` | `rocjitsu_setup`'s `rocm_env` tasks check both and no longer make either |
+| `gh` from GitHub's APT repository (the `github_cli` role, included by `fave_packages` and by `git_setup`) | taken: the image has `/etc/apt/sources.list.d/github-cli.sources`, its keyring and `python3-debian`, `gh` is whatever was latest on the bake's day, and a bake has to reach `cli.github.com` |
+| `fave_packages` removes the apt `pipx`, and `ansible`, `ansible-core`, `ansible-lint` if apt has them | `pipx` is gone from `qemu/packages.d/rocm-golden.txt` |
+| `fave_packages` installs ansible, ansible-core and ansible-lint in one uv tool environment for the login user, and the uv tools `pyspelling`, `codespell` and `yamllint`; apt gains `jq`, `shellcheck`, `python3-jinja2` and `python3-pytest` | taken. The size was not measured, and the slim pass does not touch `~/.local/share/uv` |
+| roles include `check_platform` and `github_cli` by short name | resolves inside the collection ahead of `ANSIBLE_ROLES_PATH`: run on ansible-core 2.21.7 with a scratch collection and a same-named role on the roles path |
+
+`user_setup` changed only in `| bool` guards: it still removes snapd
+without a purge, at the same two lines.
+
+**`gen-vm --ca-cert` tells the playbook, not only the guest.** The flag
+writes the certificate into the guest's system trust store at first boot.
+uv has a root list of its own and ignores that store, and 4.x runs
+`uv tool install` for ansible and the extra tools, so the first bake on the
+dev host (behind ZScaler, 2026-11-30) failed at "Install ansible and
+ansible-lint for the login user via uv" with `invalid peer certificate:
+UnknownIssuer` for `pypi.org`, the `github_cli` downloads before it having
+passed. `gen_vm._ca_extra_vars()` now passes
+`-e fave_packages_uv_system_certs=true` whenever a CA is named, ahead of
+`ANSIBLE_EXTRA_ARGS`, and nothing otherwise, so a bake in CI writes no
+`~/.config/uv/uv.toml` into a published image.
+
+- `--ansible-only` needs the flag again: that run does no cloud-init and
+  only reads the flag to know what to tell the playbook.
+- The file's name must end `.crt`: `gen-vm` keeps the name and
+  `update-ca-certificates` reads no other suffix. On the dev host that is
+  `/usr/local/share/ca-certificates/amd-corp-cert-zscalar.crt`. `AMD_CERT`
+  there is the certificate's base64 text, not a path.
+- It covers uv run as the login user, which is every uv call in a bake.
+
+**Baked twice on the dev host, 2026-12-01, by hand, and the guest check
+passes on both.** Each from the cloud image with `gen-vm --bake --xml
+qemu/stacks/rocm-golden.xml --no-compact --ca-cert <the ZScaler cert>`, a
+scratch images directory, a cold compiler cache of its own, and
+`ANSIBLE_COLLECTIONS_PATH` naming a collections directory of its own (next
+paragraph). Each image was then booted with `run-vm`, no device attached,
+and `qemu/checks/rocm-golden.sh` run against it over `qemu-tool ssh`.
+
+| | stock kernel | the dma-buf kernel |
+|---|---|---|
+| tree | the bump and the `--ca-cert` change | the same with the dma-buf kernel commit, packages from a local directory (`rocm_ernic_setup_kernel_debs_dir`) |
+| recap | ok=621 changed=194 failed=0 rescued=1, over two runs: the first stopped on one package `archive.ubuntu.com` did not serve, and `--ansible-only` resumed the guest | ok=626 changed=212 failed=0 rescued=1, one run |
+| guest check | exit 0, on `7.2.6-070206-generic` | exit 0, on `7.2.6-dmabuf` |
+| image, uncompacted | 6.65 GiB | 7.08 GiB |
+
+The one rescue in each is the collection's device check with no NIC, as
+before. What the three open questions turned out to be, the same in both:
+
+- **The autoremove removed nothing**: the task reported `ok`. It runs
+  before the kernel purge, which is what orphans the eleven packages the
+  finished image can still autoremove (`apt-get -s autoremove` counted 11
+  on the first image), so it does not reach those.
+- **`rocm-version.service` exits 0 with no GPU.** The timer is enabled and
+  active. On the booted image the file read `rocm_version_info
+  {version="10.2.0"}`, `rocm_hip_version_info
+  {hip_version="7.17.26434-0000000"}`, `amdgpu_dkms_present 1` and
+  `amdgpu_dkms_version_info{dkms_version="31.70.0.0"}`.
+- **Size**: the uv tool environments are 318 MB in the login user's home
+  (ansible 15.0.0, codespell, pyspelling, yamllint). No image from before
+  the bump was baked the same way to compare the whole with.
+
+Also read off the first image: `gh` 2.106.0 from `github-cli.sources`;
+`pipx` not installed; all seven `/opt/rocm` names and `core`, `core-10` as
+alternatives links, `/usr/bin/hipcc` resolving into the prefix, no
+`rocm-path.sh`, and a login shell's `ROCM_PATH` `/opt/rocm/core-10.2`; the
+only failed unit `rocm-ernic-netcfg.service`, as on any boot with no NIC.
+Both images carry the corporate CA and `system-certs = true` in the login
+user's `uv.toml`, so neither is one to publish.
+
+**Two checkouts with different pins share one collections directory, and a
+bake in one breaks a bake in the other.** `gen-vm` installs into
+`~/.ansible/collections` whenever `requirements.yml` differs from what it
+recorded there. On 2026-11-30 a bake in a worktree that still pinned 3.4.0
+started while a bake of 4.1.0 was in its ROCm play: it reinstalled 3.4.0,
+and the running play, which had the 4.1.0 task list in memory, failed at
+"Install the rocm-version collector script" with `Could not find or access
+'rocm-version.sh'`. The published 4.1.0 has the file. Until `gen-vm` keeps
+collections apart, give a bake its own with `ANSIBLE_COLLECTIONS_PATH=<dir>`:
+`gen-vm` installs into the first entry and the playbook reads from it.
+
+**Not run with 4.1.0**: a guest with its devices attached (`quick-start
+test`), so amdgpu binding under this bake and the collector's series
+through Prometheus are unseen; a bake with no `--ca-cert`, which is every
+CI bake; and any lane.
 
 ## quick-start: ssh with a full agent, and a second `up`
 
@@ -6967,6 +7068,205 @@ so a cloud image whose kernel packages differ from that day's, or a
 `grub.cfg` laid out differently, is still first met in a bake — where the
 guard fails loudly if apt wants anything the purge list does not expect.
 
+## The guest kernel: 7.2.6 with the io_uring dma-buf series
+
+**The golden bake installs `7.2.6-dmabuf`, not the stock mainline 7.2.6**,
+on this branch since 2026-11-30: `v7.2.6` plus the io_uring dma-buf storage
+series, so a guest can register a dma-buf with io_uring and do NVMe and XFS
+direct I/O into GPU memory. The series is in io_uring, block, iomap, XFS
+and nvme-pci, which are in the kernel image, so it is a kernel of our own
+and not another DKMS module. **No published image has it**: every fleet
+still pulls `20261119.g2aea67d`, which boots `7.2.6-070206-generic`, and
+what this file records of that kernel is that image's.
+
+The owner's three decisions, of 2026-11-30:
+
+| Question | Answer |
+|---|---|
+| where CI gets the kernel | kernel-tools builds it and publishes a release asset; the bake pulls it by URL and sha256 |
+| which images | every golden image |
+| shipping the series | it is merged upstream for 7.4. Checked: `io_uring/dma-buf.c` is in `v7.4-rc5` and not in `v7.3.7` |
+
+**It stays on v7.2.6.** The ionic SRQ and P4 series, amdgpu-dkms 7.2.3 and
+`ionic_kernel_pin` are tied to it. What else was looked at that day, by
+applying kernel-tools' `patches/dmabuf-72x-backport` (20 patches) with
+`patch -p1 --fuzz=0`, each in order on a clean tree:
+
+| Base | Result | Upstream |
+|---|---|---|
+| `v7.2.6` | all 20 apply | 7.2 is end of life |
+| `v7.2.15`, the last 7.2 | 19 of 20; fixup 0019 fails its hunk in `io_uring/rw.c` | end of life since 2026-11-01 |
+| `v7.3.7` | 0001, 0004, 0005, 0016 and the fixups 0018 and 0019 fail | current stable |
+
+kernel.ubuntu.com has amd64 builds of all three. The next base is 7.3 or
+7.4, as a change of its own, once an amdgpu-dkms release builds against
+it; that was not tried.
+
+**The pin is three values in `vm-rocm-golden.yml`**, anchors on the first
+play beside `ionic_kernel_pin`:
+
+| Anchor | Value | Read by |
+|---|---|---|
+| `golden_kernel_release` | `7.2.6-dmabuf`, the exact `uname -r` | `rocm_ernic_setup_kernel_release`, the slim play's assert, the stamp, the guest check |
+| `golden_kernel_url` | the tar file of kernel-tools' release `golden-kernel-7.2.6-dmabuf-1` | `rocm_ernic_setup_kernel_url`, the stamp, the README's "Golden Kernel" badge |
+| `golden_kernel_sha256` | `99a4ef25...05d59a`, the sha256 GitHub records for that asset | `rocm_ernic_setup_kernel_sha256`, the stamp |
+
+- **A placeholder checksum fails a test on purpose**
+  (`GoldenKernel.test_the_checksum_is_a_sha256_somebody_read_off_a_release`
+  in `tests/test_playbook_pins.py`); the pin was 64 zeros until the
+  release existed. kernel-tools published `golden-kernel-7.2.6-dmabuf-1` on
+  2026-12-01, a 143,441,920-byte tar file, and the checksum here is the
+  digest GitHub reports for it. A build is not reproducible (the module
+  signing key is generated for each), so the checksum is the published
+  file's and no other's.
+- **`release` and `sha256` are in the compiler-cache key**
+  (`bake-ccache-restore`, eight pins now): every module is compiled
+  against the kernel's headers, so a new build is a cold bake that has to
+  save.
+- A new build of the same kernel is a new kernel-tools release (`-2`), and
+  the URL and the checksum here. The release string changes only with the
+  kernel or the build's `LOCALVERSION`.
+- `ionic_kernel_pin` and its commit still pin the ionic *sources*, and
+  `kernel.yml` still compares the part of `uname -r` before the first
+  hyphen with it.
+
+**What changed in the roles.**
+
+- `rocm_ernic_setup`'s `kernel.yml` has three sources, in this order:
+  `rocm_ernic_setup_kernel_debs_dir` (a directory on the controller), then
+  `rocm_ernic_setup_kernel_url` with `rocm_ernic_setup_kernel_sha256` (a
+  tar file the guest downloads; `get_url` checks it before anything is
+  unpacked, and a URL with no 64-hex checksum is refused), then the
+  mainline mirror. All three default to empty, so the role alone still
+  installs the mainline build.
+- From a directory or a tar file it takes `linux-image-<n>` and
+  `linux-headers-<n>` packages and nothing else: no `-dbg`, and no
+  `linux-libc-dev`, which would replace the release's. It installs the
+  packages it selected by name, where it used to install `*.deb`.
+- **A kernel built with the tree's own packaging has no `linux-modules`
+  package**: the modules are in `linux-image`. The mirror path still
+  requires one. `image_slim` asked for a `linux-modules-` package of the
+  running kernel before its purge; it now asks dpkg which package owns
+  `/lib/modules/<running>/kernel` and requires that to be a `linux-image-`
+  or `linux-modules-` one.
+- `rocm_ernic_setup_kernel_release`, when set, is what "already on the
+  pinned kernel" means, what the grub pin looks for
+  (`/boot/vmlinuz-<release>`, not the version's glob) and what the guest
+  has to boot. So an `--ansible-only` rerun against a guest on the
+  mainline 7.2.6 installs the pinned build. Both kernels are then
+  installed and of one version, which the slim pass keeps as "the running
+  kernel's" and then fails on at its one-kernel check: loud, and not run.
+- The stamp, `/etc/rocm-golden-guest.json`, gains `golden_kernel_release`,
+  `golden_kernel_url` and `golden_kernel_sha256`. They are the pin;
+  `kernel_debs` is what was installed, which differs for a bake handed a
+  directory.
+
+**The guest check** has a block between `# begin: dmabuf io_uring` and its
+`# end`, after the one-kernel assertions, and it needs no device:
+`IO_REGBUF_TYPE_DMABUF` in the io_uring uapi of the headers the modules
+were built against, `bdev_init_dma_buf_io_ctx` among the running kernel's
+symbols (`sudo -n cat /proc/kallsyms`), and the stamp's
+`golden_kernel_release` equal to `uname -r`. A stock 7.2.6 boots, loads
+every module and passes everything else, so without it an image with no
+series would be published. **The check therefore refuses every image
+published so far**; only the lanes that bake run it here, and
+batesste-ci-images has to move to an image baked from this before it takes
+this version.
+
+**The kernel is kernel-tools' to build**, with
+`scripts/build-golden-kernel.sh` and `.github/workflows/golden-kernel.yml`
+there, both written in this session and uncommitted when this was written.
+
+- Not `ktool dmabuf-test`, which takes a running VM's config and runs
+  `localmodconfig`. This starts from the mainline build's config, taken
+  from the `linux-modules-7.2.6-070206-generic` package, so the whole
+  module set is there (nvmet, nvmet-rdma, nfsd, 9p, null_blk).
+- **How the config differs from mainline's**, from `scripts/diffconfig`:
+  `CONFIG_RUST` and what hangs off it are gone, because the build host has
+  no rustc (`DRM_NOVA`, `NOVA_CORE`, `AMCC_QT2025_PHY` and the Rust
+  options); `SYSTEM_TRUSTED_KEYS` and `SYSTEM_REVOCATION_KEYS` are empty,
+  since the files they named are Canonical's; `LOCALVERSION` is `-dmabuf`;
+  and the compiler and pahole version strings. Whether the published
+  kernel gets Rust is open, and kernel-tools' to settle.
+- The script refuses a config that lost `MODVERSIONS`,
+  `MODULE_SRCVERSION_ALL`, `PCI_P2PDMA`, `OBJTOOL` or BTF.
+- The mainline config it starts from is byte for byte the
+  `/boot/config-7.2.6-070206-generic` of a golden guest (sha256
+  `3599ef6c...c17d`, read off the running guest `nixl-dmabuf-1`, which was
+  itself booted on a mainline 7.4-rc5 at the time).
+- The tar file holds the image and headers packages, the config, its diff
+  and `kernel-build.json`.
+
+**fio's dmabuf support will refuse this kernel as it stands.** Read, not
+run: `ROCm/fio` `feat/rocm-dma-buf` (at `5bb9129`, six commits on fio
+master of 2026-11-30) asks `io_uring_params.features` for
+`IORING_FEAT_REGBUF_TYPES`, bit 18 in `v7.4-rc5`, and says "has to be Linux
+7.4 or later" without it. The backport is RFC v11 and does not define the
+bit; in v7.2.6 bit 17 is the highest. `struct io_uring_regbuf_desc`,
+`enum io_uring_regbuf_type` and `IORING_RSRC_UPDATE_EXTENDED` are the same
+in both. A 21st patch in kernel-tools that advertises the bit was asked
+for on 2026-11-30, ahead of the first release. The owner means that fio
+branch to be the image's one built fio (it has `libhipfile` too) and the
+storage stack to test with it; neither is done, and `fio_hipfile_setup`
+still builds `fio-3.43`.
+
+**Run on 2026-11-30, on the dev host, by hand, from this worktree.** One
+kernel build, one bake, one boot of each kind; each figure is one run.
+
+| Step | Result |
+|---|---|
+| the series on `v7.2.6` | all 20 apply, with `patch --fuzz=0` and with the build script's own index apply |
+| the kernel build | exit 0 with gcc 15.2.0-16ubuntu1: `linux-image-7.2.6-dmabuf_7.2.6-dmabuf.1_amd64.deb` (132 MB) and the headers package (11 MB); the build tree was 34 GB |
+| the bake, from the cloud image, 16 vCPU and 16384 MiB, `--cache-dir` (cold) | exit 0, recap `ok=592 changed=212 failed=0 rescued=1`, the one rescue being the expected no-NIC check; 2058 of 2286 ccache calls missed; 6.76 GiB compacted to 2.10 GiB |
+| amdgpu-dkms 7.2.3 against the new headers | built; `amdgpu-emu-patches.py` carried the same four patches and found `kfd_ptrace_gate` not needed, as on the mainline kernel |
+| the baked guest, no device | `uname -r` is `7.2.6-dmabuf`; `dkms status` has amdgpu, ernic-p4 and ionic-ernic installed for it; `ionic`, `ionic_rdma` and `ernic_p4` have the srcversions of the published images; one kernel image and one headers package, `linux-libc-dev` still the release's 7.0.0-43 |
+| `qemu/checks/rocm-golden.sh` on that boot | exit 0, whole and unmodified: `kernel: 7.2.6-dmabuf has the io_uring dma-buf series`, `grub: default '0' is 'Ubuntu', which loads vmlinuz-7.2.6-dmabuf`, `7.2.6-dmabuf is the only kernel installed and the one grub boots` |
+| two guests of it in the default stack (fork pair, 8 vCPU and 8192 MiB each), `quick-start up` | both guests up; `kdma-1` took its stack's name; `max_srq` 256, `PORT_ACTIVE`, the three ionic modules loaded from `updates/dkms` with the installed srcversions, `amdgpu-probe --status` `loaded`, `is-system-running` `running` |
+| `quick-start test` | exit 0, ok=76 and ok=72, failed=0; `vector_add` ran; ernic 1 moved 65,536,000 bytes; NVMe write/read 171.0/165.0 and 173.0/166.0 MiB/s |
+| `test --sdxi-test --p4-test --hipfile-test --rocm-rdma-test --rocm-rdma-mode dmabuf` | exit 0, ok=133 and ok=99, failed=0. SDXI copy verified on both; P4 fp8 201.7 MB/s, avg 1.300 ms; hipFile read 983.4 and 887.6 MB/s, verified, both guests at once; hipFile fio 883.0 and 1016.8 MB/s; `rocm rdma: pass, mode dmabuf`, 528.30 MiB/s, `VALIDATION: PASSED - 7 chunks, 58720256 bytes` |
+| kernel-tools' `test_p2p_io` in guest 1, built there with `make CXX=<rocm>/bin/hipcc` | on `/dev/nvme0n1`: `Success: 4194304 bytes transferred directly into AMD VRAM`, exit 0. On a 16 MiB file on XFS on the same namespace: the same line, exit 0. The program reports the bytes the read returned and does not compare them with the file |
+| the unit suite, `CI=true python3 -m unittest discover tests` | 2845 tests on the final tree, and one failure: the placeholder test, as above. An earlier run also failed two tests that count the cache key's pins, which were corrected |
+
+The hipFile figures are well above the 300 MB/s this file records for two
+guests reading at once on ROCm 10.2. That is one run on another kernel and
+another day; nothing was done to find out why.
+
+**How that bake differs from a lane's**, each because of this host:
+
+- The kernel came from a directory, with
+  `ANSIBLE_EXTRA_ARGS="-e rocm_ernic_setup_kernel_debs_dir=<dir>"`. **The
+  URL path has run against nothing but the unit tests**: no download, no
+  checksum, no unpack.
+- `--ca-cert` put the corporate CA in the scratch image. Without it the
+  bake stops in the collection's `fave_packages` at "Download uv release
+  tarball", the guest having no way to verify TLS through the proxy.
+- `-e '{"fave_packages_ansible_enable":false}'`: the collection's
+  `uv tool install ansible` in the guest fails behind the proxy with
+  `invalid peer certificate: UnknownIssuer` even with the CA installed,
+  since uv does not read the system store. So that image has no ansible in
+  the account's home. The inner quotes matter: `gen-vm` splits
+  `ANSIBLE_EXTRA_ARGS` as a shell would, and
+  `-e {"fave_packages_ansible_enable":false}` reaches Ansible with its
+  quotes gone and is ignored; `key=false` is a string, which Ansible
+  refuses as a condition.
+- `python3 -m qemu_tool` on this host resolves to the main checkout's
+  package, not the worktree's, so the tool that ran was main's. The
+  playbook, roles and guest check were the worktree's; nothing under
+  `qemu/qemu-tool/` is changed here.
+- `quick-start` was given the image the way "ROCm 10.2 and amdgpu-dkms
+  7.2.3" describes: a copy as `<prefix>-1-backing.qcow2`, two overlays
+  made with `gen-vm --backing-file`, the bake's key linked into the key
+  directory and `image-ref` holding the fleet's `<backing-ref>`.
+
+**Not run**: a bake that downloads the kernel, so the published file has
+been installed by nothing here (the release exists since 2026-12-01; how it
+was built was not looked at from this repository); either bake lane, and so the
+compiler cache with the new key; `helios-tray`, `mi355x-server`, `xio`
+and `storage` on this kernel, the storage flavor's nvmet, NFS-over-RDMA
+and hipObject among them; rocm-xio and vfu-dma built against it; guests
+at 4 vCPU; `quick-start test` asked for the four optional tests one at a
+time; and anything on an Intel host.
+
 ## Two rdma-cores, one to build against
 
 **The golden image has two rdma-cores. One runs, and only that one can be
@@ -7015,7 +7315,7 @@ it true for a guest that has them anyway:
 | not installed | gone from `qemu/packages.d/rocm-golden.txt`, from `rocm_ernic_setup_packages`, and from `perftest_setup_packages` |
 | the purge | the play "Take the archive's rdma-core development packages out of the guest", after everything that compiles and after the compiler cache is saved, before the stamp. `rocm_ernic_setup`'s `rdma_dev_purge` tasks |
 | the guard | `files/rdma-dev-purge-guard.sh` asks `apt-get --simulate purge` first and fails unless what goes is exactly the packages asked for. No companion is allowed: there is none. Before that, the purge is refused unless `/usr/local` has a header and a link library for each of libibverbs, librdmacm and libibumad (`include/infiniband/verbs.h`, `include/rdma/rdma_cma.h`, `include/infiniband/umad.h`, `lib/<library>.so`) |
-| never `autoremove` | on the published image it would take eleven unrelated packages that were already marked automatic (`hwdata`, `pnp.ids`, the `linux-tools-7.0.0-43` set and others) |
+| no `autoremove` in this purge | so that what goes is the list the guard was shown. On the published image an autoremove would have taken eleven unrelated packages that were already marked automatic (`hwdata`, `pnp.ids`, the `linux-tools-7.0.0-43` set and others). An autoremove in a bake is allowed since 2026-11-30, by the owner's decision: `rocm_setup` runs one after the ROCm install; see "The batesste collection at 4.1.0" |
 | the check | the `# begin: rdma-core` block of `qemu/checks/rocm-golden.sh`, and the same lines as `rocm_ernic_setup/files/rdma-core-check.sh`, which is the last task of the stamp play |
 
 On this bake's own guest the purge finds nothing and says so. It is there
@@ -8248,6 +8548,167 @@ attached, by hand on the dev host, `systemctl --failed` was empty and
 after it; `apparmor.service` was active, snapd was `un` to dpkg, and neither
 the snap-confine profile nor `/var/lib/snapd` was there.
 
+## A kernel of the caller's
+
+**A fleet file can name the kernel its guests boot**, since 2026-12-01, by
+the owner's request: to inject kernels into the guests, from a fleet file
+and from qemu-tool-action. Four flat sparse elements in the "Bake and
+publish" section, each with a `gen-vm` flag that wins:
+
+| Element | Flag | |
+|---|---|---|
+| `<bake-kernel-url>` | `--kernel-url` | a tar file of `linux-image` and `linux-headers` packages, downloaded in the guest |
+| `<bake-kernel-sha256>` | `--kernel-sha256` | its sha256, required with the URL |
+| `<bake-kernel-debs>` | `--kernel-debs` | in place of the two: a directory of those packages on the controller |
+| `<bake-kernel-release>` | `--kernel-release` | the `uname -r` they boot as; always required |
+
+No shipped fleet file sets one, and `tests/test_bake_kernel.py` fails one
+that does: the published image's kernel is the playbook's pin.
+
+- **`config.kernel_problem()` is the one check**, for the flags, the
+  elements and `quick-start`: one source, a checksum with a URL and none
+  with a directory, a release always. `gen_vm.kernel_debs_problem()` checks
+  the directory holds a `linux-image` package, and the CLI asks it before a
+  bake starts: the playbook reaches the directory half an hour of a guest
+  later. A flag that names one source replaces a layer's other one.
+- **`gen-vm` hands the playbook four extra vars** (`_kernel_extra_vars`),
+  as JSON, ahead of `ANSIBLE_EXTRA_ARGS`: `bake_kernel_release`,
+  `bake_kernel_url`, `bake_kernel_sha256` and `bake_kernel_debs_dir`. The
+  source that was not named is passed empty, not left out. Nothing without
+  a kernel, so a bake given none is the bake it was.
+- **`vm-rocm-golden.yml` turns them into facts under the pin's names.** Its
+  first play, "Take the kernel a bake was given in place of the pinned one",
+  is tagged `always` and sets `golden_kernel_release`, `golden_kernel_url`,
+  `golden_kernel_sha256` and `rocm_ernic_setup_kernel_debs_dir` when
+  `bake_kernel_release` is set. A fact outranks a play var, which is what
+  the pin is in every play that names it, so the install, the stamp and
+  the slim pass's purge all follow the given kernel and no line that reads
+  the pin changed. The pins themselves are untouched, and the tests that
+  hold them still pass as written.
+- **The release has to be of the pinned kernel version.** The ionic series
+  is fetched at `ionic_kernel_pin` and the amdgpu patches match that
+  kernel's source by exact string. `rocm_ernic_setup`'s `kernel.yml` fails,
+  before anything is fetched, a release whose major.minor is not the
+  ref's.
+- **The packages have to be the kernel tree's own** (`make bindeb-pkg`,
+  which is what kernel-tools publishes): a `linux-image` that carries its
+  modules, and a `linux-headers`. `kernel.yml` takes only those two from a
+  tar file or a directory, so Ubuntu's mainline builds, whose modules are a
+  third package, do not install this way.
+
+**A kernel-only run: `gen-vm --bake --ansible-only --ansible-tags kernel`.**
+`--ansible-tags` is `ansible-playbook --tags` (`VMConfig.ansible_tags`). The
+plays that carry `kernel`:
+
+| Play | Tags |
+|---|---|
+| Install the kernel a bake was given into a baked image | `kernel`, `never` |
+| Rebuild amdgpu for the kernel a bake was given | `kernel`, `never` |
+| Build SRQ + P4 ionic stack into the guest | `install`, `kernel` |
+| Install SDXI driver and CLI into guest image | `install`, `kernel` |
+| Save the compiler cache and take ccache out of the guest | `install`, `kernel` |
+| Record what was baked | `install`, `kernel` |
+| Slim the baked image | `install`, `kernel` |
+
+- The two `never` plays are the halves of a bake play a kernel-only run
+  needs and nothing more: `rocm_ernic_setup`'s `kernel` tasks (after the
+  compiler cache is restored, since installing a kernel package runs DKMS
+  autoinstall, which builds amdgpu inside that transaction), and
+  `rocjitsu_setup`'s `amdgpu` tasks. ROCm, perftest, fio, the base roles
+  and the rdma-core purge are not run.
+- `tests/test_playbook_pins.py` (`PlayTags`) allows exactly these shapes:
+  `install` with or without `kernel`, the one `always` play by name,
+  `kernel` with `never`, and the live plays.
+- The ansible-setup-test workflow lists the tasks of a kernel-only run and
+  fails when it loses the kernel install or a driver build, or gains ROCm,
+  perftest, fio or the base roles. Nothing in CI executes one.
+
+**Three faults the first runs found, each fixed and with a test:**
+
+- **`sdxi_setup` skipped its build for a new kernel.** It decided on the
+  source-ref stamp alone, which names no kernel, so a guest given another
+  kernel was "already installed" and had no `sdxi_char`. It now also asks
+  `modinfo -k <kernel> -n sdxi_char`.
+- **The slim pass failed on a stock mainline kernel**, at "Assert the
+  running kernel is installed as a package". The dma-buf kernel change made
+  it ask `dpkg-query -S /lib/modules/<kernel>/kernel`; the kernel tree's
+  packaging ships that path and Ubuntu's mainline builds ship
+  `/usr/lib/modules`. It asks under both now, and so does
+  `kernel-leftovers.sh`, which listed an installed mainline kernel's tree
+  for removal for the same reason. A bake that takes its kernel from the
+  mirror hit this; the pinned kernel does not.
+- **The purge could not tell two builds of one version apart.** Kernel
+  packages were sorted on the running version without its flavour,
+  searched for anywhere in the name. For `7.2.6-dmabuf` that is `7.2.6`,
+  which is in the name of every package of the mainline `7.2.6-070206`, so
+  nothing was purged and the image ended with two kernels in `/boot`. The
+  version now has to end the package name, give or take a flavour, in the
+  sort and in `kernel-purge-guard.sh`. A full bake never met it: the kernel
+  it replaces is 7.0.
+
+**`quick-start` gives a fleet's guests the kernel it names.**
+`quick_start.derive_kernel_image()`, called from `make_overlays()`:
+
+- `up` pulls the published image as always, then makes
+  `<images>/<prefix>-kernel-<digest>-backing.qcow2`, a copy-on-write image
+  on top of it, and runs the kernel-only run in it through `gen_vm_run`
+  (`ansible_only`, `ansible_tags=("kernel",)`, no compaction, the pulled
+  image's key and account, port `auto`). The guests are overlays of that
+  file.
+- The digest is of the backing ref and the kernel (`_kernel_identity`: the
+  URL and checksum, or each package's name, size and time), so another
+  kernel is another file and the same one is found again. A
+  `.kernel.json` beside it is written only when the playbook finished; a
+  run that failed removes the image and leaves no record.
+- `_check_kernel` runs on `up` and `all` before anything is pulled: the
+  settings, a checkout (the playbook is not in an installed qemu-tool), and
+  `qemu-system-x86_64`, `ansible-playbook`, `ansible-galaxy` and `qemu-img`
+  on the host, since this one boot is on the host and not in a container.
+- A guest disk whose backing file is not the image this run's guests go on
+  stops the run with `--clean-overlays` named (`_backing_of`).
+- `quick-start --ca-cert FILE` goes to that boot. `gen-vm --ansible-only
+  --ca-cert` now installs the certificate over SSH before the playbook
+  (`gen_vm._install_ca_cert`): there is no first boot for cloud-init to
+  write it in, and a published image has none. This file used to say such
+  a run could not be done behind the proxy; the owner corrected that.
+- The derived image is large: 5.6 GiB on top of the 8.0 GiB pulled image,
+  for one kernel.
+
+**Run on the dev host, 2026-12-01**, by hand, behind the proxy, each with a
+collections directory of its own:
+
+| Run | Result |
+|---|---|
+| a bake from this tree on the stock mainline 7.2.6 (the pin overridden to the mirror) | failed at the slim pass's package assert: the second fault above. The slim pass rerun after the fix: ok=29 failed=0 |
+| `gen-vm --bake --ansible-only --ansible-tags kernel --kernel-url <the published dma-buf tar> ...` on a copy-on-write image of that | first run ok=294 failed=1, the third fault; after the fix ok=301 failed=0 in 14 minutes |
+| that image booted with `run-vm`, no device | `7.2.6-dmabuf`, the only kernel; amdgpu, `ionic-ernic` and `ernic-p4` installed for it under DKMS, `sdxi_char` under `updates/`; the whole guest check exits 0; the stamp names the given kernel |
+| `quick-start up --xml rocm-golden.xml --xml <overlay naming the kernel> --ca-cert <file>`, one guest, a fresh images directory | exit 0 in 15 m 35 s: the published `20261119.g2aea67d` pulled, the certificate installed, the kernel-only run ok=301 failed=0 against that image, which was baked from an older tree and the 3.4.0 collection, the stack up |
+| `quick-start test --sdxi-test` on it | exit 0, ok=84 failed=0: `vector_add` on the emulated GPU, `ib_send_bw` 2852.57 MiB/s to the guest's own address, NVMe 100.0/94.0 MiB/s, the SDXI copy verified |
+| that guest | `7.2.6-dmabuf`; amdgpu, ionic, `ionic_rdma`, `ernic_p4` and `sdxi_char` loaded; `amdgpu-probe --status` `loaded`; `PORT_ACTIVE`, `max_srq` 256; `is-system-running` `running` |
+
+An earlier `quick-start` run failed at the guest's start for a reason of
+the test's own: the "pulled" image had been stood in for by a
+copy-on-write file whose base was outside the images directory, which the
+stack's containers do not mount.
+
+**Not run**: a full bake given a kernel by the elements (the override was
+exercised by the kernel-only runs and by extra vars, and the URL install by
+the pinned kernel's bake); `<bake-kernel-debs>` through a bake (unit tests
+and the earlier `rocm_ernic_setup_kernel_debs_dir` bakes only); a second
+`up` reusing the derived image on a real stack; more than one guest; a
+kernel other than `7.2.6-dmabuf`; the dma-buf I/O itself on a guest made
+this way; the optional tests other than SDXI; any CI lane, the new
+workflow step included; and `ansible-lint` on the changed roles.
+
+**qemu-tool-action** has `kernel-url`, `kernel-sha256`, `kernel-debs` and
+`kernel-release` inputs on its `feat/kernel-inputs` branch. They become
+these elements; the action finds a qemu-minimal checkout for the playbook
+(the one `qemu-tool-ref` fetched, the tree of `qemu-tool-source`, else the
+tag of the installed release), passes it as `--repo-root`, installs
+`qemu-system-x86` with `setup-host`, and fails the step unless every guest
+reports the release from `uname -r`. Its unit tests pass; it has run
+against no runner. It needs a qemu-tool release that has the elements.
+
 ## The published guest image
 
 **This repo bakes, qualifies and publishes the rocm-golden qcow2**, to
@@ -8683,11 +9144,11 @@ interfaces.
   private names off (`filters: ["!^_"]`); members in source order;
   signatures separate, with annotations; source on.
   `show_if_no_docstring: true`, so a public function with no docstring is
-  listed with its signature and source: 48 of the 148 public top-level
+  listed with its signature and source: 48 of the 151 public top-level
   functions and classes have none, and `caps`, `cli`, `list_vms`, `qcow`
   and `shutdown` would otherwise show no member at all. Module constants and
   dataclass fields are listed for the same reason, which is what makes
-  `FleetConfig` 80 entries long. `tests/test_api_docs.py` holds those
+  `FleetConfig` 84 entries long. `tests/test_api_docs.py` holds those
   three numbers, and the count of pages, to the tree.
 - **Nothing is silenced.** The build is `--strict` and logs no warning;
   no griffe or mkdocs message is filtered.

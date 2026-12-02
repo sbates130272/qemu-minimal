@@ -83,6 +83,36 @@ jobs:
     - name: Syntax-check vm-rocm-golden playbook
       run: ansible-playbook --syntax-check playbooks/vm-rocm-golden.yml
       working-directory: ansible
+    # A kernel-only run (gen-vm --ansible-tags kernel, which is how
+    # quick-start gives a fleet's guests the kernel its <bake-kernel-*>
+    # elements name) is the plays tagged `kernel`, two of which no bake
+    # runs. Nothing in CI executes one, so this is where a play that names
+    # a task file that is gone, or a run that reaches no kernel install,
+    # is caught: the tasks are listed, which resolves every static include.
+    - name: List the tasks of a kernel-only run of vm-rocm-golden
+      working-directory: ansible
+      run: |
+        ansible-playbook -i localhost, --list-tasks --tags kernel \
+            playbooks/vm-rocm-golden.yml | tee /tmp/kernel-tasks.txt
+        for want in \
+            "Name the given kernel as the one this bake installs" \
+            "Install the kernel and reboot into it" \
+            "Patch, build and install amdgpu for the running kernel" \
+            "Build and install ionic with SRQ + P4 patches" \
+            "Build and install ernic_p4.ko" \
+            "sdxi_setup : Fetch source, build and install the driver" \
+            "Record what was baked" \
+            "Slim the baked image"; do
+          grep -qF "$want" /tmp/kernel-tasks.txt \
+            || { echo "::error::a kernel-only run does not reach: $want"; exit 1; }
+        done
+        for never in "Install ROCm" "perftest_setup" "fio_hipfile_setup" \
+            "user_setup" "fave_packages"; do
+          if grep -E "^      .*${never}" /tmp/kernel-tasks.txt; then
+            echo "::error::a kernel-only run would also run: $never"; exit 1
+          fi
+        done
+
     # Imported by none of the above: it runs against the generated fleet
     # inventory rather than a baked guest, so no other lane parses it on a
     # PR. report-for-vm-rocm-golden does execute it, but daily and after the
