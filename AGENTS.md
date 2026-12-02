@@ -1701,12 +1701,13 @@ guests, `helios-tray`, `mi355x-server` and `xio`, guests at 4 vCPU,
 `run-vm` outside a stack, a libvirt domain, and any CI lane.
 
 **`<backing-ref>` is the guest this repo publishes, and it is not on the
-servers' stamp.** All three fleet files name
-`docker.io/sbates130272/qemu-tool-rocm-golden:20261119.g2aea67d`, a dated tag
-of `<publish-ref>`, since 2026-11-19; from 2026-11-17 until then it was
-`20261117.g481c892`, and most of what this file records as "the image the
-fleet files pull" was measured on that one and names it. See
-"`20261119.g2aea67d`, the image the fleet files pull" below. That stamp is the day of the publish and the qemu-minimal
+servers' stamp.** All five fleet files name
+`docker.io/sbates130272/qemu-tool-rocm-golden:20261202.g87502e6`, a dated tag
+of `<publish-ref>`, since 2026-12-01. It was `20261119.g2aea67d` from
+2026-11-19 and `20261117.g481c892` from 2026-11-17, and most of what this
+file records as "the image the fleet files pull" was measured on one of
+those two and names it. See "`20261202.g87502e6`, the image the fleet
+files pull" below. That stamp is the day of the publish and the qemu-minimal
 commit the guest was baked from; it is not a batesste-ci-images build and
 never equals one, so the old rule — four refs, one stamp — would refuse
 every fleet that pulls the guest this repo makes. Until 2026-11-17 the three
@@ -1845,7 +1846,45 @@ Plain `gen-vm` with a changed ref re-pulls and removes that one guest's
 overlay, but not the overlays of other guests made on the same backing file
 with `--backing-file`; delete those by hand.
 
-**`20261119.g2aea67d`, the image the fleet files pull.** The publish
+**`20261202.g87502e6`, the image the fleet files pull**, since 2026-12-01
+(the tag's date is UTC). The publish workflow pushed it from main at
+`87502e6` (run 46782515978, about 25 minutes): manifest
+`sha256:5f0bbaf065c0...`, also `qm.87502e6` and `latest`. It is the first
+published image with the 7.2.6-dmabuf kernel (the io_uring dma-buf
+series), the 4.1.0 collection's guest (`gh` from GitHub's repository, the
+uv tools, the `rocm-version` collector, the versionless `/opt/rocm` paths
+as alternatives) and the `qemu-tool-hostfs` unit. In that run: the bake's
+recap was `ok=629 failed=0`, the kernel downloaded by URL and checksum,
+with the compiler cache at 674 of 2286 hits; the guest check passed on the
+boot with no device, printing `kernel: 7.2.6-dmabuf has the io_uring
+dma-buf series (IO_REGBUF_TYPE_DMABUF)` and `7.2.6-dmabuf is the only
+kernel installed and the one grub boots`; and the gate stack's guest
+printed `hostname: rocm-golden-1`.
+
+**Pulled and booted once, by hand, on the dev host, the same day**: one
+guest of the default fleet (an overlay setting `<vm-count>1`, a name prefix
+and `<fleet-prefix>`), a fresh images directory, the fork pair,
+`<vm-nvme-vram>true`. `quick-start up` and `test --sdxi-test
+--hipfile-test` both exit 0, recap ok=107 failed=0:
+
+| What | Seen |
+|---|---|
+| kernel | `7.2.6-dmabuf` |
+| `amdgpu-probe --status`, after the test | `loaded` |
+| RDMA | `PORT_ACTIVE`, `max_srq` 256; ernic 1 moved 65,536,000 bytes |
+| NVMe write/read | 164.0/246.0 MiB/s |
+| SDXI copy | 4194304 bytes verified |
+| hipFile read | 1065.2 MB/s, 33554432 bytes, verified |
+| hipFile fio | 1082.4 MB/s, the baked fio |
+| units | `rocm-version.timer` and `qemu-tool-hostfs.service` active; `is-system-running` `running` |
+| also | `gh` 2.106.0, `/opt/rocm/include` there, `rocm-version.prom` written |
+
+Each figure is one run on one guest. Not run: two guests, the other four
+fleets, guests at 4 vCPU, a share mounted through the unit, the dma-buf
+I/O path itself, and any lane. A host that ran `quick-start` before the
+move has guest disks on the old image and wants `--clean-overlays`.
+
+**`20261119.g2aea67d`, the image the fleet files pulled until then.** The publish
 workflow pushed it from main at `2aea67d` on 2026-11-19 (run 44610066558,
 31 minutes): manifest `sha256:14b3785bee88...`, a 1,546,691,156-byte layer,
 7,993,294,848 bytes unpacked, also `qm.2aea67d` and `latest`. It is the

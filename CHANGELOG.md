@@ -200,6 +200,13 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **The fleets pull the guest image `20261202.g87502e6`** (was
+  `20261119.g2aea67d`), in all five fleet files. It is the first published
+  image with the 7.2.6-dmabuf kernel, the 4.1.0 collection's guest and the
+  unit that mounts a `--filesystem` share. A host that ran `quick-start`
+  before this has guest disks on the old image: run it once with
+  `--clean-overlays`.
+
 - **`sbates130272.batesste` is pinned at 4.1.0** (was 3.4.0), with every
   new default taken. In the next golden image: `gh` comes from GitHub's
   APT repository, whose source the image now carries; ansible,
