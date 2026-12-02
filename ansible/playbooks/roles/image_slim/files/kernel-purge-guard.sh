@@ -36,7 +36,10 @@ while read -r verb pkg _; do
             bad=1
             ;;
         Remv | Purg)
-            if [[ "$pkg" == *"$running"* ]]; then
+            # Named for the running version at its END, give or take a
+            # flavour: 7.2.6 is the running version of 7.2.6-dmabuf and is
+            # also in the name of every package of 7.2.6-070206.
+            if [[ "$pkg" =~ (^|-)"$running"(-[a-z][a-z0-9]*)?$ ]]; then
                 echo "the purge would remove $pkg, of the running kernel" >&2
                 bad=1
                 continue

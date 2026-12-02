@@ -80,7 +80,7 @@ class Playbook(unittest.TestCase):
     def test_the_slim_play_is_the_last_bake_play(self):
         """Nothing that boots or builds may follow the purge in a bake."""
         bake = [p["name"] for p in self.plays
-                if p.get("tags") == ["install"] and "name" in p]
+                if "install" in (p.get("tags") or []) and "name" in p]
         self.assertEqual(bake[-1], "Slim the baked image")
 
     def test_the_purge_is_refused_unless_the_pinned_kernel_is_running(self):
@@ -414,6 +414,29 @@ exit 1
                                    "linux-image-7.2.6-dmabuf"})
         self.assertEqual(stale, set(packages) - running)
 
+    def test_two_builds_of_one_version_are_told_apart(self):
+        """A kernel-only bake: 7.2.6-dmabuf installed over the mainline
+        7.2.6-070206. The version without its flavour, 7.2.6, is in the
+        name of every package of both."""
+        if not shutil.which("ansible-playbook"):
+            self.skipTest("needs ansible-playbook to evaluate the filters")
+        mainline = ["linux-headers-7.2.6-070206",
+                    "linux-headers-7.2.6-070206-generic",
+                    "linux-image-unsigned-7.2.6-070206-generic",
+                    "linux-modules-7.2.6-070206-generic"]
+        tree = ["linux-headers-7.2.6-dmabuf", "linux-image-7.2.6-dmabuf"]
+        stale, running = self._sorted(
+            "7.2.6-dmabuf", mainline + tree,
+            "linux-image-7.2.6-dmabuf: /lib/modules/7.2.6-dmabuf/kernel")
+        self.assertEqual(running, set(tree))
+        self.assertEqual(stale, set(mainline))
+        # And the other way round.
+        stale, running = self._sorted(
+            RUNNING, mainline + tree,
+            "linux-modules-7.2.6-070206-generic: /usr/lib/modules/x/kernel")
+        self.assertEqual(running, set(mainline))
+        self.assertEqual(stale, set(tree))
+
     def test_modules_no_kernel_package_owns_stop_the_purge(self):
         if not shutil.which("ansible-playbook"):
             self.skipTest("needs ansible-playbook to evaluate the filters")
@@ -553,6 +576,29 @@ class Guard(unittest.TestCase):
             "Purg linux-modules-extra-7.0.0-31-generic [7.0.0-31.31]",
             "Remv linux-tools-7.0.0-31 [7.0.0-31.31]"))
         self.assertEqual((rc, err), (0, ""))
+
+    def test_another_build_of_the_running_version_may_be_purged(self):
+        """The guard is given the running version without its flavour, and
+        7.2.6 is in the name of every 7.2.6-070206 package too."""
+        mainline = ["linux-headers-7.2.6-070206",
+                    "linux-headers-7.2.6-070206-generic",
+                    "linux-image-unsigned-7.2.6-070206-generic",
+                    "linux-modules-7.2.6-070206-generic"]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "plan").write_text(self._plan(
+                *[f"Purg {p} [7.2.6-070206]" for p in mainline]))
+            _fake(tmp, "apt-get", f'cat "{tmp}/plan"\n')
+            env = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}"}
+            done = subprocess.run(["bash", str(GUARD), "7.2.6", *mainline],
+                                  env=env, capture_output=True, text=True)
+            self.assertEqual((done.returncode, done.stderr), (0, ""))
+            (tmp / "plan").write_text(self._plan(
+                "Purg linux-image-7.2.6-dmabuf [7.2.6-dmabuf.1]"))
+            done = subprocess.run(["bash", str(GUARD), "7.2.6", *mainline],
+                                  env=env, capture_output=True, text=True)
+            self.assertEqual(done.returncode, 1)
+            self.assertIn("of the running kernel", done.stderr)
 
     def test_a_reverse_dependency_that_is_not_a_kernel_stops_it(self):
         rc, err, _ = self._run(self._plan(
