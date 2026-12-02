@@ -1085,6 +1085,8 @@
       
         
       
+        
+      
     
     
     
@@ -1325,6 +1327,34 @@
     
   
     --ssh-port
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ssh-bind-addr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    --ssh-bind-addr
   
 
     
@@ -2367,6 +2397,10 @@
 <dt><code>--ssh-port</code> <em>PORT</em></dt>
 <dd>
 <p>Host port forwarded to guest SSH (default: 2222), or <code>auto</code> for the first free port from 2222 up to 2321. An auto port is chosen by binding it, on every address and on loopback, immediately before QEMU starts, and is printed on standard error; <code>qemu-tool ssh</code>, <code>list</code> and <code>inspect</code> read it from the running QEMU, so nothing has to be told which it was. <code>gen-vm</code> starts QEMU again on the next free port, up to five times, if the one it probed is taken before QEMU binds it; <code>run-vm</code> becomes QEMU and cannot. Only the SSH forward is retried: QEMU refusing an <code>--extra-hostfwd</code> rule ends the run. The management NIC MAC, unlike the guest agent and QMP socket paths and the data NIC names, does not follow an auto port. With <code>--mgmt-tap</code> no host port is forwarded and auto is the default port. <code>auto</code> is for one guest run on the host: a fleet's <code>&lt;ssh-port-base&gt;</code> takes a number only, because a stack's published ports are written into its generated compose file, and <code>quick-start</code> already moves those off a taken port.</p>
+</dd>
+<dt><code>--ssh-bind-addr</code> <em>ADDR</em></dt>
+<dd>
+<p>The host IPv4 address the SSH forward listens on. <code>127.0.0.1</code> keeps a guest's sshd to this host. The default for <code>run-vm</code> is every interface, which is QEMU's own and what a stack's qemu container needs, since Docker forwards to the container's address. The guest <code>gen-vm</code> boots to run a playbook in is forwarded on <code>127.0.0.1</code> unless this says otherwise: it accepts the password its settings name until the playbook has run.</p>
 </dd>
 <dt><code>--mac</code> <em>ADDR</em></dt>
 <dd>
