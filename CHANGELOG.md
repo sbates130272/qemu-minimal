@@ -250,6 +250,11 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **The storage flavor builds hipObject again.** Upstream's `develop`
+  moved past the pinned commit, so the role refused to build it and the
+  storage report lane failed before any test ran. The pin follows the
+  branch; the commit between the two changes no code.
+
 - **`gen-vm --ca-cert` now covers uv.** The flag put the certificate in
   the guest's system trust store, which uv ignores, so behind a
   TLS-inspecting proxy the `uv tool install` tasks of

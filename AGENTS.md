@@ -3300,7 +3300,7 @@ whether or not the one before it passed; the play fails at the end.
   fallback" for registration) is not asked.
 
 **`hipobject_setup`** builds hipObject at `develop`,
-`612d86f241ae3fa63625d42ecaa36418bef2962b`, with the pin, fetch script and
+`eeb1eb938b7b6d9c3818a408d5390e4c3436a69f`, with the pin, fetch script and
 stamp (`/etc/hipobject.json`) of `rocm_xio_setup`. CMake with Ninja:
 `-DHIPOBJ_IONIC=ON -DHIPOBJ_BNXT=OFF -DHIPOBJ_MINIO_CLIENT=ON
 -DBUILD_TESTING=OFF`, installed under `/opt/hipobject`, on no PATH, with
@@ -3317,6 +3317,16 @@ and does not install it.
   hipObject's CMake names. None is pinned here.
 - It is after boot and not baked, by the owner's decision of 2026-11-25:
   the fleets' image does not have to move for the flavor to run.
+- **The pin moved on 2026-12-01**, from `612d86f`, because the storage
+  lane failed on main after #264 (run 46782515828): `develop` had moved,
+  the fetch refused it ("The ref has moved ... Nothing was built") and no
+  storage test ran. The one commit between the two changes a CodeQL
+  workflow file and nothing that is built. The fetch script, run on the
+  dev host, takes the new pin and refuses the old one. The storage flavor
+  was not rerun there: its two guests want 16 GiB the host did not have
+  free. The lane's next run is the proof.
+- An unpinned branch is the cost of the check: this lane goes red on any
+  push to hipObject's `develop`, whatever this repository changed.
 - The pin is the role's default alone. There is no `<hipobject-ref>`
   element; `-e hipobject_setup_ref=... -e hipobject_setup_commit=...`
   through `ANSIBLE_EXTRA_ARGS` is not wired either. Moving the pin is the
