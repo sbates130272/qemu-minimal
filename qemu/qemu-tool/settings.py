@@ -134,6 +134,14 @@ def bake_overrides(fleet: FleetConfig) -> dict[str, Any]:
         out["ssh_port"] = DEFAULT_SSH_PORT if auto else int(fleet.bake_ssh_port)
     if fleet.bake_cache_dir:
         out["cache_dir"] = Path(fleet.bake_cache_dir).expanduser()
+    if fleet.bake_kernel_url:
+        out["kernel_url"] = fleet.bake_kernel_url
+    if fleet.bake_kernel_sha256:
+        out["kernel_sha256"] = fleet.bake_kernel_sha256
+    if fleet.bake_kernel_debs:
+        out["kernel_debs"] = Path(fleet.bake_kernel_debs).expanduser()
+    if fleet.bake_kernel_release:
+        out["kernel_release"] = fleet.bake_kernel_release
     return out
 
 

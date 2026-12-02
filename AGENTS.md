@@ -711,7 +711,7 @@ the XSD has a bullet of its own.
   with one repeated (267 documents, all three answers), every decimal
   digit Python knows in a single integer, an integer one digit past
   `int()`'s limit, and 400 generated addresses. **Every flat setting is
-  held to its kind, whether or not a document sets it**: 20 of the 79 are
+  held to its kind, whether or not a document sets it**: 24 of the 83 are
   in no listed document and no shipped file, and typing one of those as
   another kind, in either renderer, used to pass the suite. One test reads
   each setting's declaration in both rendered schemas (`kind.<kind>` and
@@ -8548,6 +8548,167 @@ attached, by hand on the dev host, `systemctl --failed` was empty and
 after it; `apparmor.service` was active, snapd was `un` to dpkg, and neither
 the snap-confine profile nor `/var/lib/snapd` was there.
 
+## A kernel of the caller's
+
+**A fleet file can name the kernel its guests boot**, since 2026-12-01, by
+the owner's request: to inject kernels into the guests, from a fleet file
+and from qemu-tool-action. Four flat sparse elements in the "Bake and
+publish" section, each with a `gen-vm` flag that wins:
+
+| Element | Flag | |
+|---|---|---|
+| `<bake-kernel-url>` | `--kernel-url` | a tar file of `linux-image` and `linux-headers` packages, downloaded in the guest |
+| `<bake-kernel-sha256>` | `--kernel-sha256` | its sha256, required with the URL |
+| `<bake-kernel-debs>` | `--kernel-debs` | in place of the two: a directory of those packages on the controller |
+| `<bake-kernel-release>` | `--kernel-release` | the `uname -r` they boot as; always required |
+
+No shipped fleet file sets one, and `tests/test_bake_kernel.py` fails one
+that does: the published image's kernel is the playbook's pin.
+
+- **`config.kernel_problem()` is the one check**, for the flags, the
+  elements and `quick-start`: one source, a checksum with a URL and none
+  with a directory, a release always. `gen_vm.kernel_debs_problem()` checks
+  the directory holds a `linux-image` package, and the CLI asks it before a
+  bake starts: the playbook reaches the directory half an hour of a guest
+  later. A flag that names one source replaces a layer's other one.
+- **`gen-vm` hands the playbook four extra vars** (`_kernel_extra_vars`),
+  as JSON, ahead of `ANSIBLE_EXTRA_ARGS`: `bake_kernel_release`,
+  `bake_kernel_url`, `bake_kernel_sha256` and `bake_kernel_debs_dir`. The
+  source that was not named is passed empty, not left out. Nothing without
+  a kernel, so a bake given none is the bake it was.
+- **`vm-rocm-golden.yml` turns them into facts under the pin's names.** Its
+  first play, "Take the kernel a bake was given in place of the pinned one",
+  is tagged `always` and sets `golden_kernel_release`, `golden_kernel_url`,
+  `golden_kernel_sha256` and `rocm_ernic_setup_kernel_debs_dir` when
+  `bake_kernel_release` is set. A fact outranks a play var, which is what
+  the pin is in every play that names it, so the install, the stamp and
+  the slim pass's purge all follow the given kernel and no line that reads
+  the pin changed. The pins themselves are untouched, and the tests that
+  hold them still pass as written.
+- **The release has to be of the pinned kernel version.** The ionic series
+  is fetched at `ionic_kernel_pin` and the amdgpu patches match that
+  kernel's source by exact string. `rocm_ernic_setup`'s `kernel.yml` fails,
+  before anything is fetched, a release whose major.minor is not the
+  ref's.
+- **The packages have to be the kernel tree's own** (`make bindeb-pkg`,
+  which is what kernel-tools publishes): a `linux-image` that carries its
+  modules, and a `linux-headers`. `kernel.yml` takes only those two from a
+  tar file or a directory, so Ubuntu's mainline builds, whose modules are a
+  third package, do not install this way.
+
+**A kernel-only run: `gen-vm --bake --ansible-only --ansible-tags kernel`.**
+`--ansible-tags` is `ansible-playbook --tags` (`VMConfig.ansible_tags`). The
+plays that carry `kernel`:
+
+| Play | Tags |
+|---|---|
+| Install the kernel a bake was given into a baked image | `kernel`, `never` |
+| Rebuild amdgpu for the kernel a bake was given | `kernel`, `never` |
+| Build SRQ + P4 ionic stack into the guest | `install`, `kernel` |
+| Install SDXI driver and CLI into guest image | `install`, `kernel` |
+| Save the compiler cache and take ccache out of the guest | `install`, `kernel` |
+| Record what was baked | `install`, `kernel` |
+| Slim the baked image | `install`, `kernel` |
+
+- The two `never` plays are the halves of a bake play a kernel-only run
+  needs and nothing more: `rocm_ernic_setup`'s `kernel` tasks (after the
+  compiler cache is restored, since installing a kernel package runs DKMS
+  autoinstall, which builds amdgpu inside that transaction), and
+  `rocjitsu_setup`'s `amdgpu` tasks. ROCm, perftest, fio, the base roles
+  and the rdma-core purge are not run.
+- `tests/test_playbook_pins.py` (`PlayTags`) allows exactly these shapes:
+  `install` with or without `kernel`, the one `always` play by name,
+  `kernel` with `never`, and the live plays.
+- The ansible-setup-test workflow lists the tasks of a kernel-only run and
+  fails when it loses the kernel install or a driver build, or gains ROCm,
+  perftest, fio or the base roles. Nothing in CI executes one.
+
+**Three faults the first runs found, each fixed and with a test:**
+
+- **`sdxi_setup` skipped its build for a new kernel.** It decided on the
+  source-ref stamp alone, which names no kernel, so a guest given another
+  kernel was "already installed" and had no `sdxi_char`. It now also asks
+  `modinfo -k <kernel> -n sdxi_char`.
+- **The slim pass failed on a stock mainline kernel**, at "Assert the
+  running kernel is installed as a package". The dma-buf kernel change made
+  it ask `dpkg-query -S /lib/modules/<kernel>/kernel`; the kernel tree's
+  packaging ships that path and Ubuntu's mainline builds ship
+  `/usr/lib/modules`. It asks under both now, and so does
+  `kernel-leftovers.sh`, which listed an installed mainline kernel's tree
+  for removal for the same reason. A bake that takes its kernel from the
+  mirror hit this; the pinned kernel does not.
+- **The purge could not tell two builds of one version apart.** Kernel
+  packages were sorted on the running version without its flavour,
+  searched for anywhere in the name. For `7.2.6-dmabuf` that is `7.2.6`,
+  which is in the name of every package of the mainline `7.2.6-070206`, so
+  nothing was purged and the image ended with two kernels in `/boot`. The
+  version now has to end the package name, give or take a flavour, in the
+  sort and in `kernel-purge-guard.sh`. A full bake never met it: the kernel
+  it replaces is 7.0.
+
+**`quick-start` gives a fleet's guests the kernel it names.**
+`quick_start.derive_kernel_image()`, called from `make_overlays()`:
+
+- `up` pulls the published image as always, then makes
+  `<images>/<prefix>-kernel-<digest>-backing.qcow2`, a copy-on-write image
+  on top of it, and runs the kernel-only run in it through `gen_vm_run`
+  (`ansible_only`, `ansible_tags=("kernel",)`, no compaction, the pulled
+  image's key and account, port `auto`). The guests are overlays of that
+  file.
+- The digest is of the backing ref and the kernel (`_kernel_identity`: the
+  URL and checksum, or each package's name, size and time), so another
+  kernel is another file and the same one is found again. A
+  `.kernel.json` beside it is written only when the playbook finished; a
+  run that failed removes the image and leaves no record.
+- `_check_kernel` runs on `up` and `all` before anything is pulled: the
+  settings, a checkout (the playbook is not in an installed qemu-tool), and
+  `qemu-system-x86_64`, `ansible-playbook`, `ansible-galaxy` and `qemu-img`
+  on the host, since this one boot is on the host and not in a container.
+- A guest disk whose backing file is not the image this run's guests go on
+  stops the run with `--clean-overlays` named (`_backing_of`).
+- `quick-start --ca-cert FILE` goes to that boot. `gen-vm --ansible-only
+  --ca-cert` now installs the certificate over SSH before the playbook
+  (`gen_vm._install_ca_cert`): there is no first boot for cloud-init to
+  write it in, and a published image has none. This file used to say such
+  a run could not be done behind the proxy; the owner corrected that.
+- The derived image is large: 5.6 GiB on top of the 8.0 GiB pulled image,
+  for one kernel.
+
+**Run on the dev host, 2026-12-01**, by hand, behind the proxy, each with a
+collections directory of its own:
+
+| Run | Result |
+|---|---|
+| a bake from this tree on the stock mainline 7.2.6 (the pin overridden to the mirror) | failed at the slim pass's package assert: the second fault above. The slim pass rerun after the fix: ok=29 failed=0 |
+| `gen-vm --bake --ansible-only --ansible-tags kernel --kernel-url <the published dma-buf tar> ...` on a copy-on-write image of that | first run ok=294 failed=1, the third fault; after the fix ok=301 failed=0 in 14 minutes |
+| that image booted with `run-vm`, no device | `7.2.6-dmabuf`, the only kernel; amdgpu, `ionic-ernic` and `ernic-p4` installed for it under DKMS, `sdxi_char` under `updates/`; the whole guest check exits 0; the stamp names the given kernel |
+| `quick-start up --xml rocm-golden.xml --xml <overlay naming the kernel> --ca-cert <file>`, one guest, a fresh images directory | exit 0 in 15 m 35 s: the published `20261119.g2aea67d` pulled, the certificate installed, the kernel-only run ok=301 failed=0 against that image, which was baked from an older tree and the 3.4.0 collection, the stack up |
+| `quick-start test --sdxi-test` on it | exit 0, ok=84 failed=0: `vector_add` on the emulated GPU, `ib_send_bw` 2852.57 MiB/s to the guest's own address, NVMe 100.0/94.0 MiB/s, the SDXI copy verified |
+| that guest | `7.2.6-dmabuf`; amdgpu, ionic, `ionic_rdma`, `ernic_p4` and `sdxi_char` loaded; `amdgpu-probe --status` `loaded`; `PORT_ACTIVE`, `max_srq` 256; `is-system-running` `running` |
+
+An earlier `quick-start` run failed at the guest's start for a reason of
+the test's own: the "pulled" image had been stood in for by a
+copy-on-write file whose base was outside the images directory, which the
+stack's containers do not mount.
+
+**Not run**: a full bake given a kernel by the elements (the override was
+exercised by the kernel-only runs and by extra vars, and the URL install by
+the pinned kernel's bake); `<bake-kernel-debs>` through a bake (unit tests
+and the earlier `rocm_ernic_setup_kernel_debs_dir` bakes only); a second
+`up` reusing the derived image on a real stack; more than one guest; a
+kernel other than `7.2.6-dmabuf`; the dma-buf I/O itself on a guest made
+this way; the optional tests other than SDXI; any CI lane, the new
+workflow step included; and `ansible-lint` on the changed roles.
+
+**qemu-tool-action** has `kernel-url`, `kernel-sha256`, `kernel-debs` and
+`kernel-release` inputs on its `feat/kernel-inputs` branch. They become
+these elements; the action finds a qemu-minimal checkout for the playbook
+(the one `qemu-tool-ref` fetched, the tree of `qemu-tool-source`, else the
+tag of the installed release), passes it as `--repo-root`, installs
+`qemu-system-x86` with `setup-host`, and fails the step unless every guest
+reports the release from `uname -r`. Its unit tests pass; it has run
+against no runner. It needs a qemu-tool release that has the elements.
+
 ## The published guest image
 
 **This repo bakes, qualifies and publishes the rocm-golden qcow2**, to
@@ -8983,11 +9144,11 @@ interfaces.
   private names off (`filters: ["!^_"]`); members in source order;
   signatures separate, with annotations; source on.
   `show_if_no_docstring: true`, so a public function with no docstring is
-  listed with its signature and source: 48 of the 148 public top-level
+  listed with its signature and source: 48 of the 151 public top-level
   functions and classes have none, and `caps`, `cli`, `list_vms`, `qcow`
   and `shutdown` would otherwise show no member at all. Module constants and
   dataclass fields are listed for the same reason, which is what makes
-  `FleetConfig` 80 entries long. `tests/test_api_docs.py` holds those
+  `FleetConfig` 84 entries long. `tests/test_api_docs.py` holds those
   three numbers, and the count of pages, to the tree.
 - **Nothing is silenced.** The build is `--strict` and logs no warning;
   no griffe or mkdocs message is filtered.

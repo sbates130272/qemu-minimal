@@ -639,6 +639,14 @@ class FleetConfig:
     # A directory on the controller that carries the bake's compiler cache
     # from one bake to the next. Empty, the default, is a bake from source.
     bake_cache_dir: str = ""
+    # The kernel a bake installs in place of the playbook's own. A tar file
+    # of linux-image and linux-headers packages by URL and sha256, or a
+    # directory of them on the controller, and the `uname -r` they give.
+    # All empty, the default, is the kernel the playbook pins.
+    bake_kernel_url: str = ""
+    bake_kernel_sha256: str = ""
+    bake_kernel_debs: str = ""
+    bake_kernel_release: str = ""
     # Registry repository, without a tag.
     publish_ref: str = ""
     publish_flavour: str = ""
@@ -1236,6 +1244,36 @@ _SECTIONS: tuple[_Section, ...] = (
             form="Path; ~ and $VARS are expanded. Needs a bake-playbook, which "
                  "gets it as the extra var bake_cache_dir. Per host: set it in a"
                  " local overlay, not in a shipped fleet file"),
+        _Setting(
+            "bake-kernel-url", "bake_kernel_url", _STR, sparse=True,
+            help="Tar file of kernel packages a bake installs in place of "
+                 "its playbook's kernel; --kernel-url wins",
+            form="An http or https URL of a tar file holding linux-image and "
+                 "linux-headers .deb packages; the guest downloads it. Needs "
+                 "<bake-kernel-sha256> and <bake-kernel-release>; not together"
+                 " with <bake-kernel-debs>. Unset is the playbook's kernel"),
+        _Setting(
+            "bake-kernel-sha256", "bake_kernel_sha256", _STR, sparse=True,
+            help="sha256 of the <bake-kernel-url> file, checked before it is "
+                 "unpacked; --kernel-sha256 wins",
+            form="64 hexadecimal digits"),
+        _Setting(
+            "bake-kernel-debs", "bake_kernel_debs", _EXPAND, sparse=True,
+            help="Directory on this host of kernel packages a bake installs "
+                 "in place of its playbook's kernel; --kernel-debs wins",
+            form="Path; ~ and $VARS are expanded. Holds linux-image and "
+                 "linux-headers .deb packages, copied into the guest. Needs "
+                 "<bake-kernel-release>; not together with <bake-kernel-url>. "
+                 "Per host: set it in a local overlay"),
+        _Setting(
+            "bake-kernel-release", "bake_kernel_release", _STR, sparse=True,
+            help="The uname -r the bake's kernel has to boot as; "
+                 "--kernel-release wins",
+            form="A kernel release, e.g. 7.2.6-dmabuf, of the kernel "
+                 "<bake-kernel-url> or <bake-kernel-debs> installs. The bake's "
+                 "drivers are "
+                 "built from sources pinned to one kernel version, so its "
+                 "major.minor has to be the playbook's"),
         _Setting(
             "publish-ref", "publish_ref", _STR, sparse=True,
             help="Repository publish-qcow pushes to and publish-qcow-prune "

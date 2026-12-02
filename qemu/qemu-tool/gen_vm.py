@@ -1053,11 +1053,14 @@ def _run_ansible(cfg: VMConfig, images: Path, backing: Path) -> None:
         start = vm_port + 1
 
     try:
+        if cfg.ansible_only and cfg.ca_cert_file is not None:
+            _install_ca_cert(cfg, vm_host, vm_port)
         print(f"Running Ansible playbook {playbook}...")
         _restore_blocking_stdio()
 
         private_key_extra = (_key_extra_vars(cfg) + _cache_extra_vars(cfg)
-                             + _ca_extra_vars(cfg))
+                             + _ca_extra_vars(cfg)
+                             + _kernel_extra_vars(cfg))
         ap_cmd = ["ansible-playbook", "-i", str(inventory), str(playbook),
                   "-e", f"ansible_host={vm_host}",
                   "-e", f"ansible_port={vm_port}",
@@ -1066,6 +1069,8 @@ def _run_ansible(cfg: VMConfig, images: Path, backing: Path) -> None:
                   "-e", f"vm_username={cfg.username}",
                   "-e", f"vm_root_user={cfg.username}",
                   *private_key_extra]
+        if cfg.ansible_tags:
+            ap_cmd += ["--tags", ",".join(cfg.ansible_tags)]
         if extra_args:
             # shlex, so a quoted value survives: -e 'k="a b"' is one argument.
             ap_cmd += shlex.split(extra_args)
@@ -1179,6 +1184,82 @@ def _prepare_cache_dir(cfg: VMConfig) -> None:
     if not os.access(cache, os.W_OK | os.X_OK):
         sys.exit(f"Error: the cache directory {cache} is not writable\n"
                  "       (--cache-dir and <bake-cache-dir>).")
+
+
+def _install_ca_cert(cfg: VMConfig, host: str, port: int) -> None:
+    """Put --ca-cert in a guest that has already had its first boot.
+
+    cloud-init writes the certificate on the first boot of a bake. An
+    --ansible-only run has no first boot: the image is one that was baked
+    or pulled earlier, and one that was published carries no certificate
+    of the caller's network. The guest answers SSH before the playbook
+    starts, so the file goes in over that, where cloud-init would have put
+    it, and the trust store is rebuilt. Without this the playbook's first
+    download in the guest fails behind a TLS-inspecting proxy.
+    """
+    cert = Path(cfg.ca_cert_file).expanduser()
+    if not cert.is_file():
+        sys.exit(f"Error: --ca-cert file {cert} does not exist!")
+    name = cert.name
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", name):
+        sys.exit(f"Error: --ca-cert file name {name!r} has a character "
+                 "that cannot go into the guest's certificate directory.")
+    print(f"Installing the CA certificate {name} in the guest...")
+    done = subprocess.run(
+        ["ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=no",
+         "-o", "UserKnownHostsFile=/dev/null", "-o", "IdentitiesOnly=yes",
+         *_ssh_identity_args(cfg), "-p", str(port),
+         f"{cfg.username}@{host}",
+         f"sudo -n tee /usr/local/share/ca-certificates/{name} > /dev/null"
+         " && sudo -n update-ca-certificates"],
+        input=cert.read_bytes(), capture_output=True)
+    if done.returncode != 0:
+        sys.exit("Error: could not install the CA certificate in the guest:\n"
+                 f"{done.stderr.decode(errors='replace').strip()[-800:]}")
+
+
+def kernel_debs_problem(path: Path) -> str | None:
+    """What is wrong with a directory of kernel packages, or None.
+
+    Asked before a bake starts, since the playbook reaches the directory
+    half an hour of a guest later, and again where it is handed over.
+    """
+    debs = os.path.abspath(Path(path).expanduser())
+    if not os.path.isdir(debs):
+        return (f"the kernel package directory {debs} is not a directory\n"
+                "       (--kernel-debs and <bake-kernel-debs>).")
+    if not any(name.startswith("linux-image") and name.endswith(".deb")
+               for name in os.listdir(debs)):
+        return (f"{debs} holds no linux-image .deb\n"
+                "       (--kernel-debs and <bake-kernel-debs>).")
+    return None
+
+
+def _kernel_extra_vars(cfg: VMConfig) -> list[str]:
+    """The ansible-playbook -e argument that names the bake's kernel.
+
+    Nothing without one, so that a bake given none installs the kernel its
+    playbook pins. A playbook reads bake_kernel_release and one of
+    bake_kernel_url with bake_kernel_sha256 or bake_kernel_debs_dir, or
+    ignores them. The other source is passed empty, not left out, so that a
+    playbook cannot fall back to a pinned URL beside a directory.
+    """
+    if not (cfg.kernel_url or cfg.kernel_debs):
+        return []
+    debs = ""
+    if cfg.kernel_debs is not None:
+        problem = kernel_debs_problem(cfg.kernel_debs)
+        if problem:
+            sys.exit(f"Error: {problem}")
+        # Absolute, because ansible-playbook runs from the ansible directory.
+        debs = os.path.abspath(Path(cfg.kernel_debs).expanduser())
+    # JSON, because the key=value form splits a value at its first space.
+    return ["-e", json.dumps({
+        "bake_kernel_release": cfg.kernel_release or "",
+        "bake_kernel_url": cfg.kernel_url or "",
+        "bake_kernel_sha256": cfg.kernel_sha256 or "",
+        "bake_kernel_debs_dir": debs,
+    })]
 
 
 def _ca_extra_vars(cfg: VMConfig) -> list[str]:

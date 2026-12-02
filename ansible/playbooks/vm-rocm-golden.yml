@@ -50,6 +50,36 @@
     git_setup_enable_gpg_signing: false
     image_slim_enable: false
 
+# A KERNEL OF THE CALLER'S
+#
+# The bake installs the kernel pinned in the next play unless it was given
+# another: `gen-vm --bake --kernel-url/--kernel-debs --kernel-release`, or the
+# <bake-kernel-*> elements of a fleet file, which reach this playbook as the
+# extra vars bake_kernel_release and either bake_kernel_url with
+# bake_kernel_sha256 or bake_kernel_debs_dir. They are made facts here, under
+# the names the pin has, so that every later play (the install, the stamp,
+# the slim pass's purge) reads the kernel that is really going in. A fact
+# outranks a play var, which is what the pin is in each play that names it.
+#
+# Tagged `always`: it has to run in a full bake and in a kernel-only run
+# (--tags kernel) alike, and with no kernel given it does nothing.
+#
+# The packages have to be what kernel-tools publishes: a linux-image that
+# carries its own modules, and a linux-headers. Ubuntu's mainline builds
+# split the modules into a package of their own, which is not taken.
+- name: Take the kernel a bake was given in place of the pinned one
+  hosts: all
+  gather_facts: false
+  tags: [always]
+  tasks:
+    - name: Name the given kernel as the one this bake installs
+      ansible.builtin.set_fact:
+        golden_kernel_release: "{{ bake_kernel_release }}"
+        golden_kernel_url: "{{ bake_kernel_url | default('') }}"
+        golden_kernel_sha256: "{{ bake_kernel_sha256 | default('') }}"
+        rocm_ernic_setup_kernel_debs_dir: "{{ bake_kernel_debs_dir | default('') }}"
+      when: bake_kernel_release | default('') | length > 0
+
 - name: Install the ernic driver prerequisites
   hosts: all
   gather_facts: true
@@ -246,6 +276,49 @@
             name: rocm_ernic_setup
             tasks_from: ionic_mirror_remove
 
+# A KERNEL-ONLY RUN
+#
+# `gen-vm --bake --ansible-only --ansible-tags kernel` against an image this
+# playbook already baked puts another kernel in it: this play installs the
+# kernel and reboots into it, and the plays below that carry the `kernel`
+# tag build each driver for it, record it and purge the old one. Nothing
+# else is rebuilt. It is how `quick-start` gives a fleet's guests the kernel
+# its <bake-kernel-*> elements name.
+#
+# `never`, so a full bake does not run it: there the play above installs
+# the kernel, with everything else that play prepares.
+#
+# The cache goes in first. Installing a kernel package runs DKMS autoinstall
+# for it, which builds amdgpu inside that transaction.
+- name: Install the kernel a bake was given into a baked image
+  hosts: all
+  gather_facts: true
+  become: true
+  tags: [kernel, never]
+  vars:
+    # Defined on the first play of this file.
+    ionic_kernel_pin: *ionic_kernel_pin
+    golden_kernel_release: *golden_kernel_release
+    golden_kernel_url: *golden_kernel_url
+    golden_kernel_sha256: *golden_kernel_sha256
+    rocm_ernic_setup_kernel_ref: "{{ ionic_kernel_pin }}"
+    rocm_ernic_setup_kernel_release: "{{ golden_kernel_release }}"
+    rocm_ernic_setup_kernel_url: "{{ golden_kernel_url }}"
+    rocm_ernic_setup_kernel_sha256: "{{ golden_kernel_sha256 }}"
+  tasks:
+    - name: Put the compiler cache in front of the module builds
+      ansible.builtin.include_role:
+        name: bake_ccache
+        tasks_from: restore
+      vars:
+        bake_ccache_controller_dir: "{{ bake_cache_dir }}"
+      when: bake_cache_dir | default('') | length > 0
+
+    - name: Install the kernel and reboot into it
+      ansible.builtin.include_role:
+        name: rocm_ernic_setup
+        tasks_from: kernel
+
 - name: Install ROCm
   hosts: all
   gather_facts: true
@@ -356,6 +429,23 @@
   roles:
     - role: rocjitsu_setup
 
+# The amdgpu half of a kernel-only run: the patched DKMS module for the
+# running kernel, the initramfs without it, and the boot command line. The
+# rest of the role (firmware, tools, the ROCm paths) does not depend on the
+# kernel and is left as the image has it.
+- name: Rebuild amdgpu for the kernel a bake was given
+  hosts: all
+  gather_facts: true
+  become: true
+  tags: [kernel, never]
+  vars:
+    rocjitsu_setup_rocm_version: *rocm_line_pin
+  tasks:
+    - name: Patch, build and install amdgpu for the running kernel
+      ansible.builtin.include_role:
+        name: rocjitsu_setup
+        tasks_from: amdgpu
+
 # WHY A COMBINED PLAY
 #
 # The two halves share one ionic build: ernic_srq_dkms installs ionic with
@@ -389,7 +479,7 @@
   hosts: all
   gather_facts: true
   become: true
-  tags: [install]
+  tags: [install, kernel]
   vars:
     # Defined on the first play of this file.
     ionic_kernel_pin: *ionic_kernel_pin
@@ -813,7 +903,7 @@
   hosts: all
   gather_facts: true
   become: true
-  tags: [install]
+  tags: [install, kernel]
   vars:
     # The rocm-sdxi commit this image is built from. The role has no default
     # on purpose: a moving ref baked into an image is not reproducible.
@@ -936,7 +1026,7 @@
   hosts: all
   gather_facts: false
   become: true
-  tags: [install]
+  tags: [install, kernel]
   tasks:
     # The removal is not gated. A bake that failed with the hook in place can
     # be finished by a rerun that was handed no cache, and that image must
@@ -994,7 +1084,7 @@
   hosts: all
   gather_facts: true
   become: true
-  tags: [install]
+  tags: [install, kernel]
   vars:
     # Defined on the plays above.
     ionic_kernel_pin: *ionic_kernel_pin
@@ -1251,7 +1341,7 @@
   hosts: all
   gather_facts: true
   become: true
-  tags: [install]
+  tags: [install, kernel]
   vars:
     # Defined on the first play of this file.
     ionic_kernel_pin: *ionic_kernel_pin

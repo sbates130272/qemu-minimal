@@ -24,10 +24,22 @@
   failed_when: false
   changed_when: false
 
+# The stamp names a source ref and no kernel, and the modules are built for
+# one. A guest given another kernel since (a kernel-only bake) has the stamp
+# and no module for the kernel it now runs; without this it was "already
+# installed" and booted with no SDXI driver.
+- name: Check the driver is installed for the target kernel
+  ansible.builtin.command:
+    cmd: modinfo -k {{ sdxi_setup_kernel_resolved | quote }} -n sdxi_char
+  register: sdxi_setup_module_for_kernel
+  failed_when: false
+  changed_when: false
+
 - name: Decide whether build and install have to run
   ansible.builtin.set_fact:
     sdxi_setup_install_needed: >-
       {{ sdxi_setup_force | bool
+         or sdxi_setup_module_for_kernel.rc != 0
          or sdxi_setup_installed_ref.failed | default(true) | bool
          or (sdxi_setup_installed_ref.content | default('') | b64decode | trim)
             != sdxi_setup_source_ref }}

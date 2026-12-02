@@ -29,6 +29,26 @@
     rocm_ernic_setup_debarch: >-
       {{ 'arm64' if ansible_architecture == 'aarch64' else 'amd64' }}
 
+# The drivers this image carries are built from sources pinned to one kernel
+# version: the ionic series is fetched at the ref, and the amdgpu patches
+# match that kernel's source by exact string. A release of another
+# major.minor would fail in a compiler an hour on; this says so before the
+# kernel is fetched. A caller's kernel (gen-vm --kernel-url, --kernel-debs)
+# is where a wrong one comes from.
+- name: Fail when the kernel release is not of the pinned ref's version
+  ansible.builtin.assert:
+    that:
+      - >-
+        rocm_ernic_setup_kernel_release.split('-')[0].split('.')[:2]
+        == rocm_ernic_setup_kver.split('.')[:2]
+    fail_msg: >-
+      The kernel release {{ rocm_ernic_setup_kernel_release }} is not a
+      {{ rocm_ernic_setup_kver.split('.')[:2] | join('.') }} kernel, and
+      the drivers are built from sources pinned to
+      {{ rocm_ernic_setup_kernel_ref }}. Another major.minor needs
+      ionic_kernel_pin moved with it.
+  when: rocm_ernic_setup_kernel_release | length > 0
+
 - name: Check whether the pinned kernel is already the running one
   ansible.builtin.set_fact:
     rocm_ernic_setup_kernel_current: >-

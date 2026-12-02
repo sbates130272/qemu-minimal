@@ -6,6 +6,20 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **A kernel of your own in the guests.** Three fleet elements name it,
+  `<bake-kernel-url>` with `<bake-kernel-sha256>`, or `<bake-kernel-debs>`,
+  and `<bake-kernel-release>`; `gen-vm` has `--kernel-url`,
+  `--kernel-sha256`, `--kernel-debs` and `--kernel-release` for the same.
+  `gen-vm --bake` installs that kernel in place of the one the playbook
+  pins. `gen-vm --bake --ansible-only --ansible-tags kernel` puts it into
+  an image already baked: the kernel is installed, amdgpu, the RDMA NIC
+  driver, P4 and SDXI are built for it, and the old kernel is purged.
+  `quick-start` does that for a fleet that names a kernel, in a
+  copy-on-write image on top of the published one, once for each kernel,
+  and boots the guests as overlays of it. The kernel has to be of the
+  kernel version the image's drivers are built from and packaged as the
+  kernel tree's `bindeb-pkg` makes it.
+
 - **The golden image's kernel is v7.2.6 with the io_uring dma-buf storage
   series**, `7.2.6-dmabuf`, where it was the stock mainline 7.2.6. A guest
   can register a dma-buf with io_uring and do NVMe and XFS direct I/O into

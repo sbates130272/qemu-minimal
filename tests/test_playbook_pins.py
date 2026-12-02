@@ -518,7 +518,9 @@ class IonicKernelPin(unittest.TestCase):
     def test_every_play_holds_the_same_three_or_none(self):
         import yaml
         plays = [p for p in yaml.safe_load(self.text) if "hosts" in p]
-        first = plays[0]["vars"]
+        # The play before it holds no pin: it only names a caller's kernel.
+        first = next(p["vars"] for p in plays
+                     if "ionic_kernel_pin" in (p.get("vars") or {}))
         holders = 0
         for play in plays:
             given = play.get("vars") or {}
@@ -647,6 +649,7 @@ class PulledGuest(unittest.TestCase):
 class PlayTags(unittest.TestCase):
 
     LIVE = {"configure", "firmware", "test"}
+    ALWAYS = "Take the kernel a bake was given in place of the pinned one"
 
     def _plays(self):
         import yaml
@@ -658,7 +661,16 @@ class PlayTags(unittest.TestCase):
             tags = set(play.get("tags") or [])
             with self.subTest(play=name):
                 if "install" in tags:
-                    self.assertEqual(tags, {"install"})
+                    # `kernel` beside it: the play is also part of a
+                    # kernel-only run (gen-vm --ansible-tags kernel).
+                    self.assertLessEqual(tags, {"install", "kernel"})
+                elif tags == {"always"}:
+                    # The one play every kind of run needs: it turns the
+                    # kernel a bake was given into the facts the rest read,
+                    # and does nothing when none was given.
+                    self.assertEqual(name, self.ALWAYS)
+                elif "kernel" in tags:
+                    self.assertEqual(tags, {"kernel", "never"})
                 else:
                     self.assertIn(
                         "never", tags,

@@ -19,7 +19,7 @@ from typing import Any
 
 from . import __version__
 from .caps import probe_caps
-from .config import NVME_BLOCK_SIZES, VMConfig
+from .config import NVME_BLOCK_SIZES, VMConfig, kernel_problem
 from .compose import (
     _DEFAULT_STACK,
     _SOURCE_COMPOSE_ROOT,
@@ -29,7 +29,7 @@ from .compose import (
 )
 from .ernic_stats import run as ernic_stats_run
 from .gen_compose import run as gen_compose_run, stack_for as gen_compose_stack_for
-from .gen_vm import run as gen_vm_run
+from .gen_vm import kernel_debs_problem, run as gen_vm_run
 from .identity import LIBVIRT_CPU_NOTE
 from .libvirt_xml import LibvirtXml
 from .inspect import run as inspect_run
@@ -496,6 +496,16 @@ def _add_quick_start(sub: argparse._SubParsersAction) -> None:
         "--filesystem-readonly", action="store_true", default=False,
         help="Share --filesystem read-only: no guest can change it.",
     )
+    g.add_argument(
+        "--ca-cert", type=Path, default=None, metavar="FILE",
+        help=(
+            "CA certificate for a host behind a TLS-inspecting proxy, put "
+            "into the copy of the guest image a fleet's kernel is "
+            "installed in (<bake-kernel-url> or <bake-kernel-debs>), so "
+            "that the downloads of that step succeed. Not used otherwise: "
+            "the test verb installs the certificate named by AMD_CERT."
+        ),
+    )
     g = p.add_argument_group("tests")
     g.add_argument(
         "--rdma-duration", type=int, default=None, metavar="SECONDS",
@@ -780,8 +790,8 @@ def _add_gen_vm(
             "CA certificate to inject into the guest trust store, for a "
             "host behind a TLS-inspecting proxy. A playbook is also told "
             "to have uv trust that store "
-            "(fave_packages_uv_system_certs), so pass it with "
-            "--ansible-only as well."
+            "(fave_packages_uv_system_certs). With --ansible-only the "
+            "certificate is copied in over SSH before the playbook runs."
         ),
     )
     g.add_argument(
@@ -792,6 +802,51 @@ def _add_gen_vm(
             "missing and handed to the playbook as bake_cache_dir. "
             "Default: <bake-cache-dir>, else no cache and a bake from "
             "source."
+        ),
+    )
+    g.add_argument(
+        "--ansible-tags", default=_UNSET, metavar="TAGS",
+        help=(
+            "Limit the playbook to plays and tasks with these tags, comma "
+            "separated (ansible-playbook --tags). With --bake "
+            "--ansible-only, `kernel` runs the plays of vm-rocm-golden.yml "
+            "that install the kernel and build its drivers and nothing "
+            "else: the way to put another kernel into an image already "
+            "baked."
+        ),
+    )
+    g.add_argument(
+        "--kernel-url", default=_UNSET, metavar="URL",
+        help=(
+            "With --bake: a tar file of linux-image and linux-headers "
+            "packages the bake installs in place of the kernel its playbook "
+            "pins. The guest downloads it. Needs --kernel-sha256 and "
+            "--kernel-release. Default: <bake-kernel-url>, else the "
+            "playbook's kernel."
+        ),
+    )
+    g.add_argument(
+        "--kernel-sha256", default=_UNSET, metavar="HEX",
+        help=(
+            "With --kernel-url: the file's sha256, checked in the guest "
+            "before anything is unpacked. Default: <bake-kernel-sha256>."
+        ),
+    )
+    g.add_argument(
+        "--kernel-debs", type=Path, default=_UNSET, metavar="DIR",
+        help=(
+            "With --bake: a directory on this host of linux-image and "
+            "linux-headers packages to install in place of the playbook's "
+            "kernel, copied into the guest. Needs --kernel-release; not "
+            "together with --kernel-url. Default: <bake-kernel-debs>."
+        ),
+    )
+    g.add_argument(
+        "--kernel-release", default=_UNSET, metavar="RELEASE",
+        help=(
+            "With --kernel-url or --kernel-debs: the uname -r that kernel "
+            "boots as, e.g. 7.2.6-dmabuf. The bake fails unless the guest "
+            "comes back on it. Default: <bake-kernel-release>."
         ),
     )
     g.add_argument(
@@ -1779,6 +1834,7 @@ def _quick_start_cmd(args: argparse.Namespace) -> None:
         vfu_doorbell=args.vfu_doorbell,
         share=args.filesystem,
         share_readonly=args.filesystem_readonly,
+        ca_cert=args.ca_cert,
         variant=args.variant,
     )
 
@@ -1948,9 +2004,39 @@ def _gen_vm_cmd(args: argparse.Namespace) -> None:
             "Error: --cache-dir needs --bake: the cache belongs to the "
             "bake the fleet XML's <bake-*> elements describe."
         )
+    else:
+        for flag in ("kernel_url", "kernel_sha256", "kernel_debs",
+                     "kernel_release"):
+            if getattr(args, flag) is not _UNSET:
+                sys.exit(
+                    f"Error: --{flag.replace('_', '-')} needs --bake: the "
+                    "kernel belongs to the bake the fleet XML's <bake-*> "
+                    "elements describe."
+                )
     cfg = _build_config(args, subcommand="gen-vm")
     if args.bake:
         _check_bake_memory(cfg)
+    # A flag that names one source replaces a layer's other one: the command
+    # line outranks the settings file, as it does for the backing image.
+    if args.kernel_debs is not _UNSET and args.kernel_url is _UNSET:
+        cfg.kernel_url = None
+        if args.kernel_sha256 is _UNSET:
+            cfg.kernel_sha256 = None
+    elif args.kernel_url is not _UNSET and args.kernel_debs is _UNSET:
+        cfg.kernel_debs = None
+    problem = kernel_problem(cfg.kernel_url, cfg.kernel_sha256,
+                             cfg.kernel_debs, cfg.kernel_release)
+    if problem:
+        sys.exit(f"Error: {problem}.")
+    if cfg.kernel_debs is not None:
+        problem = kernel_debs_problem(cfg.kernel_debs)
+        if problem:
+            sys.exit(f"Error: {problem}")
+    if (cfg.kernel_url or cfg.kernel_debs) and cfg.ansible_playbook is None:
+        sys.exit(
+            "Error: a kernel is installed by the bake's playbook, and this "
+            "bake has none: set <bake-playbook> or --ansible-playbook."
+        )
     if cfg.cache_replace and cfg.cache_dir is None:
         sys.exit(
             "Error: --cache-replace needs a cache to replace: name one "
@@ -2120,6 +2206,19 @@ def _extract_cli_overrides(
         _take("ca_cert", "ca_cert_file")
         _take("cache_dir", "cache_dir")
         _take("cache_replace", "cache_replace")
+        raw_tags = ns.get("ansible_tags", _UNSET)
+        if raw_tags is not _UNSET:
+            if isinstance(raw_tags, (list, tuple)):
+                raw_tags = ",".join(str(t) for t in raw_tags)
+            tags = tuple(t.strip() for t in str(raw_tags).split(",") if t.strip())
+            if not tags or not all(re.fullmatch(r"[A-Za-z0-9_-]+", t) for t in tags):
+                sys.exit(f"Error: --ansible-tags is a comma-separated list of "
+                         f"tag names: {raw_tags!r}")
+            overrides["ansible_tags"] = tags
+        _take("kernel_url", "kernel_url")
+        _take("kernel_sha256", "kernel_sha256")
+        _take("kernel_debs", "kernel_debs")
+        _take("kernel_release", "kernel_release")
         _take("ansible_only", "ansible_only")
         _take("mgmt_tap", "mgmt_tap")
 
