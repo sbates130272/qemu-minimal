@@ -3661,6 +3661,34 @@ to code that does.</p>
 <td>Directory on this host that keeps the bake's compiler cache between bakes; --cache-dir wins, unset is none. Path; ~ and $VARS are expanded. Needs a bake-playbook, which gets it as the extra var bake_cache_dir. Per host: set it in a local overlay, not in a shipped fleet file.</td>
 </tr>
 <tr>
+<td><code>&lt;bake-kernel-url&gt;</code></td>
+<td>string</td>
+<td>(empty)</td>
+<td>yes</td>
+<td>Tar file of kernel packages a bake installs in place of its playbook's kernel; --kernel-url wins. An http or https URL of a tar file holding linux-image and linux-headers .deb packages; the guest downloads it. Needs &lt;bake-kernel-sha256&gt; and &lt;bake-kernel-release&gt;; not together with &lt;bake-kernel-debs&gt;. Unset is the playbook's kernel.</td>
+</tr>
+<tr>
+<td><code>&lt;bake-kernel-sha256&gt;</code></td>
+<td>string</td>
+<td>(empty)</td>
+<td>yes</td>
+<td>sha256 of the &lt;bake-kernel-url&gt; file, checked before it is unpacked; --kernel-sha256 wins. 64 hexadecimal digits.</td>
+</tr>
+<tr>
+<td><code>&lt;bake-kernel-debs&gt;</code></td>
+<td>path</td>
+<td>(empty)</td>
+<td>yes</td>
+<td>Directory on this host of kernel packages a bake installs in place of its playbook's kernel; --kernel-debs wins. Path; ~ and $VARS are expanded. Holds linux-image and linux-headers .deb packages, copied into the guest. Needs &lt;bake-kernel-release&gt;; not together with &lt;bake-kernel-url&gt;. Per host: set it in a local overlay.</td>
+</tr>
+<tr>
+<td><code>&lt;bake-kernel-release&gt;</code></td>
+<td>string</td>
+<td>(empty)</td>
+<td>yes</td>
+<td>The uname -r the bake's kernel has to boot as; --kernel-release wins. A kernel release, e.g. 7.2.6-dmabuf, of the kernel &lt;bake-kernel-url&gt; or &lt;bake-kernel-debs&gt; installs. The bake's drivers are built from sources pinned to one kernel version, so its major.minor has to be the playbook's.</td>
+</tr>
+<tr>
 <td><code>&lt;publish-ref&gt;</code></td>
 <td>string</td>
 <td>(empty)</td>

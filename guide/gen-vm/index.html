@@ -2407,7 +2407,7 @@
 </dd>
 <dt><code>--ca-cert</code> <em>FILE</em></dt>
 <dd>
-<p>Inject a CA certificate into the guest trust store.</p>
+<p>Inject a CA certificate into the guest trust store, for a host behind a TLS-inspecting proxy. A playbook is also told to have uv trust that store (the extra var <code>fave_packages_uv_system_certs</code>), since uv ignores it otherwise. With <code>--ansible-only</code>, which runs no cloud-init, the certificate is copied into the guest over SSH before the playbook starts and the trust store is rebuilt, so an image that was baked or pulled without it can still download through the proxy.</p>
 </dd>
 <dt><code>--ansible-only</code></dt>
 <dd>
@@ -2416,6 +2416,26 @@
 <dt><code>--cache-dir</code> <em>DIR</em></dt>
 <dd>
 <p>With <code>--bake</code>: a directory on this host that carries the bake's compiler cache from one bake to the next. gen-vm creates it if it is missing and hands it to the playbook as the extra variable <code>bake_cache_dir</code>; <em>vm-rocm-golden.yml</em> then builds its kernel modules through <code>ccache</code>(1), unpacking <em>DIR/ccache.tar</em> into the guest before the first build and saving it back after the last, and leaves nothing of the cache in the image. Default: <code>&lt;bake-cache-dir&gt;</code>, else no cache, which is a bake compiled from source. The cache is named by this flag or that element and by nothing in the environment. Refused without <code>--bake</code>, and when the bake has no playbook to hand it to. <em>rocm-golden.xml</em> names no cache directory, since the directory is a fact about one host. The workflow that publishes the rocm-golden image passes this flag, so a kernel module in a published image may be linked from objects an earlier bake compiled.</p>
+</dd>
+<dt><code>--ansible-tags</code> <em>TAGS</em></dt>
+<dd>
+<p>Limit the playbook to the plays and tasks that carry one of these tags, comma separated; it is <code>ansible-playbook</code>'s <code>--tags</code>. With <code>--bake --ansible-only</code> and <code>--kernel-url</code> or <code>--kernel-debs</code>, the tag <code>kernel</code> makes a kernel-only run of <em>vm-rocm-golden.yml</em>: an image that playbook already baked is given another kernel, every driver is built for it, the image's record is rewritten and the old kernel is purged, and nothing else is built again.</p>
+</dd>
+<dt><code>--kernel-url</code> <em>URL</em></dt>
+<dd>
+<p>With <code>--bake</code>: a tar file of <code>linux-image</code> and <code>linux-headers</code> packages that the bake installs in place of the kernel its playbook pins. The guest downloads it and checks it against <code>--kernel-sha256</code> before anything is unpacked. gen-vm hands the playbook the extra variables <code>bake_kernel_url</code>, <code>bake_kernel_sha256</code> and <code>bake_kernel_release</code>; <em>vm-rocm-golden.yml</em> installs that kernel, reboots into it, and builds every driver for it. Needs <code>--kernel-sha256</code> and <code>--kernel-release</code>; not together with <code>--kernel-debs</code>. Default: <code>&lt;bake-kernel-url&gt;</code>, else the kernel the playbook pins. Refused without <code>--bake</code>, and when the bake has no playbook.</p>
+</dd>
+<dt><code>--kernel-sha256</code> <em>HEX</em></dt>
+<dd>
+<p>The sha256 of the <code>--kernel-url</code> file, 64 hexadecimal digits. Default: <code>&lt;bake-kernel-sha256&gt;</code>.</p>
+</dd>
+<dt><code>--kernel-debs</code> <em>DIR</em></dt>
+<dd>
+<p>With <code>--bake</code>: a directory on this host of <code>linux-image</code> and <code>linux-headers</code> packages to install in place of the playbook's kernel, copied into the guest (the extra variable <code>bake_kernel_debs_dir</code>). For a kernel built on this host. Needs <code>--kernel-release</code>; not together with <code>--kernel-url</code>, and it replaces a <code>&lt;bake-kernel-url&gt;</code> a settings file names. Default: <code>&lt;bake-kernel-debs&gt;</code>.</p>
+</dd>
+<dt><code>--kernel-release</code> <em>RELEASE</em></dt>
+<dd>
+<p>The <code>uname -r</code> the kernel named by <code>--kernel-url</code> or <code>--kernel-debs</code> boots as, such as <code>7.2.6-dmabuf</code>. The bake fails unless the guest comes back on it. The image's drivers are built from sources pinned to one kernel version, so the release has to be of the playbook's major and minor version. Default: <code>&lt;bake-kernel-release&gt;</code>.</p>
 </dd>
 <dt><code>--cache-replace</code></dt>
 <dd>

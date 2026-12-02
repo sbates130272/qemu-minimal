@@ -2350,6 +2350,19 @@
 <p>Emit a libvirt domain XML:</p>
 <div class="highlight"><pre><span></span><code>qemu-tool run-vm --vm-name myvm --convert-to-libvirt myvm.xml
 </code></pre></div>
+<p>Bake the golden image with a kernel built on this host:</p>
+<div class="highlight"><pre><span></span><code>qemu-tool gen-vm --bake --xml qemu/stacks/rocm-golden.xml \
+    --kernel-debs ~/build/debs --kernel-release 7.2.6-mine
+</code></pre></div>
+<p>Run the default stack with a published kernel in its guests. The overlay names the kernel, and the first run installs it into a copy of the guest image:</p>
+<div class="highlight"><pre><span></span><code>&lt;fleet xmlns="http://qemu-tool/fleet/1.0"&gt;
+  &lt;bake-kernel-url&gt;https://example.com/kernel-7.2.6-mine.tar&lt;/bake-kernel-url&gt;
+  &lt;bake-kernel-sha256&gt;(64 hex digits)&lt;/bake-kernel-sha256&gt;
+  &lt;bake-kernel-release&gt;7.2.6-mine&lt;/bake-kernel-release&gt;
+&lt;/fleet&gt;
+
+qemu-tool quick-start --xml qemu/stacks/rocm-golden.xml --xml kernel.xml
+</code></pre></div>
 <p>Check this host, then bring the default two-guest stack up and test it:</p>
 <div class="highlight"><pre><span></span><code>qemu-tool quick-start preflight
 qemu-tool quick-start

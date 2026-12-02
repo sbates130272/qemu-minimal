@@ -2488,7 +2488,12 @@
 <dd>
 <p>Delete the guest overlay and NVMe qcow2 files before starting, so the guests boot from a fresh overlay of the backing image. The backing file itself is kept. Refused, with nothing removed, while a guest of the stack is running: take the stack down first. Only meaningful with the <code>up</code> or <code>all</code> verbs.</p>
 </dd>
+<dt><code>--ca-cert</code> <em>FILE</em></dt>
+<dd>
+<p>A CA certificate for a host behind a TLS-inspecting proxy. It is put into the copy of the guest image that a fleet's kernel is installed in (see below), before anything in that copy is downloaded. Not used when the fleet names no kernel: the <code>test</code> verb installs the certificate the <code>AMD_CERT</code> environment variable holds.</p>
+</dd>
 </dl>
+<p><code>A kernel of your own in the guests.</code> A fleet file that sets <code>&lt;bake-kernel-url&gt;</code> with <code>&lt;bake-kernel-sha256&gt;</code>, or <code>&lt;bake-kernel-debs&gt;</code>, and <code>&lt;bake-kernel-release&gt;</code> (see <a href="../../fleet-xml/">Fleet XML Reference</a>) has its guests boot that kernel. <code>up</code> pulls the published image as usual, makes a copy-on-write image on top of it, boots that once on this host with no device, and runs the kernel plays of <em>vm-rocm-golden.yml</em> in it: the kernel is installed, every driver the image carries (amdgpu, the RDMA NIC, P4 and SDXI) is built for it, and the old kernel is removed. The guests are then overlays of that image. It is made once for each kernel and found again by later runs; allow 15 to 30 minutes the first time. It needs a qemu-minimal checkout for the playbook, and <code>qemu-system-x86_64</code>, <code>ansible-playbook</code> and <code>ansible-galaxy</code> on this host. The kernel has to be of the kernel version the image's drivers are built from, and packaged as a <code>linux-image</code> that carries its own modules with a <code>linux-headers</code>, which is what the kernel tree's own <code>bindeb-pkg</code> makes. Guest disks made before the kernel was named are on the published image, and <code>up</code> stops and asks for <code>--clean-overlays</code> when it finds one.</p>
 
 
 
