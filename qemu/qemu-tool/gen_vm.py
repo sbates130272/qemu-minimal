@@ -10,6 +10,7 @@ cloud-init.
 from __future__ import annotations
 
 import base64
+import dataclasses
 import hashlib
 import json
 import os
@@ -1114,9 +1115,10 @@ def _run_ansible(cfg: VMConfig, images: Path, backing: Path) -> None:
 class _WatchedQemu(subprocess.Popen):
     """QEMU with its stderr passed through and read for a refused SSH port."""
 
-    def __init__(self, cmd: list[str], ssh_port: int, **kw) -> None:
+    def __init__(self, cmd: list[str], ssh_port: int, addr: str = "",
+                 **kw) -> None:
         super().__init__(cmd, stderr=subprocess.PIPE, **kw)
-        self._refusal = ssh_hostfwd_refused(ssh_port)
+        self._refusal = ssh_hostfwd_refused(ssh_port, addr)
         self._refused = False
         self._relay = threading.Thread(target=self._pump, daemon=True)
         self._relay.start()
@@ -1138,6 +1140,11 @@ class _WatchedQemu(subprocess.Popen):
 
 
 def _start_qemu(boot: VMConfig, backing: Path, watch: bool) -> subprocess.Popen:
+    # This host only, unless told otherwise. The guest being baked accepts
+    # the password its settings name until the playbook has run, and the
+    # only thing that has to reach its sshd is Ansible, on this machine.
+    if not boot.ssh_bind_addr:
+        boot = dataclasses.replace(boot, ssh_bind_addr="127.0.0.1")
     cmd = [
         qemu_binary(boot),
         *identity_args("gen-vm", boot.vm_name),
@@ -1152,7 +1159,7 @@ def _start_qemu(boot: VMConfig, backing: Path, watch: bool) -> subprocess.Popen:
         *_netdev_args(boot),
     ]
     if watch:
-        return _WatchedQemu(cmd, boot.ssh_port)
+        return _WatchedQemu(cmd, boot.ssh_port, boot.ssh_bind_addr)
     return subprocess.Popen(cmd)
 
 

@@ -24,7 +24,7 @@ from .ports import reach_name
 
 _PROC = Path("/proc")
 _CONTAINER_ID_RE = re.compile(r"\b([0-9a-f]{64})\b")
-_HOSTFWD_RE = re.compile(r"hostfwd=tcp::(\d+)-:22")
+_HOSTFWD_RE = re.compile(r"hostfwd=tcp:[0-9.]*:(\d+)-:22")
 _STACK_RE = re.compile(r"-qemu-\d+(?:-\d+)?$")
 _PUBLISHED_RE = re.compile(r":(\d+)->(\d+)/tcp")
 # The same entry with the host address docker bound it to in front:

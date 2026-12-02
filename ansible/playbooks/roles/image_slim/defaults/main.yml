@@ -139,6 +139,25 @@ image_slim_drop_ionic_src: false
 image_slim_ionic_src_dir: /var/tmp/ionic-src
 
 # ── fstrim ───────────────────────────────────────
+# ── What an image must not carry out of the bake ─────────────────────
+
+# Whether sshd goes on accepting a password. A guest gen-vm makes accepts
+# the one its settings name, which is what a local guest wants. A PUBLISHED
+# image is another matter: its account and password are in the vm-info.json
+# published beside it and the account has passwordless sudo, so anyone who
+# can reach a guest's sshd is root in it. vm-rocm-golden.yml turns this
+# off; the published key and the console are then the ways in.
+image_slim_ssh_password_login: true
+image_slim_ssh_dropin: /etc/ssh/sshd_config.d/00-qemu-tool-no-password.conf
+
+# DKMS makes a machine-owner key to sign the modules it builds and leaves
+# the private half in /var/lib/shim-signed/mok. In an image it is a signing
+# key published with it. Nothing needs it after the builds: the modules are
+# signed already, no guest enrols the key, and DKMS makes another when it
+# next builds. Removed by default.
+image_slim_remove_mok_key: true
+image_slim_mok_key: /var/lib/shim-signed/mok/MOK.priv
+
 # -a skips filesystems that cannot discard rather than failing on them, but a
 # container-ish or overlay root can still return non-zero, and a bake that has
 # otherwise succeeded must not go red over an optimisation. The rc is reported

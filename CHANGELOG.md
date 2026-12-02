@@ -250,6 +250,22 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **The golden image's sshd no longer accepts a password.** The image is
+  published with its account's password beside it, and the account has
+  passwordless sudo, so a guest's sshd was open to anyone who could reach
+  it. The bake now ends with password and keyboard-interactive login off,
+  and the guest check refuses an image that takes one. The published key,
+  which `qemu-tool ssh` uses, is the way in; the password still works on
+  the console. In the next published image.
+- **The module-signing private key is no longer in the golden image.**
+  DKMS left `/var/lib/shim-signed/mok/MOK.priv` in the image it was
+  published with. The slim pass removes it and the guest check refuses an
+  image that has one.
+- **`gen-vm` forwards the guest it bakes on `127.0.0.1`**, where it
+  forwarded that guest's sshd on every interface while the guest still
+  took a password. `run-vm` gains `--ssh-bind-addr ADDR` for a guest run
+  on the host; its default is unchanged.
+
 - **The storage flavor builds hipObject again.** Upstream's `develop`
   moved past the pinned commit, so the role refused to build it and the
   storage report lane failed before any test ran. The pin follows the

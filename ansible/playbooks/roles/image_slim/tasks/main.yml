@@ -369,6 +369,52 @@
     label: "{{ item }}"
   when: image_slim_purge_dkms_sources | bool
 
+# ── What an image must not carry out of the bake ─────────────────────
+
+# sshd takes the first value it reads for a keyword, and reads
+# sshd_config.d in name order ahead of the rest of sshd_config. cloud-init
+# writes "PasswordAuthentication yes" to 50-cloud-init.conf on the first
+# boot, so this file sorts before it. Keyboard-interactive is the other
+# way a password is asked for.
+- name: Turn password login over SSH off
+  ansible.builtin.copy:
+    dest: "{{ image_slim_ssh_dropin }}"
+    content: |
+      # Written by the image bake (image_slim). This image is published
+      # with its account's password beside it, so sshd takes a key only.
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+    owner: root
+    group: root
+    mode: "0644"
+  when: not (image_slim_ssh_password_login | bool)
+
+# What sshd will do, not what the file says: a keyword set earlier in
+# another file would win, and this is where that shows.
+- name: Read the configuration sshd will run with
+  ansible.builtin.command:
+    argv: [sshd, -T]
+  register: image_slim_sshd_effective
+  changed_when: false
+  when: not (image_slim_ssh_password_login | bool)
+
+- name: Check sshd refuses a password
+  ansible.builtin.assert:
+    that:
+      - "'passwordauthentication no' in image_slim_sshd_effective.stdout_lines"
+      - "'kbdinteractiveauthentication no' in image_slim_sshd_effective.stdout_lines"
+    fail_msg: >-
+      sshd would still accept a password after
+      {{ image_slim_ssh_dropin }} was written: another file sets the
+      keyword first.
+  when: not (image_slim_ssh_password_login | bool)
+
+- name: Remove the module-signing private key DKMS left
+  ansible.builtin.file:
+    path: "{{ image_slim_mok_key }}"
+    state: absent
+  when: image_slim_remove_mok_key | bool
+
 # ── Discard ──────────────────────────────────────
 
 # The task that turns all of the above into a smaller file. Without it the

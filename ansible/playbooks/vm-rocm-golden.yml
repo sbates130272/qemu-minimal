@@ -1347,6 +1347,9 @@
     ionic_kernel_pin: *ionic_kernel_pin
     golden_kernel_release: *golden_kernel_release
     image_slim_purge_old_kernels: true
+    # This image is published, with its account's password in the
+    # vm-info.json beside it. sshd takes the published key and no password.
+    image_slim_ssh_password_login: false
   pre_tasks:
     - name: Assert the guest is running the pinned kernel before the others go
       ansible.builtin.assert:

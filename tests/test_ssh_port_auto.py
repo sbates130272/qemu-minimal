@@ -481,7 +481,9 @@ class AnsibleBoot(unittest.TestCase):
             gen_vm._start_qemu(self._cfg(ssh_port=2301), self.backing, False)
         (cmd,), kw = popen.call_args
         self.assertEqual(kw, {})
-        self.assertIn("hostfwd=tcp::2301-:22", " ".join(cmd))
+        # On this host only: the guest takes a password until the
+        # playbook has run, and only Ansible has to reach it.
+        self.assertIn("hostfwd=tcp:127.0.0.1:2301-:22", " ".join(cmd))
 
 
 class BakeSshPort(unittest.TestCase):

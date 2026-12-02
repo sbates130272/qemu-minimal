@@ -3752,13 +3752,45 @@ The same was then asked of a booted `20261117.g481c892` guest, with no
 password submitted: `ssh -v` with public keys off stops at `Authentications
 that can continue: publickey,password`; `sshd -T` says
 `passwordauthentication yes`; `passwd -S ubuntu` says `P`, a usable
-password. **The image is what is open; loopback only keeps people away from
-it.** Closing it is a bake change and a republish, not done here: end the
-golden bake with password authentication off (a `sshd_config.d` drop-in
-that sorts before `50-cloud-init.conf`, or the account's password locked)
-and assert it in `qemu/checks/rocm-golden.sh`. Until then a wider
-`<publish-bind-addr>`, a stack rendered before this fix and a guest run on
-the host (below) all expose that login.
+password. **The image was what was open; loopback only kept people away
+from it.** Every published image up to `20261202.gf268e1c` accepts that
+password over SSH, so with one of them a wider `<publish-bind-addr>`, a
+stack rendered before the loopback fix and a guest run on the host all
+expose that login.
+
+**Closed in the bake since 2026-12-02; in the next published image.** The
+golden slim play sets `image_slim_ssh_password_login: false`, and
+`image_slim` then:
+
+- writes `/etc/ssh/sshd_config.d/00-qemu-tool-no-password.conf`
+  (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`). sshd
+  keeps the first value it reads for a keyword and reads `sshd_config.d`
+  in name order, so the file has to sort before cloud-init's
+  `50-cloud-init.conf`, which says yes; a test holds the name to that;
+- asserts it on `sshd -T`, what sshd will run with, not on the file;
+- removes `/var/lib/shim-signed/mok/MOK.priv`, the private half of the key
+  DKMS signed the image's modules with (`image_slim_remove_mok_key`, on by
+  default). The modules are signed already, no guest enrols the key, and
+  DKMS makes another when it next builds, which a kernel-only run does;
+  the slim pass at its end removes that one too.
+
+The role's default leaves password login on: a guest `gen-vm` makes for
+local use accepts the password its settings name, and `vm-basic.yml` does
+not turn it off. `qemu/checks/rocm-golden.sh` asserts both on the booted
+image, between its `image security` markers, so an image that takes a
+password or carries the key is not published. The account's password is
+still in `vm-info.json` and still works on the console; the published key,
+which `qemu-tool ssh` finds, is the way in over SSH.
+
+Seen on the dev host, 2026-12-02, on a copy-on-write image of a baked
+golden image, the slim play alone rerun: the drop-in written, the assert
+passing, the key removed (ok=31 failed=0). That image booted with
+`run-vm`: the whole guest check exits 0 with `image security: sshd takes a
+key and no password; no module-signing private key`; an SSH login offering
+only a password ends `Permission denied (publickey)`; `sshd -T` says
+`passwordauthentication no` and `kbdinteractiveauthentication no`;
+`MOK.der` is left and `MOK.priv` is gone; `modinfo -F signer amdgpu` still
+names the key. Not run: a full bake with it, a stack, and any lane.
 
 The rules that follow:
 
@@ -3807,13 +3839,28 @@ The lanes that say `ubuntu@localhost -p 2222` (`ansible-setup-test`,
 `run-vm` inside the job container, where the port is QEMU's own forward and
 no docker publish is involved. `compose-tests` starts device servers only.
 
-**Not covered: a guest run on the host.** `run-vm` forwards with
-`hostfwd=tcp::<port>-:22`, which binds every interface, and `gen-vm --bake`
-boots its guest that way for Ansible: a bake on this host was seen listening
-on `0.0.0.0:2226`, with the same public password. Inside a stack that
-wildcard is required, since docker forwards to the qemu container's own
-address, so narrowing it needs a `run-vm` option the generator does not
-pass. Not done.
+**A guest run on the host: `--ssh-bind-addr`, and a bake on loopback.**
+`run-vm` forwards with `hostfwd=tcp:<addr>:<port>-:22`, and `<addr>` is
+`VMConfig.ssh_bind_addr`, empty by default: every interface, as before.
+Inside a stack that wildcard is required, since docker forwards to the
+qemu container's own address, and the generator passes no flag: a stack's
+`run-vm` is the one in its container, which may be a release that has no
+such option, and a test fails a generated stack that names it.
+
+- `run-vm --ssh-bind-addr 127.0.0.1` keeps a guest on the host to this
+  host. An IPv4 literal only (`ports.ssh_bind_address`): the forward is
+  SLIRP's, whose rule takes no IPv6 host address.
+- **The guest `gen-vm` boots for a playbook is on `127.0.0.1` unless the
+  flag says otherwise** (`gen_vm._start_qemu`). That guest accepts the
+  password its settings name until the playbook has run, and only Ansible
+  on this machine has to reach it. A bake on this host used to listen on
+  `0.0.0.0:2226`; with this it was seen listening on `127.0.0.1:2223`.
+- `list_vms._HOSTFWD_RE` reads the port with or without an address, so
+  `list`, `inspect` and `ssh` find such a guest; seen with `run-vm
+  --ssh-bind-addr 127.0.0.1`. `ports.ssh_hostfwd_refused` takes the
+  address, since QEMU repeats the rule in its refusal.
+- The default for `run-vm` on the host did not change, by choice: it is a
+  minor release, and a guest of the next image takes no password.
 
 **WSL2.** The owner reaches Grafana from a Windows browser. Checked on this
 host (mirrored networking): a plain listener on WSL's `127.0.0.1` answers
@@ -4928,8 +4975,10 @@ A guest of it with no device, read over SSH:
 | perftest, fio | the ROCm perftest at the pin, validator `sse4.2`; `fio-3.43` with `libhipfile` at `/opt/fio-hipfile/bin/fio`, a bare `fio` still `/usr/bin/fio`. The first image with the baked fio |
 | failed units | `rocm-ernic-netcfg.service` alone, as expected with no NIC |
 
-Also seen there, and not changed: password SSH login is still open, as on
-the published images; `/var/lib/shim-signed/mok/MOK.priv`, the key DKMS
+Also seen there, and not changed then (both were closed on 2026-12-02; see
+"Published ports, and who can reach a stack"): password SSH login is still
+open, as on the published images; `/var/lib/shim-signed/mok/MOK.priv`, the
+key DKMS
 signs modules with, is in the image and would be published with it
 (whether earlier images have one was not checked); `/etc/motd.d/qemu-minimal`
 prints the bake's hostname and `ROCm prefix: unknown`; about 327 MB of
@@ -9193,7 +9242,7 @@ interfaces.
   private names off (`filters: ["!^_"]`); members in source order;
   signatures separate, with annotations; source on.
   `show_if_no_docstring: true`, so a public function with no docstring is
-  listed with its signature and source: 48 of the 151 public top-level
+  listed with its signature and source: 48 of the 152 public top-level
   functions and classes have none, and `caps`, `cli`, `list_vms`, `qcow`
   and `shutdown` would otherwise show no member at all. Module constants and
   dataclass fields are listed for the same reason, which is what makes
