@@ -205,10 +205,11 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- **The fleets pull the guest image `20261202.g87502e6`** (was
+- **The fleets pull the guest image `20261202.gfa32148`** (was
   `20261119.g2aea67d`), in all five fleet files. It is the first published
   image with the 7.2.6-dmabuf kernel, the 4.1.0 collection's guest and the
-  unit that mounts a `--filesystem` share. A host that ran `quick-start`
+  unit that mounts a `--filesystem` share, and the first whose sshd takes
+  no password. A host that ran `quick-start`
   before this has guest disks on the old image: run it once with
   `--clean-overlays`.
 
@@ -269,7 +270,7 @@ All notable changes to this project will be documented in this file.
   it. The bake now ends with password and keyboard-interactive login off,
   and the guest check refuses an image that takes one. The published key,
   which `qemu-tool ssh` uses, is the way in; the password still works on
-  the console. In the next published image.
+  the console. In the published image from `20261202.gfa32148`.
 - **The module-signing private key is no longer in the golden image.**
   DKMS left `/var/lib/shim-signed/mok/MOK.priv` in the image it was
   published with. The slim pass removes it and the guest check refuses an

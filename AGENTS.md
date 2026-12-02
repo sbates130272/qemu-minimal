@@ -1702,12 +1702,12 @@ guests, `helios-tray`, `mi355x-server` and `xio`, guests at 4 vCPU,
 
 **`<backing-ref>` is the guest this repo publishes, and it is not on the
 servers' stamp.** All five fleet files name
-`docker.io/sbates130272/qemu-tool-rocm-golden:20261202.g87502e6`, a dated tag
-of `<publish-ref>`, since 2026-12-01. It was `20261119.g2aea67d` from
-2026-11-19 and `20261117.g481c892` from 2026-11-17, and most of what this
-file records as "the image the fleet files pull" was measured on one of
-those two and names it. See "`20261202.g87502e6`, the image the fleet
-files pull" below. That stamp is the day of the publish and the qemu-minimal
+`docker.io/sbates130272/qemu-tool-rocm-golden:20261202.gfa32148`, a dated tag
+of `<publish-ref>`, since 2026-12-02. It was `20261202.g87502e6` for a day
+before that, `20261119.g2aea67d` from 2026-11-19 and `20261117.g481c892`
+from 2026-11-17, and most of what this file records as "the image the
+fleet files pull" was measured on one of the last two and names it. See
+"`20261202.gfa32148`, the image the fleet files pull" below. That stamp is the day of the publish and the qemu-minimal
 commit the guest was baked from; it is not a batesste-ci-images build and
 never equals one, so the old rule — four refs, one stamp — would refuse
 every fleet that pulls the guest this repo makes. Until 2026-11-17 the three
@@ -1846,8 +1846,35 @@ Plain `gen-vm` with a changed ref re-pulls and removes that one guest's
 overlay, but not the overlays of other guests made on the same backing file
 with `--backing-file`; delete those by hand.
 
-**`20261202.g87502e6`, the image the fleet files pull**, since 2026-12-01
-(the tag's date is UTC). The publish workflow pushed it from main at
+**`20261202.gfa32148`, the image the fleet files pull**, since 2026-12-02.
+The publish workflow pushed it from main at `fa32148` (run 46960013605):
+manifest `sha256:3634d92a2d53...`, also `qm.fa32148` and `latest`. It is
+`20261202.g87502e6` at the same pins with two differences: **its sshd
+takes the published key and no password, and it carries no module-signing
+private key**. It is the first published image of which that is true; see
+"Published ports, and who can reach a stack". In that run the bake's recap
+was `ok=630 failed=0` and the guest check printed `image security: sshd
+takes a key and no password; no module-signing private key` before the
+push.
+
+**Pulled and booted once, by hand, on the dev host, the same day**: one
+guest of the default fleet (an overlay setting `<vm-count>1`, a name
+prefix, `<fleet-prefix>`, 8 vCPU and 6144 MiB), a fresh images directory.
+`quick-start up` and `test --sdxi-test --hipfile-test` both exit 0, recap
+ok=107 failed=0: kernel `7.2.6-dmabuf`, `amdgpu-probe --status` `loaded`,
+ernic 1 moved 65,536,000 bytes, NVMe write/read 148.0/178.0 MiB/s, the
+SDXI copy verified, hipFile read 749.2 MB/s verified and its fio 578.5
+MB/s, `is-system-running` `running`. On that guest `sshd -T` says
+`passwordauthentication no` and `kbdinteractiveauthentication no`, an SSH
+login offering only a password ends `Permission denied (publickey)`, and
+`/var/lib/shim-signed/mok` holds `MOK.der` alone. Each figure is one run,
+with another session's eight-NIC stack running on the host. Not run: two
+guests, the other four fleets, and any lane. The first pull attempt
+failed on the host's network (`network is unreachable`); the second
+worked.
+
+**`20261202.g87502e6`, the image the fleet files pulled for a day before
+it**, from 2026-12-01 (the tag's date is UTC). The publish workflow pushed it from main at
 `87502e6` (run 46782515978, about 25 minutes): manifest
 `sha256:5f0bbaf065c0...`, also `qm.87502e6` and `latest`. It is the first
 published image with the 7.2.6-dmabuf kernel (the io_uring dma-buf
@@ -3758,7 +3785,8 @@ password over SSH, so with one of them a wider `<publish-bind-addr>`, a
 stack rendered before the loopback fix and a guest run on the host all
 expose that login.
 
-**Closed in the bake since 2026-12-02; in the next published image.** The
+**Closed in the bake since 2026-12-02, and in `20261202.gfa32148`, the
+image the fleet files pull.** The
 golden slim play sets `image_slim_ssh_password_login: false`, and
 `image_slim` then:
 
@@ -3790,7 +3818,10 @@ key and no password; no module-signing private key`; an SSH login offering
 only a password ends `Permission denied (publickey)`; `sshd -T` says
 `passwordauthentication no` and `kbdinteractiveauthentication no`;
 `MOK.der` is left and `MOK.priv` is gone; `modinfo -F signer amdgpu` still
-names the key. Not run: a full bake with it, a stack, and any lane.
+names the key. The publish run of `20261202.gfa32148` was then the
+first full bake with it, and a pulled guest of that image in a stack
+refused a password and had no `MOK.priv`; see "`20261202.gfa32148`, the
+image the fleet files pull".
 
 The rules that follow:
 

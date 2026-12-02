@@ -4,7 +4,7 @@
 # Regenerate after changing qemu/stacks/helios-tray.xml:
 #   qemu-tool gen-compose --xml qemu/stacks/helios-tray.xml
 #
-# xml-sha256: 6d252af93cdefcfd5134e79f9a2566e25adf5608c43a58add9922b2831dd17b6  # pre-commit: ignore
+# xml-sha256: 057cca8a2c20eea020a6601fa0ead4dfa10debd14968492a83cc8a4e4fceccc6  # pre-commit: ignore
 
 x-logging: &logging
   driver: json-file
