@@ -12,13 +12,34 @@ AUTO_SSH_PORT_SPAN = 100
 AUTO_SSH_PORT_ATTEMPTS = 5
 
 
-def ssh_hostfwd_refused(port: int) -> bytes:
+def ssh_hostfwd_refused(port: int, addr: str = "") -> bytes:
     """What QEMU prints when it cannot bind the SSH forward's host port.
 
     The rule is part of it: QEMU says the same of any hostfwd, and a held
-    extra rule is not cured by moving the SSH port.
+    extra rule is not cured by moving the SSH port. *addr* is the host
+    address the forward was given, which QEMU repeats.
     """
-    return b"Could not set up host forwarding rule 'tcp::%d-:22'" % port
+    return (b"Could not set up host forwarding rule 'tcp:%s:%d-:22'"
+            % (addr.encode(), port))
+
+
+def ssh_bind_address(text: str) -> str:
+    """An IPv4 literal for the SSH forward, or "" for every interface.
+
+    IPv4 only: the forward is SLIRP's, whose hostfwd rule takes no IPv6
+    host address. A host name is refused for the reason publish_address
+    refuses one.
+    """
+    import ipaddress
+    text = text.strip()
+    if not text:
+        return ""
+    try:
+        return str(ipaddress.IPv4Address(text))
+    except ValueError:
+        raise ValueError(
+            f"{text!r} is not an IPv4 address; the SSH forward takes one, "
+            "such as 127.0.0.1, or nothing for every interface") from None
 
 
 class NoFreePort(Exception):

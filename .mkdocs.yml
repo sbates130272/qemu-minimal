@@ -123,6 +123,7 @@ nav:
           - "--vmem": guide/flags/vmem.md
           - "--images": guide/flags/images.md
           - "--ssh-port": guide/flags/ssh-port.md
+          - "--ssh-bind-addr": guide/flags/ssh-bind-addr.md
           - "--mac": guide/flags/mac.md
           - "--kvm": guide/flags/kvm.md
           - "--qemu-path": guide/flags/qemu-path.md

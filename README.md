@@ -213,8 +213,9 @@ qemu-tool quick-start --xml qemu/stacks/rocm-golden.xml --xml lan.xml
 
 Know what that publishes first. The guest image is public, and so are both
 ways into it: its SSH key ships beside it, and the password of its `ubuntu`
-account is in the image's `vm-info.json`; the guest's sshd accepts either,
-and the account has sudo. Grafana has anonymous admin. On `0.0.0.0`, anyone
+account is in the image's `vm-info.json`. The guest's sshd accepts the key,
+and in images published up to `20261202.gf268e1c` the password as well;
+later images take the key only. The account has sudo. Grafana has anonymous admin. On `0.0.0.0`, anyone
 who can reach the host has root in every guest and Grafana's admin. One
 address of the host in place of `0.0.0.0` limits it to that network.
 

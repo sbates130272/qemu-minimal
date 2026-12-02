@@ -224,6 +224,19 @@ generated compose file, and
 .B quick\-start
 already moves those off a taken port.
 .TP
+.BI \-\-ssh\-bind\-addr " ADDR"
+The host IPv4 address the SSH forward listens on.
+.B 127.0.0.1
+keeps a guest's sshd to this host. The default for
+.B run\-vm
+is every interface, which is QEMU's own and what a stack's qemu container
+needs, since Docker forwards to the container's address. The guest
+.B gen\-vm
+boots to run a playbook in is forwarded on
+.B 127.0.0.1
+unless this says otherwise: it accepts the password its settings name until
+the playbook has run.
+.TP
 .BI \-\-mac " ADDR"
 Management NIC MAC address.
 By default it is derived from

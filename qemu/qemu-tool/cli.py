@@ -42,7 +42,7 @@ from .shutdown import run as shutdown_run
 from .list_vms import run as list_vms_run, collect as _list_vms_collect
 from . import qcow as _qcow
 from . import settings
-from .ports import DEFAULT_SSH_PORT, parse_ssh_port
+from .ports import DEFAULT_SSH_PORT, parse_ssh_port, ssh_bind_address
 from .run_vm import run as run_vm_run
 from . import summary
 
@@ -280,6 +280,16 @@ def _shared_parent() -> argparse.ArgumentParser:
         ),
     )
     g.add_argument(
+        "--ssh-bind-addr", type=_ssh_bind_arg, default=_UNSET, metavar="ADDR",
+        help=(
+            "Host IPv4 address the SSH forward listens on, e.g. 127.0.0.1 "
+            "to keep the guest's sshd to this host. Default: every "
+            "interface for run-vm, which is what a stack's qemu "
+            "container needs; 127.0.0.1 for the guest gen-vm boots to run "
+            "a playbook in."
+        ),
+    )
+    g.add_argument(
         "--mac", default=_UNSET, metavar="ADDR",
         help=(
             "Management NIC MAC. Defaults to 52:54:00:00:<hi>:<lo> derived "
@@ -302,6 +312,13 @@ def _shared_parent() -> argparse.ArgumentParser:
 def _ssh_port_arg(text: str) -> int | str:
     try:
         return parse_ssh_port(text)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from None
+
+
+def _ssh_bind_arg(text: str) -> str:
+    try:
+        return ssh_bind_address(text)
     except ValueError as exc:
         raise argparse.ArgumentTypeError(str(exc)) from None
 
@@ -2125,6 +2142,7 @@ def _extract_cli_overrides(
         # A number given here also turns off an auto from <bake-ssh-port>.
         overrides["ssh_port_auto"] = port == "auto"
         overrides["ssh_port"] = DEFAULT_SSH_PORT if port == "auto" else port
+    _take("ssh_bind_addr", "ssh_bind_addr")
     _take("mac", "mac")
     _take("kvm", "kvm")
     _take("qemu_path", "qemu_path")

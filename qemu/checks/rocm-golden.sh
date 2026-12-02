@@ -1937,6 +1937,34 @@ esac
 echo "${_hf_status}"
 # end: host share
 
+# A published image's account and password are in the vm-info.json beside
+# it, and the account has passwordless sudo. So sshd must not take a
+# password: asked of sshd itself, since a file that says so proves nothing
+# when another is read first. And the private half of the key DKMS signed
+# the image's modules with must not be in it.
+#
+# tests/test_image_security.py runs the lines between the two markers
+# against stand-ins.
+# begin: image security
+_is_root="${IMAGE_SECURITY_CHECK_ROOT:-}"
+_is_sshd=$(sudo -n sshd -T 2>/dev/null || true)
+for _is_kw in passwordauthentication kbdinteractiveauthentication; do
+    if ! printf '%s\n' "${_is_sshd}" | grep -qx "${_is_kw} no"; then
+        echo "ERROR: image security: sshd accepts a password" \
+             "(${_is_kw} is not no). This image is published with its" \
+             "account's password beside it." >&2
+        exit 1
+    fi
+done
+if sudo -n test -e "${_is_root}/var/lib/shim-signed/mok/MOK.priv"; then
+    echo "ERROR: image security: the module-signing private key" \
+         "/var/lib/shim-signed/mok/MOK.priv is in the image" >&2
+    exit 1
+fi
+echo "image security: sshd takes a key and no password; no module-signing" \
+     "private key"
+# end: image security
+
 # ---------------------------------------------------------------------------
 # The host can hand the guest a udev rule
 # ---------------------------------------------------------------------------

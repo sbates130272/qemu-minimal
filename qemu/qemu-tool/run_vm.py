@@ -728,7 +728,7 @@ def _netdev_args(cfg: VMConfig, mac: str | None = None) -> list[str]:
             "-netdev", f"tap,id=net0,ifname={tap},script=no,downscript=no",
             "-device", f"virtio-net-pci,netdev=net0,mac={m}",
         ]
-    hostfwd = f"hostfwd=tcp::{cfg.ssh_port}-:22"
+    hostfwd = f"hostfwd=tcp:{cfg.ssh_bind_addr}:{cfg.ssh_port}-:22"
     for rule in cfg.extra_hostfwd:
         hostfwd += f",hostfwd={rule}"
     # Deterministic, so a guest that pins its netplan to the MAC it saw at

@@ -250,6 +250,10 @@ class VMConfig:
     qemu_guest_agent: bool = True
     backing_shared: bool = False
     extra_hostfwd: list[str] = field(default_factory=list)
+    # The host address the SSH forward listens on; "" is every interface,
+    # which is QEMU's own default and what a stack's qemu container needs,
+    # since Docker forwards to the container's address.
+    ssh_bind_addr: str = ""
     # Words appended to the QEMU command line as they are: --qemu-arg.
     qemu_args: list[str] = field(default_factory=list)
     dry_run: bool = False
