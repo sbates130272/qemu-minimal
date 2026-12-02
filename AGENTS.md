@@ -5064,6 +5064,33 @@ sha256 in `<collections>/ansible_collections/.qemu-tool-requirements.sha256`
 and skips galaxy when it matches; remove that file to install again. It
 does not notice a collection changed or removed by hand.
 
+**A run holds the collections directory while its playbook reads from
+it**, since 2026-12-02: a shared `flock` on
+`<collections>/.qemu-tool-collections.lock`, kept open by the `ExitStack`
+of `_run_ansible` until the playbook is over; installing takes it
+exclusively. What a run with another `requirements.yml` does when it
+cannot have the lock:
+
+| Directory | Then |
+|---|---|
+| galaxy's default, `~/.ansible/collections` | installs into `$XDG_CACHE_HOME/qemu-tool/collections/<first 12 of the digest>` and gives galaxy and the playbook `ANSIBLE_COLLECTIONS_PATH=<that>:/usr/share/ansible/collections` |
+| one the caller named in `ANSIBLE_COLLECTIONS_PATH` | stops, naming the directory, before a guest is booted |
+
+- A directory nobody holds is reinstalled in place, as it always was: one
+  checkout whose pin moved, and two checkouts that bake in turn.
+- Two runs of one `requirements.yml` share the directory.
+- Two runs that start at the same moment on a directory that needs
+  installing: one installs, the other takes a directory of its own. That
+  is one install more than needed and nothing worse.
+- A private directory is kept, and found again by a later run that is
+  turned away the same way. Nothing removes one.
+- A filesystem with no `flock`, or a directory that cannot be made, is
+  used unheld, as before.
+- Seen with two real processes and a stand-in `ansible-galaxy`: the second,
+  with another file, went to its own directory and left the first's
+  record alone; a third, after the first had finished, reinstalled in
+  place. **Not run**: two real bakes at once.
+
 ## The batesste collection at 4.1.0
 
 `ansible/requirements.yml` pins `sbates130272.batesste` at 4.1.0 since
@@ -5151,9 +5178,12 @@ recorded there. On 2026-11-30 a bake in a worktree that still pinned 3.4.0
 started while a bake of 4.1.0 was in its ROCm play: it reinstalled 3.4.0,
 and the running play, which had the 4.1.0 task list in memory, failed at
 "Install the rocm-version collector script" with `Could not find or access
-'rocm-version.sh'`. The published 4.1.0 has the file. Until `gen-vm` keeps
-collections apart, give a bake its own with `ANSIBLE_COLLECTIONS_PATH=<dir>`:
-`gen-vm` installs into the first entry and the playbook reads from it.
+'rocm-version.sh'`. The published 4.1.0 has the file. `gen-vm` now holds the
+directory while a playbook reads from it and sends the other run to a
+directory of its own; see "`gen-vm` installs the collections once per
+`requirements.yml`". `ANSIBLE_COLLECTIONS_PATH=<dir>` still gives a bake
+its own by hand: `gen-vm` installs into the first entry and the playbook
+reads from it.
 
 **Not run with 4.1.0**: a guest with its devices attached (`quick-start
 test`), so amdgpu binding under this bake and the collector's series
@@ -8719,7 +8749,24 @@ plays that carry `kernel`:
   `kernel` with `never`, and the live plays.
 - The ansible-setup-test workflow lists the tasks of a kernel-only run and
   fails when it loses the kernel install or a driver build, or gains ROCm,
-  perftest, fio or the base roles. Nothing in CI executes one.
+  perftest, fio or the base roles. No lane that runs on a pull request or
+  a push executes one.
+- **`qemu-minimal-kernel-inject-test.yml` executes one, by dispatch
+  only.** One guest of `rocm-golden.xml` through `quick-start up` with an
+  overlay naming a kernel, `--repo-root` the checkout, then the guest is
+  asked: `uname -r` is the release, one kernel image is installed, amdgpu,
+  `ionic-ernic` and `ernic-p4` are installed under DKMS for it, every
+  module (`sdxi_char` too) resolves for it, and the NIC is `PORT_ACTIVE`
+  with `max_srq` above 0. The kernel is the workflow's three inputs, or
+  with none the playbook's pin, which `scripts/kernel-inject-overlay.py`
+  reads out of `vm-rocm-golden.yml` so the pin has no second copy.
+  **With no input it is the weak form**: the published image already runs
+  the pinned kernel, so the install finds nothing to do and the run shows
+  the pull, the derived image, the driver plays, the slim pass and the
+  boot. The step summary says which form a run was.
+  `tests/test_kernel_inject_lane.py` holds the script to the pin and the
+  lane to dispatch only. It builds with no compiler cache. **It has not
+  run.**
 
 **Three faults the first runs found, each fixed and with a test:**
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import dataclasses
+import fcntl
 import hashlib
 import json
 import os
@@ -990,7 +991,14 @@ def _discover_vm_ip(bridge: str, mac: str, timeout: int = 120) -> str:
 def _run_ansible(cfg: VMConfig, images: Path, backing: Path) -> None:
     if cfg.ansible_playbook is None:
         return
+    # The collections directory is held, shared, for as long as the playbook
+    # reads from it; see _ensure_ansible_collection.
+    with ExitStack() as held:
+        _run_ansible_held(cfg, images, backing, held)
 
+
+def _run_ansible_held(cfg: VMConfig, images: Path, backing: Path,
+                      held: ExitStack) -> None:
     playbook = Path(cfg.ansible_playbook).resolve()
     # Derive ansible_dir as the grandparent of the playbook
     # (ansible/playbooks/foo.yml → ansible/)
@@ -1007,7 +1015,7 @@ def _run_ansible(cfg: VMConfig, images: Path, backing: Path) -> None:
         if not p.exists():
             sys.exit(f"Error: Ansible {label} {p} does not exist!")
 
-    _ensure_ansible_collection(ansible_dir)
+    collections_env = _ensure_ansible_collection(ansible_dir, held)
 
     print(f"Booting {backing} for Ansible setup...")
     start: int | None = None
@@ -1081,6 +1089,7 @@ def _run_ansible(cfg: VMConfig, images: Path, backing: Path) -> None:
             if k.upper() not in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY")
         }
         ansible_env["ANSIBLE_CONFIG"] = str(ansible_dir / "ansible.cfg")
+        ansible_env.update(collections_env)
         if _ssh_identity_args(cfg):
             # Ansible's ssh offers an agent's keys first as well.
             ansible_env.setdefault("ANSIBLE_SSH_EXTRA_ARGS",
@@ -1392,23 +1401,66 @@ def _wait_for_ssh(
     return False
 
 
-def _collections_stamp() -> Path:
-    """Where the digest of the last requirements.yml installed is kept.
+COLLECTIONS_STAMP = ".qemu-tool-requirements.sha256"
+COLLECTIONS_LOCK = ".qemu-tool-collections.lock"
 
-    Inside the directory ansible-galaxy installs into, so a collections
-    directory that is removed takes the record with it. That directory is the
-    first entry of ANSIBLE_COLLECTIONS_PATH when it is set and galaxy's
+
+def _collections_root() -> tuple[Path, bool]:
+    """The directory ansible-galaxy installs into, and whether the caller
+    named it.
+
+    The first entry of ANSIBLE_COLLECTIONS_PATH when it is set and galaxy's
     default otherwise; gen-vm runs galaxy from the caller's directory, so an
     ansible.cfg beside the playbooks is not what decides it.
     """
     configured = (os.environ.get("ANSIBLE_COLLECTIONS_PATH")
                   or os.environ.get("ANSIBLE_COLLECTIONS_PATHS") or "")
     first = configured.split(os.pathsep)[0]
-    root = Path(first).expanduser() if first else Path.home() / ".ansible/collections"
-    return root / "ansible_collections" / ".qemu-tool-requirements.sha256"
+    if first:
+        return Path(first).expanduser(), True
+    return Path.home() / ".ansible/collections", False
 
 
-def _ensure_ansible_collection(ansible_dir: Path) -> None:
+def _collections_stamp(root: Path | None = None) -> Path:
+    """Where the digest of the last requirements.yml installed is kept.
+
+    Inside the directory ansible-galaxy installs into, so a collections
+    directory that is removed takes the record with it.
+    """
+    if root is None:
+        root, _ = _collections_root()
+    return root / "ansible_collections" / COLLECTIONS_STAMP
+
+
+def _private_collections(digest: str) -> Path:
+    """A collections directory of this requirements.yml's own."""
+    cache = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(cache) / "qemu-tool" / "collections" / digest[:12]
+
+
+def _ensure_ansible_collection(ansible_dir: Path,
+                               held: ExitStack | None = None
+                               ) -> dict[str, str]:
+    """Install what requirements.yml names, and keep it while it is read.
+
+    Returns what to add to the playbook's environment: nothing when the
+    collections are where Ansible looks anyway, else ANSIBLE_COLLECTIONS_PATH.
+
+    Two checkouts with different pins share one collections directory, and a
+    bake in one used to reinstall it under a playbook the other was running,
+    which then failed on a file its task list named and the directory no
+    longer had. So a run holds a shared lock on the directory for as long as
+    its playbook reads from it (*held* closes it), and installing takes the
+    lock exclusively. A run that cannot have it, because another is reading
+    other collections there, installs into a directory of its own, named for
+    its requirements.yml, and tells the playbook where. A directory the
+    caller named with ANSIBLE_COLLECTIONS_PATH is theirs: there the run stops
+    and says so.
+    """
+    if held is None:
+        # Nobody to hold it for: the lock lasts as long as the install.
+        with ExitStack() as held:
+            return _ensure_ansible_collection(ansible_dir, held)
     _restore_blocking_stdio()
     requirements = ansible_dir / "requirements.yml"
     # A git requirement has no installed version for galaxy to compare with,
@@ -1417,15 +1469,59 @@ def _ensure_ansible_collection(ansible_dir: Path) -> None:
     # skipping". The file names that entry by commit, so the same file means
     # the same collections; a pin that moves changes the digest and installs.
     digest = hashlib.sha256(requirements.read_bytes()).hexdigest()
-    stamp = _collections_stamp()
+    root, named = _collections_root()
+    if _use_collections(root, digest, requirements, {}, held):
+        return {}
+    if named:
+        sys.exit(
+            f"Error: another gen-vm is running a playbook from {root} with "
+            "the collections of another requirements.yml, and this run "
+            "would replace them under it. Wait for it, or name another "
+            "directory in ANSIBLE_COLLECTIONS_PATH.")
+    private = _private_collections(digest)
+    env = {"ANSIBLE_COLLECTIONS_PATH":
+           f"{private}{os.pathsep}/usr/share/ansible/collections"}
+    print(f"{root} is in use by a playbook with other collections; "
+          f"using {private} for this run.")
+    if not _use_collections(private, digest, requirements, env, held):
+        sys.exit(f"Error: {private} is being installed into by another "
+                 "gen-vm for the same requirements.yml; run again when it "
+                 "has finished.")
+    return env
+
+
+def _use_collections(root: Path, digest: str, requirements: Path,
+                     env: dict[str, str], held: ExitStack) -> bool:
+    """Hold *root* with *digest*'s collections in it; False when another run
+    is using it for something else."""
+    stamp = _collections_stamp(root)
     try:
-        recorded = stamp.read_text().strip()
+        root.mkdir(parents=True, exist_ok=True)
+        lock = open(root / COLLECTIONS_LOCK, "w")
     except OSError:
-        recorded = ""
-    if recorded == digest:
+        # Nowhere to keep a lock: install as before, unheld.
+        lock = None
+    if lock is not None:
+        held.enter_context(lock)
+
+    def recorded() -> str:
+        try:
+            return stamp.read_text().strip()
+        except OSError:
+            return ""
+
+    if lock is not None and recorded() == digest:
+        # Blocks only while another run installs, which is short.
+        fcntl.flock(lock, fcntl.LOCK_SH)
+    if recorded() == digest:
         print("Ansible collections already installed for this "
               f"requirements.yml; remove {stamp} to install them again.")
-        return
+        return True
+    if lock is not None:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
     print("Installing Ansible collections from requirements.yml...")
     subprocess.run(
         # --no-deps: requirements.yml names every collection the playbooks
@@ -1443,6 +1539,7 @@ def _ensure_ansible_collection(ansible_dir: Path) -> None:
         ["ansible-galaxy", "collection", "install", "--pre",
          "--no-deps", "-r", str(requirements)],
         check=True,
+        env={**os.environ, **env} if env else None,
     )
     # Only where galaxy really installed: with a collections path set some
     # other way there is no directory here, and the next run installs again.
@@ -1451,6 +1548,9 @@ def _ensure_ansible_collection(ansible_dir: Path) -> None:
             stamp.write_text(digest + "\n")
         except OSError:
             pass
+    if lock is not None:
+        fcntl.flock(lock, fcntl.LOCK_SH)
+    return True
 
 
 def _restore_blocking_stdio() -> None:

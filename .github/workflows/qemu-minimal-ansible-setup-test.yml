@@ -86,7 +86,8 @@ jobs:
     # A kernel-only run (gen-vm --ansible-tags kernel, which is how
     # quick-start gives a fleet's guests the kernel its <bake-kernel-*>
     # elements name) is the plays tagged `kernel`, two of which no bake
-    # runs. Nothing in CI executes one, so this is where a play that names
+    # runs. Only the dispatch-only kernel inject lane executes one, so this
+    # is where, on a pull request, a play that names
     # a task file that is gone, or a run that reaches no kernel install,
     # is caught: the tasks are listed, which resolves every static include.
     - name: List the tasks of a kernel-only run of vm-rocm-golden

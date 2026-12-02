@@ -1,0 +1,215 @@
+name: qemu-minimal - Kernel inject test
+
+# Does a fleet that names a kernel boot its guests on it? By dispatch only.
+#
+# A fleet file's <bake-kernel-*> elements make `qemu-tool quick-start up`
+# pull the published guest image, boot a copy of it once with no device,
+# run the plays of vm-rocm-golden.yml tagged `kernel` in it (install the
+# kernel, reboot, build amdgpu, ionic-ernic, ernic-p4 and SDXI for it, purge
+# the other kernel) and start the guests as overlays of the result. Until
+# this lane that path had run by hand on one host. ansible-setup-test lists
+# the tasks of such a run on every pull request; nothing executed one.
+#
+# WHY DISPATCH ONLY. The run builds every driver with no compiler cache,
+# which is tens of minutes, and what it tests changes with the kernel roles
+# and quick_start.derive_kernel_image and with nothing else. Run it before a
+# release and after a change to either.
+#
+# WHICH KERNEL. The three inputs, or with none of them the kernel
+# vm-rocm-golden.yml pins. That default is the WEAK form of the test: the
+# published image already runs the pinned kernel, so the install finds
+# nothing to do and what the run exercises is the pull, the derived image,
+# the driver plays, the slim pass and the guest booting from the result.
+# The strong form is a kernel the image does not have: one of the pinned
+# kernel VERSION (the drivers' sources are tied to it), packaged the way
+# the kernel tree's own `bindeb-pkg` does it.
+#
+# It publishes nothing and uploads nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel-url:
+        description: >-
+          A tar file of linux-image and linux-headers packages. Empty: the
+          kernel vm-rocm-golden.yml pins.
+        required: false
+        default: ''
+      kernel-sha256:
+        description: The sha256 of that file. Required with a URL.
+        required: false
+        default: ''
+      kernel-release:
+        description: The `uname -r` those packages boot as. Required with a URL.
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  kernel-inject:
+    name: Kernel inject test
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    container:
+      image: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698-vfu.3719c3a
+      # As quickstart-boot: the images directory at the same path in here and
+      # on the host, the docker socket, and --pid=host so qemu-tool can see a
+      # QEMU in a sibling container. /dev/kvm is also what the one boot in
+      # THIS container uses, the kernel-only run.
+      options: >-
+        --device /dev/kvm
+        --pid=host
+        -v /var/run/docker.sock:/var/run/docker.sock
+        -v /var/lib/qemu-tool:/var/lib/qemu-tool
+    env:
+      FLEET_FILE: qemu/stacks/rocm-golden.xml
+      STACK_DIR: /var/lib/qemu-tool/stacks/kernel-inject
+      KEY_DIR: /var/lib/qemu-tool/kernel-inject-key
+      OVERLAY: /var/lib/qemu-tool/stacks/kernel-inject.xml
+      KERNEL_URL: ${{ inputs.kernel-url }}
+      KERNEL_SHA256: ${{ inputs.kernel-sha256 }}
+      KERNEL_RELEASE: ${{ inputs.kernel-release }}
+    steps:
+    - name: Check out code
+      uses: actions/checkout@v7
+
+    - name: Run as a non-root user
+      uses: ./.github/actions/nonroot-user
+
+    - name: Install qemu-tool
+      run: |
+        set -eu
+        PIPX_BIN_DIR=/usr/local/bin pipx install --force ./qemu
+        RESOLVED=$(readlink -f "$(command -v qemu-tool)")
+        echo "qemu-tool resolves to: $RESOLVED"
+        case "$RESOLVED" in
+          /opt/qemu-tool/*)
+            echo "::error::the image's qemu-tool is shadowing the one just installed"
+            exit 1
+            ;;
+        esac
+        qemu-tool gen-vm --help | grep -q -- --kernel-url
+
+    # The overlay is written by a program and not a heredoc, so the three
+    # values are checked as they are read and the pin has no second copy
+    # here: with no input the kernel is read out of the playbook.
+    - name: Write the overlay naming the kernel
+      run: |
+        set -eu
+        mkdir -p "$(dirname "$OVERLAY")"
+        python3 -I scripts/kernel-inject-overlay.py \
+          ansible/playbooks/vm-rocm-golden.yml "$OVERLAY" >> "$GITHUB_ENV"
+        cat "$OVERLAY"
+
+    # The checkout is the ansible controller's source: the playbook is not
+    # in an installed qemu-tool. The kernel-only run boots in this container
+    # and gen-vm installs the collections for it as ciuser.
+    - name: Boot one guest on that kernel, as a non-root user
+      run: |
+        set -eu
+        chmod -R a+rX "$GITHUB_WORKSPACE"
+        setpriv --reuid "$CIUSER_UID" --regid "$CIUSER_UID" --init-groups \
+          env HOME="$CIUSER_HOME" \
+          qemu-tool quick-start up \
+            --xml "$FLEET_FILE" \
+            --xml "$OVERLAY" \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --stack-dir "$STACK_DIR" \
+            --key-dir "$KEY_DIR" \
+            --no-metrics \
+            --yes
+
+    - name: Join the stack network
+      run: docker network connect kernel-inject_fleet "$(cat /etc/hostname)"
+
+    - name: The guest runs the kernel and its drivers are built for it
+      run: |
+        set -eu
+        HOST=$(docker inspect \
+          -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' \
+          kernel-inject-qemu-1-1)
+        [ -n "$HOST" ] || {
+          echo "::error::the guest's container has no address on the stack network"
+          exit 1; }
+        USER_IN_IMAGE=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("username") or "ubuntu")' \
+            "${KEY_DIR}/vm-info.json" 2>/dev/null || echo ubuntu)
+        g() {
+          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+              -o IdentitiesOnly=yes -o ConnectTimeout=10 \
+              -i "${KEY_DIR}/id_rsa" -p 2222 "${USER_IN_IMAGE}@${HOST}" "$@"
+        }
+        for i in $(seq 1 120); do
+          g true 2>/dev/null && break
+          [ "$i" = 120 ] && {
+            echo "::error::the guest never answered SSH at ${HOST}:2222"; exit 1; }
+          sleep 5
+        done
+
+        RUNNING=$(g uname -r)
+        echo "guest kernel: ${RUNNING}; asked for: ${WANT_RELEASE}"
+        [ "$RUNNING" = "$WANT_RELEASE" ] || {
+          echo "::error::the guest runs ${RUNNING}, not ${WANT_RELEASE}"; exit 1; }
+
+        # One kernel in the image, and it is this one.
+        IMAGES=$(g "dpkg-query -W -f='\${db:Status-Abbrev} \${Package}\n' 'linux-image-*' | awk '\$1==\"ii\"{print \$2}'")
+        echo "installed kernel images: ${IMAGES}"
+        [ "$(printf '%s\n' "$IMAGES" | grep -c .)" = 1 ] || {
+          echo "::error::more than one kernel image is installed"; exit 1; }
+
+        # Every driver, built for the running kernel.
+        g sudo dkms status | tee /tmp/dkms.txt
+        for pkg in amdgpu ionic-ernic ernic-p4; do
+          grep "^${pkg}/" /tmp/dkms.txt | grep -F "$WANT_RELEASE" | grep -q installed || {
+            echo "::error::${pkg} is not installed under DKMS for ${WANT_RELEASE}"; exit 1; }
+        done
+        for mod in amdgpu ionic ionic_rdma ernic_p4 sdxi_char; do
+          g modinfo -k "$WANT_RELEASE" -n "$mod" || {
+            echo "::error::no ${mod} module for ${WANT_RELEASE}"; exit 1; }
+        done
+
+        # And the emulated NIC works on it: the tuple, an active port, SRQ.
+        g 'lspci -nnv -d 1dd8:1002' | grep -qi 'Subsystem:.*1dd8:5400' || {
+          echo "::error::no 1dd8:1002 device with the 1dd8:5400 subsystem"; exit 1; }
+        IB=$(g ibv_devinfo -l | sed -n '2p' | tr -d ' \t\r')
+        [ -n "$IB" ] || { echo "::error::ibv_devinfo -l named no device"; exit 1; }
+        g ibv_devinfo -v -d "$IB" > /tmp/ibv.txt
+        grep -E 'hca_id|state:|max_srq:' /tmp/ibv.txt
+        grep -q 'PORT_ACTIVE' /tmp/ibv.txt || {
+          echo "::error::${IB} is not PORT_ACTIVE"; exit 1; }
+        SRQ=$(awk '/max_srq:/{print $2; exit}' /tmp/ibv.txt)
+        [ "${SRQ:-0}" -gt 0 ] || {
+          echo "::error::max_srq is ${SRQ:-absent}: not the SRQ driver"; exit 1; }
+        {
+          echo "### Kernel inject test"
+          echo ""
+          echo "| | |"
+          echo "|---|---|"
+          echo "| kernel asked for | \`${WANT_RELEASE}\` |"
+          echo "| guest \`uname -r\` | \`${RUNNING}\` |"
+          echo "| the image already ran it | ${WEAK_FORM} |"
+          echo "| IB device | \`${IB}\`, PORT_ACTIVE, max_srq ${SRQ} |"
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Show logs on failure
+      if: failure()
+      run: |
+        [ -f "$STACK_DIR/docker-compose.yml" ] || {
+          echo "stack directory absent; the run failed before it was created"
+          exit 0
+        }
+        qemu-tool compose --stack-dir "$STACK_DIR" logs --tail 100 || true
+
+    - name: Take it down
+      if: always()
+      run: |
+        qemu-tool quick-start down \
+          --xml "$FLEET_FILE" \
+          --xml "$OVERLAY" \
+          --stack-dir "$STACK_DIR" \
+          --yes || true

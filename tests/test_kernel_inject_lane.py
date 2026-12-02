@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""The kernel inject lane: by dispatch only, and its kernel is the pin's.
+
+qemu-minimal-kernel-inject-test.yml boots a guest on a kernel a fleet file
+names, which is quick-start's kernel-only run of vm-rocm-golden.yml. These
+tests hold the lane's overlay to the playbook's pin, so the pin has no
+second copy, and the lane to never running on a pull request or a push.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+PKG = REPO / "qemu" / "qemu-tool"
+spec = importlib.util.spec_from_file_location(
+    "qemu_tool", PKG / "__init__.py", submodule_search_locations=[str(PKG)])
+sys.modules.setdefault("qemu_tool", importlib.util.module_from_spec(spec))
+spec.loader.exec_module(sys.modules["qemu_tool"])
+
+from qemu_tool import config  # noqa: E402
+from qemu_tool.fleet_xml import FleetXml  # noqa: E402
+
+SCRIPT = REPO / "scripts" / "kernel-inject-overlay.py"
+PLAYBOOK = REPO / "ansible" / "playbooks" / "vm-rocm-golden.yml"
+WORKFLOW = REPO / ".github/workflows/qemu-minimal-kernel-inject-test.yml"
+SHA = "ab" * 32  # pre-commit: ignore
+
+
+def _yaml(path: Path):
+    import yaml
+    return yaml.safe_load(path.read_text())
+
+
+class Overlay(unittest.TestCase):
+
+    def _run(self, **env):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        out = Path(tmp.name) / "overlay.xml"
+        clean = {k: v for k, v in os.environ.items()
+                 if not k.startswith("KERNEL_")}
+        done = subprocess.run(
+            [sys.executable, "-I", str(SCRIPT), str(PLAYBOOK), str(out)],
+            env={**clean, **env}, capture_output=True, text=True)
+        return done, out
+
+    def _pin(self) -> dict:
+        (play,) = [p for p in _yaml(PLAYBOOK)
+                   if "golden_kernel_release" in (p.get("vars") or {})
+                   and "golden_kernel_url" in p["vars"]][:1]
+        return {n: play["vars"][f"golden_kernel_{n}"]
+                for n in ("release", "url", "sha256")}
+
+    def test_with_no_input_the_kernel_is_the_playbooks_pin(self):
+        done, out = self._run()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        pin = self._pin()
+        fleet = FleetXml.parse(out)
+        self.assertEqual(fleet.bake_kernel_release, pin["release"])
+        self.assertEqual(fleet.bake_kernel_url, pin["url"])
+        self.assertEqual(fleet.bake_kernel_sha256, pin["sha256"])
+        self.assertEqual(fleet.count, 1)
+        self.assertIn(f"WANT_RELEASE={pin['release']}\n", done.stdout)
+        self.assertIn("WEAK_FORM=yes\n", done.stdout)
+
+    def test_the_overlay_names_a_kernel_the_tool_accepts(self):
+        done, out = self._run()
+        fleet = FleetXml.parse(out)
+        self.assertIsNone(config.kernel_problem(
+            fleet.bake_kernel_url, fleet.bake_kernel_sha256,
+            fleet.bake_kernel_debs, fleet.bake_kernel_release))
+
+    def test_three_inputs_name_another_kernel(self):
+        done, out = self._run(KERNEL_URL="https://example.org/k.tar",
+                              KERNEL_SHA256=SHA,
+                              KERNEL_RELEASE="7.2.6-other")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(FleetXml.parse(out).bake_kernel_release,
+                         "7.2.6-other")
+        self.assertIn("WEAK_FORM=no\n", done.stdout)
+
+    def test_some_inputs_and_not_all_are_refused(self):
+        done, out = self._run(KERNEL_URL="https://example.org/k.tar")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("kernel-sha256", done.stderr)
+        self.assertFalse(out.exists())
+
+    def test_a_value_that_is_not_one_is_refused(self):
+        for bad in ({"KERNEL_SHA256": "nope"},
+                    {"KERNEL_RELEASE": "7.2.6 x"},
+                    {"KERNEL_URL": "file:///k.tar"}):
+            with self.subTest(bad=bad):
+                env = {"KERNEL_URL": "https://example.org/k.tar",
+                       "KERNEL_SHA256": SHA, "KERNEL_RELEASE": "7.2.6-o"}
+                done, out = self._run(**{**env, **bad})
+                self.assertEqual(done.returncode, 1)
+                self.assertFalse(out.exists())
+
+
+class Lane(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = WORKFLOW.read_text()
+        cls.flow = _yaml(WORKFLOW)
+
+    def test_it_runs_by_dispatch_and_nothing_else(self):
+        # PyYAML reads the key `on` as True.
+        triggers = self.flow.get("on", self.flow.get(True))
+        self.assertEqual(list(triggers), ["workflow_dispatch"])
+
+    def test_it_names_no_kernel_itself(self):
+        """The pin is the playbook's; the lane reads it."""
+        self.assertNotIn("golden-kernel-", self.text)
+        self.assertIn("scripts/kernel-inject-overlay.py", self.text)
+
+    def test_quick_start_is_given_the_checkout(self):
+        """The playbook is not in an installed qemu-tool."""
+        self.assertIn('--repo-root "$GITHUB_WORKSPACE"', self.text)
+
+    def test_the_guest_is_asked_which_kernel_it_runs(self):
+        self.assertIn('[ "$RUNNING" = "$WANT_RELEASE" ]', self.text)
+
+    def test_it_publishes_nothing(self):
+        self.assertEqual(self.flow["permissions"], {"contents": "read"})
+        self.assertNotIn("upload-artifact", self.text)
+
+
+if __name__ == "__main__":
+    unittest.main()

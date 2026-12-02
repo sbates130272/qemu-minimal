@@ -198,6 +198,11 @@ All notable changes to this project will be documented in this file.
   unit-tested and rendered through `generate_stack`), a translating IOMMU, and
   any lane.
 
+- **A CI lane that boots a guest on an injected kernel**,
+  `qemu-minimal-kernel-inject-test.yml`, run by hand: `quick-start up`
+  with a fleet that names a kernel, then the guest is asked which kernel
+  it runs and whether its drivers are built for it.
+
 ### Changed
 
 - **The fleets pull the guest image `20261202.g87502e6`** (was
@@ -249,6 +254,14 @@ All notable changes to this project will be documented in this file.
   what a metric measures changed.
 
 ### Fixed
+
+- **Two bakes with different collection pins no longer break each other.**
+  `gen-vm` installs the Ansible collections a `requirements.yml` names
+  into one shared directory, and a bake started from another checkout
+  replaced them under a playbook that was running, which then failed on a
+  file that was gone. A run now holds the directory while its playbook
+  reads from it; a run with other pins that finds it held installs into a
+  directory of its own under `~/.cache/qemu-tool/collections`.
 
 - **The golden image's sshd no longer accepts a password.** The image is
   published with its account's password beside it, and the account has
