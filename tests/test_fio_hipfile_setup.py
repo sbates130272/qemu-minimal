@@ -285,12 +285,20 @@ class Wiring(unittest.TestCase):
         self.assertIn("golden_fio_built.commit == fio_source_pin",
                       " ".join(that[1].split()))
         written = tasks["Write the guest stamp"]["vars"]["golden_stamp"]
-        self.assertEqual(written["fio_source_pin"], "{{ fio_source_pin }}")
+        # The pin in a bake; in a kernel-only run, which builds no fio,
+        # the commit the image's own build was held to.
+        self.assertEqual(
+            " ".join(written["fio_source_pin"].split()),
+            "{{ (golden_fio_file.content | b64decode | from_json)"
+            ".commit_required if (golden_kernel_only | bool) "
+            "else fio_source_pin }}")
+        self.assertEqual(
+            tasks["Check fio was built at the pinned commit"]["when"],
+            "not (golden_kernel_only | bool)")
         self.assertEqual(written["fio_hipfile"], "{{ golden_fio.binary }}")
         self.assertEqual(written["fio_hipfile_stamp"], STAMP)
         # And the earlier names are still there: the record is added to.
-        self.assertEqual(written["perftest_source_pin"],
-                         "{{ perftest_source_pin }}")
+        self.assertIn("perftest_source_pin", written)
 
     def test_the_role_is_linted_with_the_others(self):
         self.assertIn("fio_hipfile_setup/", LINT.read_text())

@@ -2,7 +2,7 @@
 # Ask apt what purging the stale kernel packages would do, and refuse if it
 # is anything but removing kernels.
 #
-#   kernel-purge-guard.sh RUNNING_VERSION PACKAGE...
+#   kernel-purge-guard.sh RUNNING_RELEASE PACKAGE...
 #
 # apt takes a package's reverse dependencies with it without a word. A
 # driver package that depended on a kernel metapackage would leave with the
@@ -16,6 +16,12 @@ set -euo pipefail
 
 running=$1
 shift
+# The release without its flavour, which is how Ubuntu names the headers
+# every flavour of a kernel shares: 7.0.0-43-generic -> 7.0.0-43.
+shared=$running
+if [[ "$running" =~ ^(.*)-[a-z][a-z0-9]*$ ]]; then
+    shared=${BASH_REMATCH[1]}
+fi
 [ "$#" -gt 0 ] || exit 0
 
 plan=$(LC_ALL=C apt-get --simulate purge "$@")
@@ -36,10 +42,12 @@ while read -r verb pkg _; do
             bad=1
             ;;
         Remv | Purg)
-            # Named for the running version at its END, give or take a
-            # flavour: 7.2.6 is the running version of 7.2.6-dmabuf and is
-            # also in the name of every package of 7.2.6-070206.
-            if [[ "$pkg" =~ (^|-)"$running"(-[a-z][a-z0-9]*)?$ ]]; then
+            # Named for the running kernel when the name ENDS in its whole
+            # release, or in the release without its flavour. Not "the
+            # version, then any flavour": 7.2.6 is the version of
+            # 7.2.6-dmabuf2 and of 7.2.6-dmabuf, and is in the name of
+            # every package of 7.2.6-070206.
+            if [[ "$pkg" =~ (^|-)"$running"$ || "$pkg" =~ (^|-)"$shared"$ ]]; then
                 echo "the purge would remove $pkg, of the running kernel" >&2
                 bad=1
                 continue

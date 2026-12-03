@@ -311,8 +311,20 @@ class Wiring(unittest.TestCase):
         self.assertLess(names.index(check["name"]),
                         names.index("Write the guest stamp"))
         stamp = tasks["Write the guest stamp"]["vars"]["golden_stamp"]
-        self.assertEqual(stamp["perftest_source_pin"],
-                         "{{ perftest_source_pin }}")
+        # The pin in a bake. In a kernel-only run, which builds no
+        # perftest, the commit the image's own build was held to: the pin
+        # may have moved since that image was baked.
+        self.assertEqual(
+            " ".join(stamp["perftest_source_pin"].split()),
+            "{{ (golden_perftest_file.content | b64decode | from_json)"
+            ".commit_required if (golden_kernel_only | bool) "
+            "else perftest_source_pin }}")
+        self.assertEqual(check["when"], "not (golden_kernel_only | bool)")
+        only = " ".join(play["vars"]["golden_kernel_only"].split())
+        self.assertEqual(
+            only, "{{ 'kernel' in ansible_run_tags and 'install' not in "
+                  "ansible_run_tags and 'all' not in ansible_run_tags }}",
+            "a bake is every run that is not --tags kernel alone")
         self.assertEqual(stamp["perftest_stamp"], STAMP)
 
     def test_the_archive_package_stays(self):

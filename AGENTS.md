@@ -8874,10 +8874,45 @@ provider is what libibverbs resolves" in the SRQ + P4 play. That task ran
 `ldconfig -p | grep -q ...` under `pipefail`: `grep -q` leaves at its
 first match and `ldconfig`, which prints more than a pipe holds, can then
 die of SIGPIPE. It is a race in every bake and not the kernel's doing; the
-task now reads the whole output (`grep ... >/dev/null`). **The `dmabuf2`
-run has not been repeated since**, so a kernel the image does not already
-have is still not shown to install through this path. The artifact itself
+task now reads the whole output (`grep ... >/dev/null`). The artifact itself
 pulls by digest with `oras` and holds the two packages its manifest says.
+
+**Two more, from the reruns of that kernel on 2026-12-03**, both faults of
+a kernel-only run that the pinned kernel could not show:
+
+- **The record play held perftest and fio to this file's pins.** A
+  kernel-only run builds neither: they are what the image's own bake built,
+  maybe at other pins. `perftest_source_pin` had moved the day before, the
+  image had the old commit, and the run failed at "Check perftest was built
+  at the pinned commit". `golden_kernel_only` (`kernel` among
+  `ansible_run_tags`, and neither `install` nor `all`) now skips the two
+  checks, and the stamp records the commits the image has, read from
+  `/etc/perftest-rocm.json` and `/etc/fio-hipfile.json`. A bake holds both,
+  as before.
+- **The purge took `7.2.6-dmabuf` for a flavour of `7.2.6`.** The running
+  kernel was matched by its release without the flavour, `7.2.6-dmabuf2`
+  less `-dmabuf2`, at the end of a package name. That is `7.2.6`, and
+  `linux-image-7.2.6-dmabuf`'s name ends in `7.2.6` plus a flavour, so the
+  image's old kernel was kept as "the running one" and the slim pass failed
+  at "Check what the kernel purge left". A package is the running kernel's
+  now when its name ends in the whole release, or in the release without
+  its flavour and nothing after. `kernel-purge-guard.sh` takes the whole
+  release and applies the same rule.
+
+**With the three fixed the `dmabuf2` run passed**, the same day, on the dev
+host: `quick-start up` on `20261202.gfa32148` with the kernel named by URL
+and checksum, one guest, exit 0 in 12 m 17 s, the kernel-only run ok=283
+failed=0. The guest: `uname -r` is `7.2.6-dmabuf2`, the only kernel in
+`/boot` and `/lib/modules`; amdgpu, `ernic-p4` and `ionic-ernic` installed
+for it under DKMS; `iov_iter_dmabuf_cur` in `/proc/kallsyms`; `max_srq`
+256, `PORT_ACTIVE`, `amdgpu-probe --status` `loaded`, `is-system-running`
+`running`; the stamp names `7.2.6-dmabuf2` and the perftest commit the
+image has (`e68c74e`). `quick-start test --sdxi-test --hipfile-test` exit
+0, ok=107 failed=0: the SDXI copy verified, hipFile read 455.2 MB/s
+verified, hipFile fio 489.8 MB/s. One run. Not run: the guest check on that
+guest, the directory form (`<bake-kernel-debs>`) with the packages `oras`
+pulled, the `dmabuf1` artifact (the pinned kernel's packages under another
+name), the dma-buf I/O itself, and the lane.
 
 **`quick-start` gives a fleet's guests the kernel it names.**
 `quick_start.derive_kernel_image()`, called from `make_overlays()`:

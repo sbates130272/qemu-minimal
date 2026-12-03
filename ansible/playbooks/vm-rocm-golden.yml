@@ -1099,6 +1099,15 @@
     sdxi_source_pin: *sdxi_source_pin
     perftest_source_pin: *perftest_source_pin
     fio_source_pin: *fio_source_pin
+    # A kernel-only run (--tags kernel) builds the kernel's modules and
+    # nothing else, in an image that was baked earlier and maybe at other
+    # pins: perftest and fio are what that bake built. So such a run does
+    # not hold them to this file's pins, which may have moved since, and
+    # records the commits the image has. A bake holds them, as before.
+    golden_kernel_only: >-
+      {{ 'kernel' in ansible_run_tags
+         and 'install' not in ansible_run_tags
+         and 'all' not in ansible_run_tags }}
     golden_user: "{{ vm_username | default('ubuntu') }}"
     golden_rocm_path: "/opt/rocm/core-{{ rocm_line_pin }}"
     golden_firmware_dir: /lib/firmware/updates/amdgpu
@@ -1172,6 +1181,7 @@
           {{ golden_perftest_built.commit }} with
           "{{ golden_perftest_built.commit_required }}" required, and
           perftest_source_pin is "{{ perftest_source_pin }}".
+      when: not (golden_kernel_only | bool)
 
     # fio_hipfile_setup's own record, compared with the pin for the same
     # reason.
@@ -1194,6 +1204,7 @@
           {{ golden_fio_built.commit }} with
           "{{ golden_fio_built.commit_required }}" required, and
           fio_source_pin is "{{ fio_source_pin }}".
+      when: not (golden_kernel_only | bool)
 
     # The rdma-core that runs is not the package dpkg reports above: the
     # loader gives every tool the one under /usr/local. Read off a tool, as
@@ -1261,12 +1272,18 @@
           sdxi_source_ref: "{{ sdxi_source_pin }}"
           # Built from source with ROCm memory support, ahead of the
           # archive's perftest on PATH. The file has the rest.
-          perftest_source_pin: "{{ perftest_source_pin }}"
+          perftest_source_pin: >-
+            {{ (golden_perftest_file.content | b64decode
+                | from_json).commit_required
+               if (golden_kernel_only | bool) else perftest_source_pin }}
           perftest_stamp: /etc/perftest-rocm.json
           # fio with the libhipfile ioengine, built from a pinned release
           # under a prefix of its own. The archive's fio is still what a
           # bare "fio" runs. The file has the rest.
-          fio_source_pin: "{{ fio_source_pin }}"
+          fio_source_pin: >-
+            {{ (golden_fio_file.content | b64decode
+                | from_json).commit_required
+               if (golden_kernel_only | bool) else fio_source_pin }}
           fio_hipfile: "{{ golden_fio.binary }}"
           fio_hipfile_stamp: /etc/fio-hipfile.json
           # Built from ernic_source_pin. The device is root-only upstream;

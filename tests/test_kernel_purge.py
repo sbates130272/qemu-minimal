@@ -437,6 +437,25 @@ exit 1
         self.assertEqual(running, set(mainline))
         self.assertEqual(stale, set(tree))
 
+    def test_a_release_that_only_starts_the_same_is_another_kernel(self):
+        """7.2.6-dmabuf2 given over 7.2.6-dmabuf, as kernel-tools names its
+        series: "-dmabuf" read as a flavour of the version 7.2.6, so the
+        old kernel was called the running one and nothing was purged."""
+        if not shutil.which("ansible-playbook"):
+            self.skipTest("needs ansible-playbook to evaluate the filters")
+        older = ["linux-headers-7.2.6-dmabuf", "linux-image-7.2.6-dmabuf"]
+        newer = ["linux-headers-7.2.6-dmabuf2", "linux-image-7.2.6-dmabuf2"]
+        stale, running = self._sorted(
+            "7.2.6-dmabuf2", older + newer,
+            "linux-image-7.2.6-dmabuf2: /lib/modules/7.2.6-dmabuf2/kernel")
+        self.assertEqual(running, set(newer))
+        self.assertEqual(stale, set(older))
+        stale, running = self._sorted(
+            "7.2.6-dmabuf", older + newer,
+            "linux-image-7.2.6-dmabuf: /lib/modules/7.2.6-dmabuf/kernel")
+        self.assertEqual(running, set(older))
+        self.assertEqual(stale, set(newer))
+
     def test_modules_no_kernel_package_owns_stop_the_purge(self):
         if not shutil.which("ansible-playbook"):
             self.skipTest("needs ansible-playbook to evaluate the filters")
@@ -550,7 +569,7 @@ class Guard(unittest.TestCase):
             _fake(tmp, "apt-get",
                   f'echo "$@" > "{tmp}/asked"\ncat "{tmp}/plan"\n')
             done = subprocess.run(
-                ["bash", str(GUARD), "7.2.6-070206",
+                ["bash", str(GUARD), "7.2.6-070206-generic",
                  *(self.STALE if stale is None else stale)],
                 env={**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}"},
                 capture_output=True, text=True)
@@ -578,8 +597,8 @@ class Guard(unittest.TestCase):
         self.assertEqual((rc, err), (0, ""))
 
     def test_another_build_of_the_running_version_may_be_purged(self):
-        """The guard is given the running version without its flavour, and
-        7.2.6 is in the name of every 7.2.6-070206 package too."""
+        """The guard is given the running release, and its version, 7.2.6,
+        is in the name of every 7.2.6-070206 package too."""
         mainline = ["linux-headers-7.2.6-070206",
                     "linux-headers-7.2.6-070206-generic",
                     "linux-image-unsigned-7.2.6-070206-generic",
@@ -590,13 +609,35 @@ class Guard(unittest.TestCase):
                 *[f"Purg {p} [7.2.6-070206]" for p in mainline]))
             _fake(tmp, "apt-get", f'cat "{tmp}/plan"\n')
             env = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}"}
-            done = subprocess.run(["bash", str(GUARD), "7.2.6", *mainline],
+            done = subprocess.run(["bash", str(GUARD), "7.2.6-dmabuf", *mainline],
                                   env=env, capture_output=True, text=True)
             self.assertEqual((done.returncode, done.stderr), (0, ""))
             (tmp / "plan").write_text(self._plan(
                 "Purg linux-image-7.2.6-dmabuf [7.2.6-dmabuf.1]"))
-            done = subprocess.run(["bash", str(GUARD), "7.2.6", *mainline],
+            done = subprocess.run(["bash", str(GUARD), "7.2.6-dmabuf", *mainline],
                                   env=env, capture_output=True, text=True)
+            self.assertEqual(done.returncode, 1)
+            self.assertIn("of the running kernel", done.stderr)
+
+    def test_a_build_whose_name_only_starts_the_same_may_be_purged(self):
+        """7.2.6-dmabuf2 given over 7.2.6-dmabuf: "-dmabuf" is not a
+        flavour of the running kernel, it is another kernel."""
+        older = ["linux-image-7.2.6-dmabuf", "linux-headers-7.2.6-dmabuf"]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            _fake(tmp, "apt-get", f'cat "{tmp}/plan"\n')
+            env = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}"}
+            (tmp / "plan").write_text(self._plan(
+                *[f"Purg {p} [7.2.6-dmabuf.1]" for p in older]))
+            done = subprocess.run(
+                ["bash", str(GUARD), "7.2.6-dmabuf2", *older],
+                env=env, capture_output=True, text=True)
+            self.assertEqual((done.returncode, done.stderr), (0, ""))
+            (tmp / "plan").write_text(self._plan(
+                "Purg linux-image-7.2.6-dmabuf2 [7.2.6-dmabuf2.b1]"))
+            done = subprocess.run(
+                ["bash", str(GUARD), "7.2.6-dmabuf2", *older],
+                env=env, capture_output=True, text=True)
             self.assertEqual(done.returncode, 1)
             self.assertIn("of the running kernel", done.stderr)
 
@@ -632,7 +673,7 @@ class Guard(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             _fake(Path(tmp), "apt-get", "echo 'E: broken' >&2\nexit 100\n")
             done = subprocess.run(
-                ["bash", str(GUARD), "7.2.6-070206", *self.STALE],
+                ["bash", str(GUARD), "7.2.6-070206-generic", *self.STALE],
                 env={**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}"},
                 capture_output=True, text=True)
         self.assertNotEqual(done.returncode, 0)

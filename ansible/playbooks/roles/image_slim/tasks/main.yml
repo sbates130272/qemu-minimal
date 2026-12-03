@@ -206,22 +206,27 @@
 # given the first over the second (a kernel-only bake) then called the old
 # kernel's packages the running one's, purged nothing, and failed the check
 # below with two kernels in /boot.
+#
+# And not "the version, then any flavour": 7.2.6-dmabuf2 given over
+# 7.2.6-dmabuf has the version 7.2.6, of which "-dmabuf" reads as a flavour,
+# so the old kernel was again called the running one and nothing was purged.
+# A package is the running kernel's when its name ends in the whole release
+# (linux-image-7.2.6-dmabuf2) or in the release without its flavour, which
+# is how Ubuntu names the headers every flavour shares
+# (linux-headers-7.0.0-43).
 - name: Sort the kernel packages into stale and running
+  vars:
+    image_slim_running_pattern: >-
+      (^|-)({{ ansible_kernel | regex_escape }}|{{
+        ansible_kernel | regex_replace('-[a-z][a-z0-9]*$', '')
+        | regex_escape }})$
   ansible.builtin.set_fact:
-    image_slim_running_kernel_version: >-
-      {{ ansible_kernel | regex_replace('-[a-z][a-z0-9]*$', '') }}
     image_slim_stale_kernel_pkgs: >-
       {{ image_slim_kernel_pkgs.stdout_lines | default([])
-         | reject('search', (ansible_kernel
-                             | regex_replace('-[a-z][a-z0-9]*$', '')
-                             | regex_escape) ~ '(-[a-z][a-z0-9]*)?$')
-         | list }}
+         | reject('search', image_slim_running_pattern) | list }}
     image_slim_running_kernel_pkgs: >-
       {{ image_slim_kernel_pkgs.stdout_lines | default([])
-         | select('search', (ansible_kernel
-                             | regex_replace('-[a-z][a-z0-9]*$', '')
-                             | regex_escape) ~ '(-[a-z][a-z0-9]*)?$')
-         | list }}
+         | select('search', image_slim_running_pattern) | list }}
   when: image_slim_purge_old_kernels | bool
 
 # Which package the modules are in differs by who built the kernel: the
@@ -276,7 +281,7 @@
 - name: Check the kernel purge removes kernels and nothing else
   ansible.builtin.script:
     cmd: >-
-      kernel-purge-guard.sh {{ image_slim_running_kernel_version | quote }}
+      kernel-purge-guard.sh {{ ansible_kernel | quote }}
       {{ image_slim_stale_kernel_pkgs | map('quote') | join(' ') }}
     executable: /bin/bash
   changed_when: false

@@ -266,6 +266,17 @@ All notable changes to this project will be documented in this file.
   the overlay provider is what libibverbs resolves": `ldconfig -p | grep
   -q` under `pipefail` let `grep` leave early and `ldconfig` die of
   SIGPIPE.
+- **A kernel-only run on an image baked at other pins.** `gen-vm --bake
+  --ansible-only --ansible-tags kernel`, and so `quick-start` on a fleet
+  that names a kernel, failed at "Check perftest was built at the pinned
+  commit" when the playbook's perftest or fio pin had moved since the
+  image was baked. Such a run builds neither, so it no longer checks them,
+  and records the commits the image has.
+- **Two builds of one kernel version, again.** A guest moved from
+  `7.2.6-dmabuf` to `7.2.6-dmabuf2` kept both kernels and failed the slim
+  pass: the old one's packages were read as the running kernel's. A
+  package is the running kernel's when its name ends in the whole release,
+  or in the release without its flavour.
 
 - **Two bakes with different collection pins no longer break each other.**
   `gen-vm` installs the Ansible collections a `requirements.yml` names
