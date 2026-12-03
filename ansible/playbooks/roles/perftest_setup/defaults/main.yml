@@ -38,7 +38,7 @@ perftest_setup_ref: "feat/rocm-data-validation-legacy"
 # Empty turns the check off, and that is the only way to turn it off: the
 # role then builds whatever the ref names today and records the commit it
 # found. Not for an image that is published.
-perftest_setup_commit: "e68c74e910451682ba1dc91b96602fbc7afaa372"
+perftest_setup_commit: "6e33b8c523cd4d63f5530801d96887d2aa6c2814"
 
 # ── ROCm ─────────────────────────────────────────
 # Where ROCm is. Either the tree itself or a path whose bin/ is a link into

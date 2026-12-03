@@ -565,3 +565,99 @@ class CollectionsStamp(unittest.TestCase):
         self.assertEqual(self._ensure(), 1)
         self.assertEqual(self._ensure(), 1)
         self.assertFalse(gen_vm._collections_stamp().exists())
+
+
+class CollectionsInUse(unittest.TestCase):
+    """Two checkouts with different pins share a collections directory. A
+    run holds it while its playbook reads from it, and another run with
+    other pins does not install over it."""
+
+    def _ensure_held(self, held):
+        with mock.patch.object(gen_vm.subprocess, "run") as run, \
+             mock.patch.object(gen_vm, "_restore_blocking_stdio"), \
+             contextlib.redirect_stdout(io.StringIO()):
+            env = gen_vm._ensure_ansible_collection(self.ansible, held)
+        return env, run
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.ansible = self.tmp / "ansible"
+        self.ansible.mkdir()
+        (self.ansible / "requirements.yml").write_text("collections: []\n")
+        self.root = self.tmp / "collections"
+        named = mock.patch.dict(
+            os.environ, {"ANSIBLE_COLLECTIONS_PATH": f"{self.root}:/elsewhere"})
+        named.start()
+        self.addCleanup(named.stop)
+        (self.root / "ansible_collections").mkdir(parents=True)
+        self.cache = self.tmp / "cache"
+        env = mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(self.cache)})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def _other_requirements(self):
+        (self.ansible / "requirements.yml").write_text("collections: [y]\n")
+
+    def test_the_same_file_shares_the_directory(self):
+        with contextlib.ExitStack() as first, contextlib.ExitStack() as second:
+            self._ensure_held(first)
+            env, run = self._ensure_held(second)
+            self.assertEqual(env, {})
+            self.assertEqual(run.call_count, 0)
+
+    def test_a_named_directory_in_use_is_not_installed_over(self):
+        with contextlib.ExitStack() as first:
+            self._ensure_held(first)
+            before = gen_vm._collections_stamp().read_text()
+            self._other_requirements()
+            with contextlib.ExitStack() as second, \
+                    self.assertRaises(SystemExit) as stopped:
+                self._ensure_held(second)
+            self.assertIn("ANSIBLE_COLLECTIONS_PATH", str(stopped.exception))
+            self.assertEqual(gen_vm._collections_stamp().read_text(), before)
+
+    def test_the_default_directory_in_use_sends_the_run_to_its_own(self):
+        with mock.patch.dict(os.environ), \
+                mock.patch.object(gen_vm.Path, "home",
+                                  return_value=self.tmp / "home"):
+            del os.environ["ANSIBLE_COLLECTIONS_PATH"]
+            default = self.tmp / "home/.ansible/collections"
+            (default / "ansible_collections").mkdir(parents=True)
+            with contextlib.ExitStack() as first:
+                env, run = self._ensure_held(first)
+                self.assertEqual(env, {})
+                before = gen_vm._collections_stamp().read_text()
+                self._other_requirements()
+                with contextlib.ExitStack() as second:
+                    env, run = self._ensure_held(second)
+                    (private,) = (self.cache / "qemu-tool/collections").iterdir() \
+                        if (self.cache / "qemu-tool/collections").is_dir() \
+                        else (None,)
+                    self.assertEqual(
+                        env["ANSIBLE_COLLECTIONS_PATH"].split(os.pathsep)[0],
+                        str(private))
+                    # galaxy was told the same directory.
+                    self.assertEqual(
+                        run.call_args.kwargs["env"]["ANSIBLE_COLLECTIONS_PATH"],
+                        env["ANSIBLE_COLLECTIONS_PATH"])
+                self.assertEqual(gen_vm._collections_stamp().read_text(), before)
+
+    def test_a_directory_nobody_holds_is_reinstalled_in_place(self):
+        """One checkout whose pin moved: as it always was."""
+        with contextlib.ExitStack() as first:
+            self._ensure_held(first)
+        self._other_requirements()
+        with contextlib.ExitStack() as second:
+            env, run = self._ensure_held(second)
+        self.assertEqual(env, {})
+        self.assertEqual(run.call_count, 1)
+
+    def test_the_playbook_is_given_what_the_install_returned(self):
+        source = (Path(gen_vm.__file__)).read_text()
+        self.assertIn(
+            "collections_env = _ensure_ansible_collection(ansible_dir, held)",
+            source)
+        self.assertIn("ansible_env.update(collections_env)", source)
+

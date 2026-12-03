@@ -1702,12 +1702,12 @@ guests, `helios-tray`, `mi355x-server` and `xio`, guests at 4 vCPU,
 
 **`<backing-ref>` is the guest this repo publishes, and it is not on the
 servers' stamp.** All five fleet files name
-`docker.io/sbates130272/qemu-tool-rocm-golden:20261202.g87502e6`, a dated tag
-of `<publish-ref>`, since 2026-12-01. It was `20261119.g2aea67d` from
-2026-11-19 and `20261117.g481c892` from 2026-11-17, and most of what this
-file records as "the image the fleet files pull" was measured on one of
-those two and names it. See "`20261202.g87502e6`, the image the fleet
-files pull" below. That stamp is the day of the publish and the qemu-minimal
+`docker.io/sbates130272/qemu-tool-rocm-golden:20261202.gfa32148`, a dated tag
+of `<publish-ref>`, since 2026-12-02. It was `20261202.g87502e6` for a day
+before that, `20261119.g2aea67d` from 2026-11-19 and `20261117.g481c892`
+from 2026-11-17, and most of what this file records as "the image the
+fleet files pull" was measured on one of the last two and names it. See
+"`20261202.gfa32148`, the image the fleet files pull" below. That stamp is the day of the publish and the qemu-minimal
 commit the guest was baked from; it is not a batesste-ci-images build and
 never equals one, so the old rule — four refs, one stamp — would refuse
 every fleet that pulls the guest this repo makes. Until 2026-11-17 the three
@@ -1846,8 +1846,35 @@ Plain `gen-vm` with a changed ref re-pulls and removes that one guest's
 overlay, but not the overlays of other guests made on the same backing file
 with `--backing-file`; delete those by hand.
 
-**`20261202.g87502e6`, the image the fleet files pull**, since 2026-12-01
-(the tag's date is UTC). The publish workflow pushed it from main at
+**`20261202.gfa32148`, the image the fleet files pull**, since 2026-12-02.
+The publish workflow pushed it from main at `fa32148` (run 46960013605):
+manifest `sha256:3634d92a2d53...`, also `qm.fa32148` and `latest`. It is
+`20261202.g87502e6` at the same pins with two differences: **its sshd
+takes the published key and no password, and it carries no module-signing
+private key**. It is the first published image of which that is true; see
+"Published ports, and who can reach a stack". In that run the bake's recap
+was `ok=630 failed=0` and the guest check printed `image security: sshd
+takes a key and no password; no module-signing private key` before the
+push.
+
+**Pulled and booted once, by hand, on the dev host, the same day**: one
+guest of the default fleet (an overlay setting `<vm-count>1`, a name
+prefix, `<fleet-prefix>`, 8 vCPU and 6144 MiB), a fresh images directory.
+`quick-start up` and `test --sdxi-test --hipfile-test` both exit 0, recap
+ok=107 failed=0: kernel `7.2.6-dmabuf`, `amdgpu-probe --status` `loaded`,
+ernic 1 moved 65,536,000 bytes, NVMe write/read 148.0/178.0 MiB/s, the
+SDXI copy verified, hipFile read 749.2 MB/s verified and its fio 578.5
+MB/s, `is-system-running` `running`. On that guest `sshd -T` says
+`passwordauthentication no` and `kbdinteractiveauthentication no`, an SSH
+login offering only a password ends `Permission denied (publickey)`, and
+`/var/lib/shim-signed/mok` holds `MOK.der` alone. Each figure is one run,
+with another session's eight-NIC stack running on the host. Not run: two
+guests, the other four fleets, and any lane. The first pull attempt
+failed on the host's network (`network is unreachable`); the second
+worked.
+
+**`20261202.g87502e6`, the image the fleet files pulled for a day before
+it**, from 2026-12-01 (the tag's date is UTC). The publish workflow pushed it from main at
 `87502e6` (run 46782515978, about 25 minutes): manifest
 `sha256:5f0bbaf065c0...`, also `qm.87502e6` and `latest`. It is the first
 published image with the 7.2.6-dmabuf kernel (the io_uring dma-buf
@@ -3758,7 +3785,8 @@ password over SSH, so with one of them a wider `<publish-bind-addr>`, a
 stack rendered before the loopback fix and a guest run on the host all
 expose that login.
 
-**Closed in the bake since 2026-12-02; in the next published image.** The
+**Closed in the bake since 2026-12-02, and in `20261202.gfa32148`, the
+image the fleet files pull.** The
 golden slim play sets `image_slim_ssh_password_login: false`, and
 `image_slim` then:
 
@@ -3790,7 +3818,10 @@ key and no password; no module-signing private key`; an SSH login offering
 only a password ends `Permission denied (publickey)`; `sshd -T` says
 `passwordauthentication no` and `kbdinteractiveauthentication no`;
 `MOK.der` is left and `MOK.priv` is gone; `modinfo -F signer amdgpu` still
-names the key. Not run: a full bake with it, a stack, and any lane.
+names the key. The publish run of `20261202.gfa32148` was then the
+first full bake with it, and a pulled guest of that image in a stack
+refused a password and had no `MOK.priv`; see "`20261202.gfa32148`, the
+image the fleet files pull".
 
 The rules that follow:
 
@@ -5064,6 +5095,33 @@ sha256 in `<collections>/ansible_collections/.qemu-tool-requirements.sha256`
 and skips galaxy when it matches; remove that file to install again. It
 does not notice a collection changed or removed by hand.
 
+**A run holds the collections directory while its playbook reads from
+it**, since 2026-12-02: a shared `flock` on
+`<collections>/.qemu-tool-collections.lock`, kept open by the `ExitStack`
+of `_run_ansible` until the playbook is over; installing takes it
+exclusively. What a run with another `requirements.yml` does when it
+cannot have the lock:
+
+| Directory | Then |
+|---|---|
+| galaxy's default, `~/.ansible/collections` | installs into `$XDG_CACHE_HOME/qemu-tool/collections/<first 12 of the digest>` and gives galaxy and the playbook `ANSIBLE_COLLECTIONS_PATH=<that>:/usr/share/ansible/collections` |
+| one the caller named in `ANSIBLE_COLLECTIONS_PATH` | stops, naming the directory, before a guest is booted |
+
+- A directory nobody holds is reinstalled in place, as it always was: one
+  checkout whose pin moved, and two checkouts that bake in turn.
+- Two runs of one `requirements.yml` share the directory.
+- Two runs that start at the same moment on a directory that needs
+  installing: one installs, the other takes a directory of its own. That
+  is one install more than needed and nothing worse.
+- A private directory is kept, and found again by a later run that is
+  turned away the same way. Nothing removes one.
+- A filesystem with no `flock`, or a directory that cannot be made, is
+  used unheld, as before.
+- Seen with two real processes and a stand-in `ansible-galaxy`: the second,
+  with another file, went to its own directory and left the first's
+  record alone; a third, after the first had finished, reinstalled in
+  place. **Not run**: two real bakes at once.
+
 ## The batesste collection at 4.1.0
 
 `ansible/requirements.yml` pins `sbates130272.batesste` at 4.1.0 since
@@ -5151,9 +5209,12 @@ recorded there. On 2026-11-30 a bake in a worktree that still pinned 3.4.0
 started while a bake of 4.1.0 was in its ROCm play: it reinstalled 3.4.0,
 and the running play, which had the 4.1.0 task list in memory, failed at
 "Install the rocm-version collector script" with `Could not find or access
-'rocm-version.sh'`. The published 4.1.0 has the file. Until `gen-vm` keeps
-collections apart, give a bake its own with `ANSIBLE_COLLECTIONS_PATH=<dir>`:
-`gen-vm` installs into the first entry and the playbook reads from it.
+'rocm-version.sh'`. The published 4.1.0 has the file. `gen-vm` now holds the
+directory while a playbook reads from it and sends the other run to a
+directory of its own; see "`gen-vm` installs the collections once per
+`requirements.yml`". `ANSIBLE_COLLECTIONS_PATH=<dir>` still gives a bake
+its own by hand: `gen-vm` installs into the first entry and the playbook
+reads from it.
 
 **Not run with 4.1.0**: a guest with its devices attached (`quick-start
 test`), so amdgpu binding under this bake and the collector's series
@@ -7518,9 +7579,52 @@ Ubuntu's `perftest` is built without ROCm, so its `ib_send_bw` has no
 `perftest_setup` role and installs them in `/usr/local/bin`. What it builds
 by default is the owner's fork, <https://github.com/sbates130272/perftest>,
 branch `feat/rocm-data-validation-legacy` at
-`e68c74e910451682ba1dc91b96602fbc7afaa372` — the head of the open upstream
+`6e33b8c523cd4d63f5530801d96887d2aa6c2814` — the head of the open upstream
 pull request linux-rdma/perftest#419, which adds `--data_validation` for
 `--use_rocm`. `--enable-rocm` itself is upstream (#418).
+
+**The pin moved on 2026-12-03, from `e68c74e`**, and most of what this
+section records was measured on that commit and names it. The branch had
+been rebased onto upstream master (68 commits ahead of the old pin, 2
+behind), so the old commit was no longer its head and the next bake would
+have stopped at the fetch. What the move found:
+
+- **Upstream gave `--data_validation` a value**, and `usage()` now prints
+  `--data_validation[=async|sync]`. The role's verify step, the guest
+  check and the GPU-memory RDMA play each looked for the text
+  `--data_validation ` with a space after it, so the role built the new
+  tree and then failed its own check. All three take either spelling now
+  (`'--data_validation ' '--data_validation['`), since fleet guests have
+  either build; a longer name that only starts the same,
+  `--data_validation_debug`, is not it. Bare `--data_validation` is the
+  `async` kind, which is what the old flag did, and the play still passes
+  it bare.
+- **The tree declares `_mm_pause` itself** (upstream's 67cb9c1). The
+  role's check says so: `this tree declares _mm_pause by itself, so
+  perftest_setup_mm_pause_workaround can be turned off`. It is still on,
+  which is harmless; turning it off is a change to the role's default, the
+  stamp and the guest check's expected line, left for its own change.
+- **Run, on the dev host, by hand.** The role with the new pin on one
+  guest of `20261202.gfa32148` booted on QEMU's default CPU model, as a
+  bake's is (`run-vm --qemu-arg=-cpu --qemu-arg=qemu64`, no `sse4_2` in
+  the guest): ok=29 failed=0, stamp `commit` the new pin, `simd` `sse4.2`,
+  `device_code` true, libibverbs `/usr/local/lib/libibverbs.so.1.18.66.0`.
+  Then two guests of that image in the default stack (8 vCPU, 6144 MiB),
+  the role applied to both, and `quick-start test --rocm-rdma-test`:
+  `dmabuf` 488.19 MiB/s and `host-alloc` 539.57 MiB/s, each `VALIDATION:
+  PASSED - 7 chunks, 58720256 bytes`, recap ok=94 and ok=71, failed=0.
+  One run each.
+- **Not run**: a bake with it, the guest check's perftest block on a guest
+  (that image's stamp names the old pin, so the block refuses it; the
+  block's two spellings are held by tests against stand-ins), live
+  validation, `ib_read_bw`, and any lane.
+- **The fetch hung once, for 25 minutes, in both guests of the stack**:
+  `git fetch --depth=1` sat in `git-remote-https` while `curl` to GitHub
+  from the same guest answered in two seconds. Killing the transport let
+  the fetch finish. `perftest-fetch.sh` (and its copies for fio, rocm-xio
+  and hipObject) sets no stall timeout; `http.lowSpeedLimit` and
+  `http.lowSpeedTime` on that fetch would turn a hang into a failure. Not
+  changed.
 
 **Both builds are in the image, and which one runs is by path.** The
 archive's package stays, in `/usr/bin`; the ROCm build is in
@@ -8719,7 +8823,24 @@ plays that carry `kernel`:
   `kernel` with `never`, and the live plays.
 - The ansible-setup-test workflow lists the tasks of a kernel-only run and
   fails when it loses the kernel install or a driver build, or gains ROCm,
-  perftest, fio or the base roles. Nothing in CI executes one.
+  perftest, fio or the base roles. No lane that runs on a pull request or
+  a push executes one.
+- **`qemu-minimal-kernel-inject-test.yml` executes one, by dispatch
+  only.** One guest of `rocm-golden.xml` through `quick-start up` with an
+  overlay naming a kernel, `--repo-root` the checkout, then the guest is
+  asked: `uname -r` is the release, one kernel image is installed, amdgpu,
+  `ionic-ernic` and `ernic-p4` are installed under DKMS for it, every
+  module (`sdxi_char` too) resolves for it, and the NIC is `PORT_ACTIVE`
+  with `max_srq` above 0. The kernel is the workflow's three inputs, or
+  with none the playbook's pin, which `scripts/kernel-inject-overlay.py`
+  reads out of `vm-rocm-golden.yml` so the pin has no second copy.
+  **With no input it is the weak form**: the published image already runs
+  the pinned kernel, so the install finds nothing to do and the run shows
+  the pull, the derived image, the driver plays, the slim pass and the
+  boot. The step summary says which form a run was.
+  `tests/test_kernel_inject_lane.py` holds the script to the pin and the
+  lane to dispatch only. It builds with no compiler cache. **It has not
+  run.**
 
 **Three faults the first runs found, each fixed and with a test:**
 
@@ -8743,6 +8864,55 @@ plays that carry `kernel`:
   version now has to end the package name, give or take a flavour, in the
   sort and in `kernel-purge-guard.sh`. A full bake never met it: the kernel
   it replaces is 7.0.
+
+**A fourth, found on 2026-12-02 by the first kernel that is not the
+pinned one**, kernel-tools' `7.2.6-dmabuf2` (the URL of its release
+`linux-7.2.6-dmabuf2-b1`), through `quick-start up` on
+`20261202.gfa32148`: the run got through the kernel install and into the
+driver plays (ok=108) and failed, exit status 141, at "Confirm the overlay
+provider is what libibverbs resolves" in the SRQ + P4 play. That task ran
+`ldconfig -p | grep -q ...` under `pipefail`: `grep -q` leaves at its
+first match and `ldconfig`, which prints more than a pipe holds, can then
+die of SIGPIPE. It is a race in every bake and not the kernel's doing; the
+task now reads the whole output (`grep ... >/dev/null`). The artifact itself
+pulls by digest with `oras` and holds the two packages its manifest says.
+
+**Two more, from the reruns of that kernel on 2026-12-03**, both faults of
+a kernel-only run that the pinned kernel could not show:
+
+- **The record play held perftest and fio to this file's pins.** A
+  kernel-only run builds neither: they are what the image's own bake built,
+  maybe at other pins. `perftest_source_pin` had moved the day before, the
+  image had the old commit, and the run failed at "Check perftest was built
+  at the pinned commit". `golden_kernel_only` (`kernel` among
+  `ansible_run_tags`, and neither `install` nor `all`) now skips the two
+  checks, and the stamp records the commits the image has, read from
+  `/etc/perftest-rocm.json` and `/etc/fio-hipfile.json`. A bake holds both,
+  as before.
+- **The purge took `7.2.6-dmabuf` for a flavour of `7.2.6`.** The running
+  kernel was matched by its release without the flavour, `7.2.6-dmabuf2`
+  less `-dmabuf2`, at the end of a package name. That is `7.2.6`, and
+  `linux-image-7.2.6-dmabuf`'s name ends in `7.2.6` plus a flavour, so the
+  image's old kernel was kept as "the running one" and the slim pass failed
+  at "Check what the kernel purge left". A package is the running kernel's
+  now when its name ends in the whole release, or in the release without
+  its flavour and nothing after. `kernel-purge-guard.sh` takes the whole
+  release and applies the same rule.
+
+**With the three fixed the `dmabuf2` run passed**, the same day, on the dev
+host: `quick-start up` on `20261202.gfa32148` with the kernel named by URL
+and checksum, one guest, exit 0 in 12 m 17 s, the kernel-only run ok=283
+failed=0. The guest: `uname -r` is `7.2.6-dmabuf2`, the only kernel in
+`/boot` and `/lib/modules`; amdgpu, `ernic-p4` and `ionic-ernic` installed
+for it under DKMS; `iov_iter_dmabuf_cur` in `/proc/kallsyms`; `max_srq`
+256, `PORT_ACTIVE`, `amdgpu-probe --status` `loaded`, `is-system-running`
+`running`; the stamp names `7.2.6-dmabuf2` and the perftest commit the
+image has (`e68c74e`). `quick-start test --sdxi-test --hipfile-test` exit
+0, ok=107 failed=0: the SDXI copy verified, hipFile read 455.2 MB/s
+verified, hipFile fio 489.8 MB/s. One run. Not run: the guest check on that
+guest, the directory form (`<bake-kernel-debs>`) with the packages `oras`
+pulled, the `dmabuf1` artifact (the pinned kernel's packages under another
+name), the dma-buf I/O itself, and the lane.
 
 **`quick-start` gives a fleet's guests the kernel it names.**
 `quick_start.derive_kernel_image()`, called from `make_overlays()`:

@@ -4,7 +4,7 @@
 # Regenerate after changing qemu/stacks/mi355x-server.xml:
 #   qemu-tool gen-compose --xml qemu/stacks/mi355x-server.xml
 #
-# xml-sha256: 00087b8555bbcc383c28e35bec1dc9326e24c57fa4fa2e0c4ab2559865cd3141  # pre-commit: ignore
+# xml-sha256: 79aa5b0b6c9ba234bb75310b29f6e45940dd8d1873db72937babe9e52b203658  # pre-commit: ignore
 
 x-logging: &logging
   driver: json-file

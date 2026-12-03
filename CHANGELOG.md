@@ -198,12 +198,18 @@ All notable changes to this project will be documented in this file.
   unit-tested and rendered through `generate_stack`), a translating IOMMU, and
   any lane.
 
+- **A CI lane that boots a guest on an injected kernel**,
+  `qemu-minimal-kernel-inject-test.yml`, run by hand: `quick-start up`
+  with a fleet that names a kernel, then the guest is asked which kernel
+  it runs and whether its drivers are built for it.
+
 ### Changed
 
-- **The fleets pull the guest image `20261202.g87502e6`** (was
+- **The fleets pull the guest image `20261202.gfa32148`** (was
   `20261119.g2aea67d`), in all five fleet files. It is the first published
   image with the 7.2.6-dmabuf kernel, the 4.1.0 collection's guest and the
-  unit that mounts a `--filesystem` share. A host that ran `quick-start`
+  unit that mounts a `--filesystem` share, and the first whose sshd takes
+  no password. A host that ran `quick-start`
   before this has guest disks on the old image: run it once with
   `--clean-overlays`.
 
@@ -250,13 +256,43 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **The golden bake builds perftest at the branch's new head**,
+  `6e33b8c`. The branch was rebased onto upstream, so the old pin was no
+  longer its head and a bake would have stopped at the fetch. Upstream
+  now prints the flag as `--data_validation[=async|sync]`; the role, the
+  guest check and `quick-start --rocm-rdma-test` accept that and the
+  older spelling.
+- **A golden bake no longer fails at random with status 141** in "Confirm
+  the overlay provider is what libibverbs resolves": `ldconfig -p | grep
+  -q` under `pipefail` let `grep` leave early and `ldconfig` die of
+  SIGPIPE.
+- **A kernel-only run on an image baked at other pins.** `gen-vm --bake
+  --ansible-only --ansible-tags kernel`, and so `quick-start` on a fleet
+  that names a kernel, failed at "Check perftest was built at the pinned
+  commit" when the playbook's perftest or fio pin had moved since the
+  image was baked. Such a run builds neither, so it no longer checks them,
+  and records the commits the image has.
+- **Two builds of one kernel version, again.** A guest moved from
+  `7.2.6-dmabuf` to `7.2.6-dmabuf2` kept both kernels and failed the slim
+  pass: the old one's packages were read as the running kernel's. A
+  package is the running kernel's when its name ends in the whole release,
+  or in the release without its flavour.
+
+- **Two bakes with different collection pins no longer break each other.**
+  `gen-vm` installs the Ansible collections a `requirements.yml` names
+  into one shared directory, and a bake started from another checkout
+  replaced them under a playbook that was running, which then failed on a
+  file that was gone. A run now holds the directory while its playbook
+  reads from it; a run with other pins that finds it held installs into a
+  directory of its own under `~/.cache/qemu-tool/collections`.
+
 - **The golden image's sshd no longer accepts a password.** The image is
   published with its account's password beside it, and the account has
   passwordless sudo, so a guest's sshd was open to anyone who could reach
   it. The bake now ends with password and keyboard-interactive login off,
   and the guest check refuses an image that takes one. The published key,
   which `qemu-tool ssh` uses, is the way in; the password still works on
-  the console. In the next published image.
+  the console. In the published image from `20261202.gfa32148`.
 - **The module-signing private key is no longer in the golden image.**
   DKMS left `/var/lib/shim-signed/mok/MOK.priv` in the image it was
   published with. The slim pass removes it and the guest check refuses an
