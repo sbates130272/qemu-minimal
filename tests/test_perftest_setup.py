@@ -845,10 +845,15 @@ class Role(unittest.TestCase):
         cmd = check["ansible.builtin.shell"]["cmd"]
         block = CHECK.read_text()
         quickstart = QUICKSTART.read_text()
-        for needle in ("'--use_rocm=<rocm device id>'", "'--data_validation '"):
-            self.assertIn(needle, cmd)
-            self.assertIn(needle, block)
-            self.assertIn(needle, quickstart)
+        for text in (cmd, block, quickstart):
+            self.assertIn("'--use_rocm=<rocm device id>'", text)
+        # Both spellings of the flag: bare until upstream gave it a value,
+        # "[=async|sync]" since. Fleet guests have either build.
+        both = "'--data_validation ' '--data_validation['"
+        self.assertIn(both, cmd)
+        self.assertIn(both, block)
+        self.assertIn("*'--data_validation '*|*'--data_validation['*)",
+                      quickstart)
         self.assertIn("'--use_rocm_dmabuf'", cmd)
 
     def test_the_stamp_records_the_build_and_only_after_the_check(self):
@@ -1739,7 +1744,7 @@ HELP = """\
 """
 TOOLS = ("ib_send_bw", "ib_send_lat", "ib_write_bw", "ib_write_lat",
          "ib_read_bw", "ib_read_lat")
-COMMIT = "e68c74e910451682ba1dc91b96602fbc7afaa372"
+COMMIT = "6e33b8c523cd4d63f5530801d96887d2aa6c2814"
 
 
 @unittest.skipUnless(shutil.which("bash") and shutil.which("python3"),
@@ -1904,6 +1909,22 @@ class GuestCheck(unittest.TestCase):
         self._tool(self.prefix / "bin/ib_send_bw", HELP)
         self._tool(self.prefix / "bin/ib_write_bw",
                    HELP.replace("--data_validation ", "--no_validation "))
+        self._fails("does not offer --data_validation")
+
+    def test_the_flag_with_a_value_is_the_flag_too(self):
+        """Upstream gave it one: usage() prints --data_validation[=...]."""
+        valued = HELP.replace("--data_validation  Enable",
+                              "--data_validation[=async|sync]  Enable")
+        self.assertNotEqual(valued, HELP)
+        for tool in ("ib_send_bw", "ib_write_bw", "ib_read_bw"):
+            self._tool(self.prefix / "bin" / tool, valued)
+        done = self._run()
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_a_longer_name_is_not_the_flag(self):
+        self._tool(self.prefix / "bin/ib_write_bw",
+                   HELP.replace("--data_validation ",
+                                "--data_validation_debug "))
         self._fails("does not offer --data_validation")
 
     def test_dmabuf_is_asked_for_only_when_the_build_has_it(self):

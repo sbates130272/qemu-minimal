@@ -7579,9 +7579,52 @@ Ubuntu's `perftest` is built without ROCm, so its `ib_send_bw` has no
 `perftest_setup` role and installs them in `/usr/local/bin`. What it builds
 by default is the owner's fork, <https://github.com/sbates130272/perftest>,
 branch `feat/rocm-data-validation-legacy` at
-`e68c74e910451682ba1dc91b96602fbc7afaa372` — the head of the open upstream
+`6e33b8c523cd4d63f5530801d96887d2aa6c2814` — the head of the open upstream
 pull request linux-rdma/perftest#419, which adds `--data_validation` for
 `--use_rocm`. `--enable-rocm` itself is upstream (#418).
+
+**The pin moved on 2026-12-03, from `e68c74e`**, and most of what this
+section records was measured on that commit and names it. The branch had
+been rebased onto upstream master (68 commits ahead of the old pin, 2
+behind), so the old commit was no longer its head and the next bake would
+have stopped at the fetch. What the move found:
+
+- **Upstream gave `--data_validation` a value**, and `usage()` now prints
+  `--data_validation[=async|sync]`. The role's verify step, the guest
+  check and the GPU-memory RDMA play each looked for the text
+  `--data_validation ` with a space after it, so the role built the new
+  tree and then failed its own check. All three take either spelling now
+  (`'--data_validation ' '--data_validation['`), since fleet guests have
+  either build; a longer name that only starts the same,
+  `--data_validation_debug`, is not it. Bare `--data_validation` is the
+  `async` kind, which is what the old flag did, and the play still passes
+  it bare.
+- **The tree declares `_mm_pause` itself** (upstream's 67cb9c1). The
+  role's check says so: `this tree declares _mm_pause by itself, so
+  perftest_setup_mm_pause_workaround can be turned off`. It is still on,
+  which is harmless; turning it off is a change to the role's default, the
+  stamp and the guest check's expected line, left for its own change.
+- **Run, on the dev host, by hand.** The role with the new pin on one
+  guest of `20261202.gfa32148` booted on QEMU's default CPU model, as a
+  bake's is (`run-vm --qemu-arg=-cpu --qemu-arg=qemu64`, no `sse4_2` in
+  the guest): ok=29 failed=0, stamp `commit` the new pin, `simd` `sse4.2`,
+  `device_code` true, libibverbs `/usr/local/lib/libibverbs.so.1.18.66.0`.
+  Then two guests of that image in the default stack (8 vCPU, 6144 MiB),
+  the role applied to both, and `quick-start test --rocm-rdma-test`:
+  `dmabuf` 488.19 MiB/s and `host-alloc` 539.57 MiB/s, each `VALIDATION:
+  PASSED - 7 chunks, 58720256 bytes`, recap ok=94 and ok=71, failed=0.
+  One run each.
+- **Not run**: a bake with it, the guest check's perftest block on a guest
+  (that image's stamp names the old pin, so the block refuses it; the
+  block's two spellings are held by tests against stand-ins), live
+  validation, `ib_read_bw`, and any lane.
+- **The fetch hung once, for 25 minutes, in both guests of the stack**:
+  `git fetch --depth=1` sat in `git-remote-https` while `curl` to GitHub
+  from the same guest answered in two seconds. Killing the transport let
+  the fetch finish. `perftest-fetch.sh` (and its copies for fio, rocm-xio
+  and hipObject) sets no stall timeout; `http.lowSpeedLimit` and
+  `http.lowSpeedTime` on that fetch would turn a hang into a failure. Not
+  changed.
 
 **Both builds are in the image, and which one runs is by path.** The
 archive's package stays, in `/usr/bin`; the ROCm build is in
@@ -8821,6 +8864,20 @@ plays that carry `kernel`:
   version now has to end the package name, give or take a flavour, in the
   sort and in `kernel-purge-guard.sh`. A full bake never met it: the kernel
   it replaces is 7.0.
+
+**A fourth, found on 2026-12-02 by the first kernel that is not the
+pinned one**, kernel-tools' `7.2.6-dmabuf2` (the URL of its release
+`linux-7.2.6-dmabuf2-b1`), through `quick-start up` on
+`20261202.gfa32148`: the run got through the kernel install and into the
+driver plays (ok=108) and failed, exit status 141, at "Confirm the overlay
+provider is what libibverbs resolves" in the SRQ + P4 play. That task ran
+`ldconfig -p | grep -q ...` under `pipefail`: `grep -q` leaves at its
+first match and `ldconfig`, which prints more than a pipe holds, can then
+die of SIGPIPE. It is a race in every bake and not the kernel's doing; the
+task now reads the whole output (`grep ... >/dev/null`). **The `dmabuf2`
+run has not been repeated since**, so a kernel the image does not already
+have is still not shown to install through this path. The artifact itself
+pulls by digest with `oras` and holds the two packages its manifest says.
 
 **`quick-start` gives a fleet's guests the kernel it names.**
 `quick_start.derive_kernel_image()`, called from `make_overlays()`:

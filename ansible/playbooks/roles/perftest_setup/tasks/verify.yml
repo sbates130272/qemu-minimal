@@ -23,17 +23,20 @@
         fi
       done
 
-      # The flags the build exists for, by the text usage() prints.
+      # The flags the build exists for, by the text usage() prints: the
+      # tool, then the text, then any other spelling of the same flag.
       offers() {
         help=$("$bin/$1" --help 2>&1 || true)
-        case "$help" in
-          *"$2"*) ;;
-          *)
-            echo "$bin/$1 --help does not offer $2" >&2
-            printf '%s\n' "$help" | tail -5 >&2
-            exit 1
-            ;;
-        esac
+        tool=$1
+        shift
+        for text in "$@"; do
+          case "$help" in
+            *"$text"*) return 0 ;;
+          esac
+        done
+        echo "$bin/$tool --help does not offer $1" >&2
+        printf '%s\n' "$help" | tail -5 >&2
+        exit 1
       }
       for tool in ib_send_bw ib_write_bw ib_read_bw; do
         offers "$tool" '--use_rocm=<rocm device id>'
@@ -41,9 +44,12 @@
         offers "$tool" '--use_rocm_dmabuf'
         {% endif %}
       done
-      # Listed by every bandwidth tool; honoured by these two.
-      offers ib_write_bw '--data_validation '
-      offers ib_read_bw '--data_validation '
+      # Listed by every bandwidth tool; honoured by these two. Two
+      # spellings: the flag took no value until upstream gave it one, and
+      # usage() then prints "--data_validation[=async|sync]". A longer name
+      # that only starts the same (--data_validation_debug) is not it.
+      offers ib_write_bw '--data_validation ' '--data_validation['
+      offers ib_read_bw '--data_validation ' '--data_validation['
 
       # Linked against the guest's ROCm, and every library found.
       # No "grep -q" at the end of a pipe in this script: under pipefail a

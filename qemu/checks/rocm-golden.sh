@@ -1341,21 +1341,27 @@ fi
 
 # The flags the build exists for, by the text usage() prints. The help exits
 # non-zero by design, so the output is what is tested.
+# The tool, then the text, then any other spelling of the same flag.
 _pt_offers() {
     _pt_help=$("${_pt_prefix}/bin/$1" --help < /dev/null 2>&1 || true)
-    case "${_pt_help}" in
-        *"$2"*) ;;
-        *)
-            echo "ERROR: perftest: ${_pt_prefix}/bin/$1 --help does not" \
-                 "offer $2" >&2
-            printf '%s\n' "${_pt_help}" | tail -5 >&2
-            exit 1
-            ;;
-    esac
+    _pt_asked=$1
+    shift
+    for _pt_text in "$@"; do
+        case "${_pt_help}" in
+            *"${_pt_text}"*) return 0 ;;
+        esac
+    done
+    echo "ERROR: perftest: ${_pt_prefix}/bin/${_pt_asked} --help does not" \
+         "offer $1" >&2
+    printf '%s\n' "${_pt_help}" | tail -5 >&2
+    exit 1
 }
+# --data_validation in either spelling: it took no value until upstream gave
+# it one, and usage() then prints "--data_validation[=async|sync]". A longer
+# name that only starts the same (--data_validation_debug) is not it.
 for _pt_tool in ib_send_bw ib_write_bw ib_read_bw; do
     _pt_offers "${_pt_tool}" '--use_rocm=<rocm device id>'
-    _pt_offers "${_pt_tool}" '--data_validation '
+    _pt_offers "${_pt_tool}" '--data_validation ' '--data_validation['
     if [ "${_pt_dmabuf}" = true ]; then
         _pt_offers "${_pt_tool}" '--use_rocm_dmabuf'
     fi

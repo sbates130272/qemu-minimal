@@ -672,8 +672,11 @@
     - name: Confirm the overlay provider is what libibverbs resolves
       ansible.builtin.shell: |
         set -euo pipefail
-        ldconfig -p | grep -q '/usr/local/lib/libibverbs\.so'
-        ldd "$(command -v ibv_devinfo)" | grep -q '/usr/local/lib/libibverbs'
+        # Not grep -q: it exits at the first match, and under pipefail a
+        # writer that is still writing then dies of SIGPIPE and fails the
+        # task with status 141. ldconfig -p prints more than a pipe holds.
+        ldconfig -p | grep '/usr/local/lib/libibverbs\.so' >/dev/null
+        ldd "$(command -v ibv_devinfo)" | grep '/usr/local/lib/libibverbs' >/dev/null
         ls /usr/local/lib/libibverbs/libionic-rdmav*.so
       args:
         executable: /bin/bash
@@ -955,7 +958,7 @@
     # qemu/checks/rocm-golden.sh then refuses.
     perftest_source_repo: https://github.com/sbates130272/perftest.git
     perftest_source_ref: feat/rocm-data-validation-legacy
-    perftest_source_pin: &perftest_source_pin "e68c74e910451682ba1dc91b96602fbc7afaa372"  # feat/rocm-data-validation-legacy
+    perftest_source_pin: &perftest_source_pin "6e33b8c523cd4d63f5530801d96887d2aa6c2814"  # feat/rocm-data-validation-legacy
     perftest_setup_repo: "{{ perftest_source_repo }}"
     perftest_setup_ref: "{{ perftest_source_ref }}"
     perftest_setup_commit: "{{ perftest_source_pin }}"

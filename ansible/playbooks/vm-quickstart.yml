@@ -1752,7 +1752,16 @@
             exit 1
           fi
           help=$("${exe}" --help 2>&1 || true)
-          for flag in '--use_rocm=<rocm device id>' '--data_validation ' {{
+          # --data_validation in either spelling: an image baked before
+          # upstream gave the flag a value prints it bare, one baked after
+          # prints "--data_validation[=async|sync]".
+          case "${help}" in
+            *'--data_validation '*|*'--data_validation['*) ;;
+            *) echo "${exe} does not offer --data_validation: it was built" \
+                    "without it (${stamp} records the build)"
+               exit 1 ;;
+          esac
+          for flag in '--use_rocm=<rocm device id>' {{
               quickstart_rocm_rdma_how.flags | map('quote') | join(' ') }}; do
             case "${help}" in
               *"${flag}"*) ;;

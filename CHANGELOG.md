@@ -256,6 +256,17 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **The golden bake builds perftest at the branch's new head**,
+  `6e33b8c`. The branch was rebased onto upstream, so the old pin was no
+  longer its head and a bake would have stopped at the fetch. Upstream
+  now prints the flag as `--data_validation[=async|sync]`; the role, the
+  guest check and `quick-start --rocm-rdma-test` accept that and the
+  older spelling.
+- **A golden bake no longer fails at random with status 141** in "Confirm
+  the overlay provider is what libibverbs resolves": `ldconfig -p | grep
+  -q` under `pipefail` let `grep` leave early and `ldconfig` die of
+  SIGPIPE.
+
 - **Two bakes with different collection pins no longer break each other.**
   `gen-vm` installs the Ansible collections a `requirements.yml` names
   into one shared directory, and a bake started from another checkout
