@@ -19,17 +19,6 @@ All notable changes to this project will be documented in this file.
   of the installed version's tag. The site has the steps as a page, under a
   new Quick Start tab, with a walk-through of the helios guest.
 
-### Changed
-
-- **The install advice is what a fresh Ubuntu 26.04 host needed.** The hints
-  of `qemu-tool check` and `quick-start` name packages (`docker.io`,
-  `docker-compose-v2`, `oras`, `qemu-utils`), install Ansible with uv and
-  no longer send a reader to Ansible Galaxy, which the default quick start
-  does not need; a `/dev/kvm` failure gives the `usermod` command. The
-  "oras 1.3.4 or later" requirement is gone: Ubuntu's 1.3.0 pulls the image
-  and its keypair. The README and the package's PyPI page install with uv
-  from PyPI.
-
 - **A kernel of your own in the guests.** Three fleet elements name it,
   `<bake-kernel-url>` with `<bake-kernel-sha256>`, or `<bake-kernel-debs>`,
   and `<bake-kernel-release>`; `gen-vm` has `--kernel-url`,
@@ -228,6 +217,15 @@ All notable changes to this project will be documented in this file.
   it runs and whether its drivers are built for it.
 
 ### Changed
+
+- **The install advice is what a fresh Ubuntu 26.04 host needed.** The hints
+  of `qemu-tool check` and `quick-start` name packages (`docker.io`,
+  `docker-compose-v2`, `oras`, `qemu-utils`), install Ansible with uv and
+  no longer send a reader to Ansible Galaxy, which the default quick start
+  does not need; a `/dev/kvm` failure gives the `usermod` command. The
+  "oras 1.3.4 or later" requirement is gone: Ubuntu's 1.3.0 pulls the image
+  and its keypair. The README and the package's PyPI page install with uv
+  from PyPI.
 
 - **The fleets pull the guest image `20261202.gfa32148`** (was
   `20261119.g2aea67d`), in all five fleet files. It is the first published

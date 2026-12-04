@@ -8945,7 +8945,10 @@ plays that carry `kernel`:
   `getpass.getuser()` names, which reads those variables before it asks
   the system. `gen_vm._controller_user_env` now puts `LOGNAME`, the user
   the process runs as, into the playbook's environment when it names
-  none. **It has not passed yet.**
+  none. **With that it passed**, dispatched on the fix's branch with the
+  same kernel (run 47360724708): the kernel-only run ok=283 failed=0, and
+  the guest's kernel, one installed image, the DKMS drivers and the NIC
+  all as asked. It has not run with no input.
 
 **Three faults the first runs found, each fixed and with a test:**
 
