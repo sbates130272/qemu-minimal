@@ -1,31 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="100%" role="img" aria-label="hipFile NVMe-oF trend">
 <rect x="0.5" y="0.5" width="559" height="249" rx="10" fill="none" stroke="#7a859455"/>
 <text x="16" y="26" fill="#d63384" font-family="system-ui,sans-serif" font-size="15" font-weight="700">hipFile NVMe-oF</text>
-<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 83.3 MB/s</text>
+<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 120 MB/s</text>
 <line x1="92" y1="216.0" x2="544" y2="216.0" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="220.0" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">0</text>
 <line x1="92" y1="137.3" x2="544" y2="137.3" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="141.3" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">97 MB/s</text>
 <line x1="92" y1="58.6" x2="544" y2="58.6" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="62.6" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">194 MB/s</text>
-<line x1="92" y1="117.1" x2="544" y2="117.1" stroke="#d63384" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
-<polyline fill="none" stroke="#d63384" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,58.6 138.0,118.6 144.1,153.4 192.3,150.4 249.3,67.5 318.0,133.2 319.9,107.3 390.1,100.0 395.5,60.2 428.6,119.4 464.0,121.1 492.6,161.4 532.5,64.3 537.4,119.4 544.0,148.4"/>
+<line x1="92" y1="122.9" x2="544" y2="122.9" stroke="#d63384" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
+<polyline fill="none" stroke="#d63384" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,58.6 137.8,118.6 143.9,153.4 191.8,150.4 248.5,67.5 316.9,133.2 318.8,107.3 388.6,100.0 394.0,60.2 427.0,119.4 462.2,121.1 490.6,161.4 530.4,64.3 535.2,119.4 541.8,148.4 544.0,118.6"/>
 <circle cx="92.0" cy="58.6" r="2.5" fill="#d63384"/>
-<circle cx="138.0" cy="118.6" r="2.5" fill="#d63384"/>
-<circle cx="144.1" cy="153.4" r="2.5" fill="#d63384"/>
-<circle cx="192.3" cy="150.4" r="2.5" fill="#d63384"/>
-<circle cx="249.3" cy="67.5" r="2.5" fill="#d63384"/>
-<circle cx="318.0" cy="133.2" r="2.5" fill="#d63384"/>
-<circle cx="319.9" cy="107.3" r="2.5" fill="#d63384"/>
-<circle cx="390.1" cy="100.0" r="2.5" fill="#d63384"/>
-<circle cx="395.5" cy="60.2" r="2.5" fill="#d63384"/>
-<circle cx="428.6" cy="119.4" r="2.5" fill="#d63384"/>
-<circle cx="464.0" cy="121.1" r="2.5" fill="#d63384"/>
-<circle cx="492.6" cy="161.4" r="2.5" fill="#d63384"/>
-<circle cx="532.5" cy="64.3" r="2.5" fill="#d63384"/>
-<circle cx="537.4" cy="119.4" r="2.5" fill="#d63384"/>
-<circle cx="544.0" cy="148.4" r="4.5" fill="#d63384"/>
+<circle cx="137.8" cy="118.6" r="2.5" fill="#d63384"/>
+<circle cx="143.9" cy="153.4" r="2.5" fill="#d63384"/>
+<circle cx="191.8" cy="150.4" r="2.5" fill="#d63384"/>
+<circle cx="248.5" cy="67.5" r="2.5" fill="#d63384"/>
+<circle cx="316.9" cy="133.2" r="2.5" fill="#d63384"/>
+<circle cx="318.8" cy="107.3" r="2.5" fill="#d63384"/>
+<circle cx="388.6" cy="100.0" r="2.5" fill="#d63384"/>
+<circle cx="394.0" cy="60.2" r="2.5" fill="#d63384"/>
+<circle cx="427.0" cy="119.4" r="2.5" fill="#d63384"/>
+<circle cx="462.2" cy="121.1" r="2.5" fill="#d63384"/>
+<circle cx="490.6" cy="161.4" r="2.5" fill="#d63384"/>
+<circle cx="530.4" cy="64.3" r="2.5" fill="#d63384"/>
+<circle cx="535.2" cy="119.4" r="2.5" fill="#d63384"/>
+<circle cx="541.8" cy="148.4" r="2.5" fill="#d63384"/>
+<circle cx="544.0" cy="118.6" r="4.5" fill="#d63384"/>
 <text x="92" y="238" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-26</text>
-<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">15 readings</text>
+<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">16 readings</text>
 <text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-04</text>
 </svg>
