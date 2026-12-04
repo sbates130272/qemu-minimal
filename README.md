@@ -48,7 +48,7 @@
 
 <!-- What the rocm-golden guest is baked with: pins in ansible/playbooks/vm-rocm-golden.yml and <bake-release> in qemu/stacks/rocm-golden.xml -->
 [![Golden Guest OS](https://img.shields.io/badge/rocm--golden-Ubuntu%20resolute-blueviolet?style=flat-square&logo=ubuntu)](qemu/stacks/rocm-golden.xml)
-[![Golden Kernel](https://img.shields.io/badge/kernel-7.2.6--dmabuf-blueviolet?style=flat-square&logo=linux)](https://github.com/sbates130272/kernel-tools/releases/tag/golden-kernel-7.2.6-dmabuf-1)
+[![Golden DMA-buf Kernel](https://img.shields.io/badge/dma--buf%20kernel-7.2.6--dmabuf3-blueviolet?style=flat-square&logo=linux)](https://github.com/sbates130272/kernel-tools/releases/tag/linux-7.2.6-dmabuf3-b1)
 [![Golden ROCm](https://img.shields.io/badge/ROCm-10.2-blueviolet?style=flat-square)](ansible/playbooks/vm-rocm-golden.yml)
 [![Golden amdgpu](https://img.shields.io/badge/amdgpu--dkms-31.70-blueviolet?style=flat-square)](ansible/playbooks/vm-rocm-golden.yml)
 [![Golden ernic driver](https://img.shields.io/badge/ionic%20%2B%20SRQ%20%2B%20P4-90434a2-blueviolet?style=flat-square)](https://github.com/ROCm/rocm-ernic/commit/90434a237232275fc8002cb3a6b5121ba836c594)
@@ -1481,10 +1481,11 @@ port at run time.
 
 ### A kernel of your own
 
-The golden image boots the kernel its playbook pins. To test another, name
-it in a fleet file and the guests boot that one, with every driver the image
-carries (amdgpu, the RDMA NIC, P4 and SDXI) built for it. Three elements,
-all unset in the shipped fleet files:
+The golden image, `rocm-golden`, boots the mainline build of the kernel
+version its playbook pins. To test another kernel, name it in a fleet file
+and the guests boot that one, with every driver the image carries (amdgpu,
+the RDMA NIC, P4 and SDXI) built for it. Three elements, all unset in the
+shipped fleet files:
 
 ```xml
 <fleet xmlns="http://qemu-tool/fleet/1.0">
@@ -1495,13 +1496,39 @@ all unset in the shipped fleet files:
 ```
 
 or, for a kernel built on this host, `<bake-kernel-debs>` naming the
-directory of packages in place of the URL and its checksum. Each has a
-flag on `gen-vm` that wins: `--kernel-url`, `--kernel-sha256`,
-`--kernel-debs` and `--kernel-release`.
+directory of packages in place of the URL and its checksum; or, for a
+kernel published as an OCI artifact of those packages, `<bake-kernel-ref>`
+naming it by digest (`registry/repository[:tag]@sha256:...`), which
+qemu-tool pulls with `oras`. A tag without a digest is refused, since a tag
+can be moved. Each has a flag on `gen-vm` that wins: `--kernel-url`,
+`--kernel-sha256`, `--kernel-debs`, `--kernel-ref` and `--kernel-release`.
+
+#### The dma-buf image
+
+A second image is published beside `rocm-golden`:
+`docker.io/sbates130272/qemu-tool-rocm-golden-dma-buf`. It is the same bake
+with one difference, its kernel: v7.2.6 plus the io_uring dma-buf storage
+series, built by [kernel-tools](https://github.com/sbates130272/kernel-tools)
+and published to Docker Hub as an artifact. Its settings are
+`qemu/bake/rocm-golden-dma-buf.xml`, an overlay on the default fleet that
+names the kernel by digest. The publish workflow bakes `rocm-golden`,
+publishes it, and then makes this image from that bake:
+
+```bash
+qemu-tool gen-vm --bake --ansible-only --ansible-tags kernel \
+    --xml qemu/stacks/rocm-golden.xml --xml qemu/bake/rocm-golden-dma-buf.xml \
+    --derive-from /var/lib/qemu-tool/images/rocm-golden-backing.qcow2
+```
+
+`--derive-from` runs the playbook in a copy-on-write image of the bake,
+which is not written to, and compaction then makes the result one
+standalone file. To run a local stack on that kernel, give `quick-start`
+the same two files; it installs the kernel into a copy of the published
+`rocm-golden` image, as below.
 
 | Command | What the kernel settings do |
 |---|---|
-| `qemu-tool gen-vm --bake --xml ...` | The whole bake, from the cloud image, with that kernel in place of the pinned one |
+| `qemu-tool gen-vm --bake --xml ...` | The whole bake, from the cloud image, with that kernel in place of the mainline build |
 | `qemu-tool gen-vm --bake --ansible-only --ansible-tags kernel --xml ...` | A kernel-only run against an image already baked: the kernel is installed, each driver is built for it, the image's record is rewritten and the old kernel is purged. Nothing else is built again |
 | `qemu-tool quick-start --xml qemu/stacks/rocm-golden.xml --xml kernel.xml` | `up` pulls the published image, makes a copy-on-write image on top of it, runs the kernel-only run in that, and boots the guests as overlays of it. Made once for each kernel, in the images directory, and found again by later runs |
 
@@ -1530,9 +1557,12 @@ driver sources are downloaded in the guest. Guest disks made before the kernel w
 overlays of the published image; `up` stops and asks for `--clean-overlays`
 when it finds one.
 
-The guest check, `qemu/checks/rocm-golden.sh`, is the published image's: it
-requires the kernel that image pins, with the io_uring dma-buf series, and
-fails an image given another.
+The guest check, `qemu/checks/rocm-golden.sh`, is the published images'. By
+default it is `rocm-golden`'s: it fails a guest that was given a kernel, or
+whose kernel carries the io_uring dma-buf series. With
+`ROCM_GOLDEN_EXPECT_DMABUF=yes` in its environment it is the dma-buf
+image's: the kernel has to be the one the bake was given, carry the series
+and report `IORING_FEAT_REGBUF_TYPES`.
 
 [qemu-tool-action](https://github.com/sbates130272/qemu-tool-action) has
 `kernel-url`, `kernel-sha256`, `kernel-debs` and `kernel-release` inputs
@@ -1754,6 +1784,8 @@ takes every stack on the system.
 | `--kernel-url URL` | `<bake-kernel-url>`, else the playbook's kernel | With `--bake`: a tar file of `linux-image` and `linux-headers` packages to install in place of the kernel the playbook pins |
 | `--kernel-sha256 HEX` | `<bake-kernel-sha256>` | The sha256 of that file, checked in the guest before it is unpacked |
 | `--kernel-debs DIR` | `<bake-kernel-debs>` | In place of `--kernel-url`: a directory of those packages on this host |
+| `--kernel-ref OCI_REF` | `<bake-kernel-ref>` | In place of either: an OCI artifact of those packages, named by digest and pulled with `oras` on this host |
+| `--derive-from FILE` | — | With `--bake --ansible-only`: run the playbook in a copy-on-write image of this baked image, and make the result standalone when it is compacted |
 | `--kernel-release RELEASE` | `<bake-kernel-release>` | The `uname -r` the kernel boots as; the bake fails unless the guest comes back on it |
 | `--ansible-tags TAGS` | every play | Limit the playbook to these tags; `kernel` with `--bake --ansible-only` puts another kernel into an image already baked |
 

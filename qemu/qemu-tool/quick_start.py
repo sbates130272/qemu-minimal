@@ -1255,7 +1255,8 @@ _KERNEL_PLAYBOOK = "ansible/playbooks/vm-rocm-golden.yml"
 
 def _kernel_named(state: _State) -> bool:
     fleet = state.fleet
-    return bool(fleet.bake_kernel_url or fleet.bake_kernel_debs)
+    return bool(fleet.bake_kernel_url or fleet.bake_kernel_debs
+                or fleet.bake_kernel_ref)
 
 
 def _kernel_identity(state: _State) -> dict[str, str]:
@@ -1270,6 +1271,9 @@ def _kernel_identity(state: _State) -> dict[str, str]:
     if fleet.bake_kernel_url:
         what["url"] = fleet.bake_kernel_url
         what["sha256"] = fleet.bake_kernel_sha256
+    elif fleet.bake_kernel_ref:
+        # The digest alone: the tag beside it is for the reader.
+        what["ref"] = fleet.bake_kernel_ref.rsplit("@", 1)[-1]
     else:
         debs = Path(fleet.bake_kernel_debs).expanduser()
         try:
@@ -1295,14 +1299,16 @@ def _check_kernel(state: _State) -> None:
     fleet = state.fleet
     debs = Path(fleet.bake_kernel_debs).expanduser() if fleet.bake_kernel_debs else None
     problem = kernel_problem(fleet.bake_kernel_url, fleet.bake_kernel_sha256,
-                             debs, fleet.bake_kernel_release)
+                             debs, fleet.bake_kernel_release,
+                             fleet.bake_kernel_ref)
     if problem is None and debs is not None:
         problem = kernel_debs_problem(debs)
     if problem:
         _die(f"the fleet's kernel cannot be installed: {problem.rstrip('.')}.")
     if state.repo_root is None:
-        _die("a fleet that names a kernel (<bake-kernel-url> or "
-             "<bake-kernel-debs>) needs a qemu-minimal checkout: the kernel "
+        _die("a fleet that names a kernel (<bake-kernel-url>, "
+             "<bake-kernel-debs> or <bake-kernel-ref>) needs a qemu-minimal "
+             "checkout: the kernel "
              f"is installed by {_KERNEL_PLAYBOOK}, which an installed "
              "qemu-tool does not carry. Run from a checkout or pass --repo.")
     if not (state.repo_root / _KERNEL_PLAYBOOK).is_file():

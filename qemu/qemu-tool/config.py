@@ -285,12 +285,17 @@ class VMConfig:
     # The cache in cache_dir was saved for other pins: save it again.
     cache_replace: bool = False
     # The kernel a bake installs in place of its playbook's own: a tar file
-    # by URL and sha256, or a directory of packages on this host, and the
-    # release they boot as. Handed to the playbook as bake_kernel_*.
+    # by URL and sha256, a directory of packages on this host, or an OCI
+    # artifact of packages by digest, and the release they boot as. Handed
+    # to the playbook as bake_kernel_*.
     kernel_url: str | None = None
     kernel_sha256: str | None = None
     kernel_debs: Path | None = None
+    kernel_ref: str | None = None
     kernel_release: str | None = None
+    # With ansible_only: the baked image the playbook runs in a
+    # copy-on-write image of, which is then made standalone.
+    derive_from: Path | None = None
     # Tags the playbook is limited to (ansible-playbook --tags); empty runs
     # every play that is not tagged `never`.
     ansible_tags: tuple[str, ...] = ()
@@ -301,28 +306,49 @@ _KERNEL_SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 _KERNEL_RELEASE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+_~-]*\Z")
 
 
+KERNEL_REF_FORM = (r"[a-z0-9][a-z0-9.-]*(:[0-9]+)?(/[a-z0-9][a-z0-9._-]*)+"
+                   r"(:[A-Za-z0-9_][A-Za-z0-9._-]*)?@sha256:[0-9a-f]{64}")
+_KERNEL_REF = re.compile(KERNEL_REF_FORM + r"\Z")
+
+
+def kernel_ref_parts(ref: str) -> tuple[str, str, str]:
+    """(repository, tag or "", digest) of a kernel artifact ref."""
+    name, digest = ref.rsplit("@", 1)
+    head, slash, last = name.rpartition("/")
+    last, _, tag = last.partition(":")
+    return head + slash + last, tag, digest
+
+
 def kernel_problem(url: str | None, sha256: str | None,
-                   debs: "Path | None", release: str | None) -> str | None:
+                   debs: "Path | None", release: str | None,
+                   ref: str | None = None) -> str | None:
     """What is wrong with a bake's kernel settings, or None.
 
-    The one check of --kernel-url, --kernel-sha256, --kernel-debs and
-    --kernel-release and of the <bake-kernel-*> elements behind them. A
-    kernel comes from exactly one place, a download is never installed
-    unchecked, and the release is always named: it is what the bake waits
-    for after its reboot and what the drivers are then built for, so a
-    package that boots as something else has to fail there and not later.
+    The one check of --kernel-url, --kernel-sha256, --kernel-debs,
+    --kernel-ref and --kernel-release and of the <bake-kernel-*> elements
+    behind them. A kernel comes from exactly one place, a download is never
+    installed unchecked, and the release is always named: it is what the
+    bake waits for after its reboot and what the drivers are then built
+    for, so a package that boots as something else has to fail there and
+    not later.
     """
-    if not (url or sha256 or debs or release):
+    if not (url or sha256 or debs or release or ref):
         return None
-    if url and debs:
+    if sum(1 for source in (url, debs, ref) if source) > 1:
         return ("a kernel comes from one place: --kernel-url "
-                "(<bake-kernel-url>) or --kernel-debs (<bake-kernel-debs>), "
-                "not both")
-    if not (url or debs):
+                "(<bake-kernel-url>), --kernel-debs (<bake-kernel-debs>) or "
+                "--kernel-ref (<bake-kernel-ref>), not two of them")
+    if not (url or debs or ref):
         named = ("--kernel-sha256 (<bake-kernel-sha256>)" if sha256
                  else "--kernel-release (<bake-kernel-release>)")
         return (f"{named} names no kernel to install: give --kernel-url "
-                "(<bake-kernel-url>) or --kernel-debs (<bake-kernel-debs>)")
+                "(<bake-kernel-url>), --kernel-debs (<bake-kernel-debs>) or "
+                "--kernel-ref (<bake-kernel-ref>)")
+    if ref and not _KERNEL_REF.match(ref):
+        return ("--kernel-ref (<bake-kernel-ref>) is not an artifact named "
+                "by its digest, registry/repository[:tag]@sha256:<64 hex "
+                f"digits>: {ref!r}. A tag alone can be moved, so it is not "
+                "taken")
     if url:
         if not re.match(r"https?://[^\s/]+/\S+\Z", url):
             return (f"--kernel-url (<bake-kernel-url>) is not an http or "
@@ -337,7 +363,8 @@ def kernel_problem(url: str | None, sha256: str | None,
     elif sha256:
         return ("--kernel-sha256 (<bake-kernel-sha256>) goes with "
                 "--kernel-url (<bake-kernel-url>); a directory of packages "
-                "has no checksum")
+                "has no checksum, and an artifact carries its digest in "
+                "its ref")
     if not release:
         return ("--kernel-release (<bake-kernel-release>) is needed: the "
                 "uname -r the kernel boots as, e.g. 7.2.6-dmabuf")

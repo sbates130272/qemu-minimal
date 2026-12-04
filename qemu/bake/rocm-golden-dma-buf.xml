@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The rocm-golden-dma-buf image: an overlay on qemu/stacks/rocm-golden.xml,
+  not a fleet of its own.  It goes last on the command line.
+
+  rocm-golden boots the mainline build of the pinned kernel version.  This
+  image is that one with another kernel in it: v7.2.6 plus the io_uring
+  dma-buf storage series (merged upstream for 7.4), so a guest can register
+  a dma-buf with io_uring and do NVMe and XFS direct I/O into GPU memory.
+  Nothing else differs.  The publish workflow bakes rocm-golden, and then
+  makes this image from that bake:
+
+    qemu-tool gen-vm -\-bake -\-ansible-only -\-ansible-tags kernel \
+        -\-xml qemu/stacks/rocm-golden.xml \
+        -\-xml qemu/bake/rocm-golden-dma-buf.xml \
+        -\-derive-from <images>/rocm-golden-backing.qcow2
+
+  which runs the kernel plays of the golden playbook in a copy-on-write
+  image of the clean bake: the kernel is installed, amdgpu, the RDMA NIC
+  with SRQ and P4 and SDXI are rebuilt for it, and the old kernel is purged.
+  The result is made standalone and published to <publish-ref> below.
+
+  The same two files given to quick-start put this kernel into the guests of
+  a local stack, by the same playbook run, on top of the published
+  rocm-golden image:
+
+    qemu-tool quick-start -\-xml qemu/stacks/rocm-golden.xml \
+        -\-xml qemu/bake/rocm-golden-dma-buf.xml
+
+  (An XML comment cannot hold two hyphens in a row; read -\- as two.)
+
+  THE KERNEL IS PINNED BY DIGEST.  kernel-tools publishes each build as an
+  OCI artifact of a linux-image and a linux-headers package.  The tag in
+  the ref is for the reader; the digest is what is pulled, so a tag that
+  moves changes nothing here.  A new kernel is a new ref and, when the
+  uname -r changes, a new <bake-kernel-release>:
+
+    oras manifest fetch -\-descriptor \
+        docker.io/sbates130272/batesste-ci-images-linux-golden-kernel:<tag>
+
+  prints the digest.  tests/test_golden_dma_buf.py holds the two elements to
+  each other and the image's check to this kernel.
+-->
+<fleet xmlns="http://qemu-tool/fleet/1.0">
+  <bake-name>rocm-golden-dma-buf</bake-name>
+  <bake-kernel-ref>docker.io/sbates130272/batesste-ci-images-linux-golden-kernel:7.2.6-dmabuf3-b1@sha256:cc74b716fec29381680c747ad1a6d4390dea4dc86c62977e57db97cd08ade8e7</bake-kernel-ref>  <!-- pre-commit: ignore -->
+  <!-- The comment that ends the line above is for the commit hook that
+       looks for secrets, which takes 64 hex digits for one. -->
+  <bake-kernel-release>7.2.6-dmabuf3</bake-kernel-release>
+  <publish-ref>docker.io/sbates130272/qemu-tool-rocm-golden-dma-buf</publish-ref>
+  <publish-flavour>rocm-golden-dma-buf</publish-flavour>
+</fleet>

@@ -371,9 +371,14 @@
             <xs:documentation>Directory on this host of kernel packages a bake installs in place of its playbook's kernel; --kernel-debs wins. Path; ~ and $VARS are expanded. Holds linux-image and linux-headers .deb packages, copied into the guest. Needs &lt;bake-kernel-release&gt;; not together with &lt;bake-kernel-url&gt;. Per host: set it in a local overlay.</xs:documentation>
           </xs:annotation>
         </xs:element>
+        <xs:element name="bake-kernel-ref" type="f:kind.str" minOccurs="0">
+          <xs:annotation>
+            <xs:documentation>OCI artifact of kernel packages a bake installs in place of its playbook's kernel; --kernel-ref wins. registry/repository[:tag]@sha256:&lt;64 hex digits&gt;, pulled with oras on this host: the digest is required and is what is pulled, the tag is for the reader. The artifact holds linux-image and linux-headers .deb packages. Needs &lt;bake-kernel-release&gt;; not together with &lt;bake-kernel-url&gt; or &lt;bake-kernel-debs&gt;.</xs:documentation>
+          </xs:annotation>
+        </xs:element>
         <xs:element name="bake-kernel-release" type="f:kind.str" minOccurs="0">
           <xs:annotation>
-            <xs:documentation>The uname -r the bake's kernel has to boot as; --kernel-release wins. A kernel release, e.g. 7.2.6-dmabuf, of the kernel &lt;bake-kernel-url&gt; or &lt;bake-kernel-debs&gt; installs. The bake's drivers are built from sources pinned to one kernel version, so its major.minor has to be the playbook's.</xs:documentation>
+            <xs:documentation>The uname -r the bake's kernel has to boot as; --kernel-release wins. A kernel release, e.g. 7.2.6-dmabuf, of the kernel &lt;bake-kernel-url&gt;, &lt;bake-kernel-debs&gt; or &lt;bake-kernel-ref&gt; installs. The bake's drivers are built from sources pinned to one kernel version, so its major.minor has to be the playbook's.</xs:documentation>
           </xs:annotation>
         </xs:element>
         <xs:element name="publish-ref" type="f:kind.str" minOccurs="0">

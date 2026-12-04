@@ -788,33 +788,90 @@ if [ -n "${_kdkms}" ]; then
 fi
 
 # begin: dmabuf io_uring
-# The kernel carries the io_uring dma-buf storage series: a dma-buf
-# registered with io_uring as a buffer, and NVMe and XFS direct I/O into
-# it. The series is in the kernel image, so a stock build of the same
-# version boots, loads every module here and passes everything above. No
-# device is needed to tell the two apart: the registration type is in the
-# io_uring uapi of the headers the modules were built against, the block
-# layer's entry point is a symbol of the running kernel, and the bake
-# recorded which build it was pinned to.
-_dmabuf_build="/lib/modules/${_kver}/build"
-_dmabuf_uapi="${_dmabuf_build}/include/uapi/linux/io_uring.h"
-if ! grep -qw IO_REGBUF_TYPE_DMABUF "${_dmabuf_uapi}"; then
-    echo "ERROR: ${_dmabuf_uapi} has no IO_REGBUF_TYPE_DMABUF: the installed" \
-         "kernel headers are not of a kernel with the io_uring dma-buf series" >&2
-    exit 1
-fi
-if ! sudo -n cat /proc/kallsyms | grep -qw bdev_init_dma_buf_io_ctx; then
-    echo "ERROR: the running kernel ${_kver} has no bdev_init_dma_buf_io_ctx:" \
-         "it was built without the io_uring dma-buf series" >&2
-    exit 1
-fi
+# Two images are baked from this repository and this block tells them apart.
+# rocm-golden boots the mainline build of the pinned kernel version and
+# names no kernel build in its stamp. rocm-golden-dma-buf is that image with
+# a kernel that carries the io_uring dma-buf storage series: a dma-buf
+# registered with io_uring as a buffer, and NVMe and XFS direct I/O into it.
+# The series is in the kernel image, so either kernel boots, loads every
+# module here and passes everything above. No device is needed to tell the
+# two apart: the registration type is in the io_uring uapi of the headers
+# the modules were built against, the block layer's entry point is a symbol
+# of the running kernel, and the bake recorded which build it was given.
+#
+# ROCM_GOLDEN_EXPECT_DMABUF says which image this is: "no", the default, or
+# "yes". A caller that publishes the dma-buf image passes "yes"; with the
+# default a guest that has the series fails, so the clean image cannot be
+# published with it by accident.
+_dmabuf_expect="${ROCM_GOLDEN_EXPECT_DMABUF:-no}"
 _dmabuf_pin=$(python3 -c 'import json; print(json.load(open("/etc/rocm-golden-guest.json")).get("golden_kernel_release", ""))')
-if [ "${_dmabuf_pin}" != "${_kver}" ]; then
-    echo "ERROR: the bake was pinned to kernel '${_dmabuf_pin}' and the guest" \
-         "runs ${_kver}" >&2
+case "${_dmabuf_expect}" in
+yes)
+    _dmabuf_build="/lib/modules/${_kver}/build"
+    _dmabuf_uapi="${_dmabuf_build}/include/uapi/linux/io_uring.h"
+    if ! grep -qw IO_REGBUF_TYPE_DMABUF "${_dmabuf_uapi}"; then
+        echo "ERROR: ${_dmabuf_uapi} has no IO_REGBUF_TYPE_DMABUF: the installed" \
+             "kernel headers are not of a kernel with the io_uring dma-buf series" >&2
+        exit 1
+    fi
+    if ! sudo -n cat /proc/kallsyms | grep -qw bdev_init_dma_buf_io_ctx; then
+        echo "ERROR: the running kernel ${_kver} has no bdev_init_dma_buf_io_ctx:" \
+             "it was built without the io_uring dma-buf series" >&2
+        exit 1
+    fi
+    if [ "${_dmabuf_pin}" != "${_kver}" ]; then
+        echo "ERROR: the bake was pinned to kernel '${_dmabuf_pin}' and the guest" \
+             "runs ${_kver}" >&2
+        exit 1
+    fi
+    # The series alone is not enough for fio: its dma-buf path asks
+    # io_uring_setup for IORING_FEAT_REGBUF_TYPES (bit 18 of the features the
+    # kernel fills in) and refuses a kernel that does not report it, which the
+    # first two builds of this kernel did not. Asked of the running kernel:
+    # x86-64 syscall 425, a ring of four entries, features in the sixth word.
+    _dmabuf_feat=$(python3 -c '
+import ctypes
+p = (ctypes.c_uint32 * 30)()
+fd = ctypes.CDLL(None, use_errno=True).syscall(425, 4, ctypes.byref(p))
+print("failed errno %d" % ctypes.get_errno() if fd < 0 else hex(p[5]))')
+    case "${_dmabuf_feat}" in
+        0x*) ;;
+        *)
+            echo "ERROR: io_uring_setup ${_dmabuf_feat} on ${_kver}; cannot read" \
+                 "the io_uring features" >&2
+            exit 1
+            ;;
+    esac
+    if [ $(( _dmabuf_feat & (1 << 18) )) -eq 0 ]; then
+        echo "ERROR: the running kernel ${_kver} reports io_uring features" \
+             "${_dmabuf_feat} without IORING_FEAT_REGBUF_TYPES (bit 18): fio's" \
+             "dma-buf path refuses it" >&2
+        exit 1
+    fi
+    echo "kernel: ${_kver} has the io_uring dma-buf series (IO_REGBUF_TYPE_DMABUF)" \
+         "and reports IORING_FEAT_REGBUF_TYPES (features ${_dmabuf_feat})"
+    ;;
+no)
+    if [ -n "${_dmabuf_pin}" ]; then
+        echo "ERROR: the bake was given kernel '${_dmabuf_pin}'; the" \
+             "rocm-golden image names no kernel build. For the dma-buf" \
+             "image, run this check with ROCM_GOLDEN_EXPECT_DMABUF=yes" >&2
+        exit 1
+    fi
+    if sudo -n cat /proc/kallsyms | grep -qw bdev_init_dma_buf_io_ctx; then
+        echo "ERROR: the running kernel ${_kver} has bdev_init_dma_buf_io_ctx:" \
+             "it carries the io_uring dma-buf series, and the rocm-golden" \
+             "image boots the mainline build" >&2
+        exit 1
+    fi
+    echo "kernel: ${_kver} is a mainline build, without the io_uring dma-buf series"
+    ;;
+*)
+    echo "ERROR: ROCM_GOLDEN_EXPECT_DMABUF is '${_dmabuf_expect}'; it is" \
+         "'yes' or 'no'" >&2
     exit 1
-fi
-echo "kernel: ${_kver} has the io_uring dma-buf series (IO_REGBUF_TYPE_DMABUF)"
+    ;;
+esac
 # end: dmabuf io_uring
 
 # The pin: grub is told which kernel to put first by name, so a newer kernel

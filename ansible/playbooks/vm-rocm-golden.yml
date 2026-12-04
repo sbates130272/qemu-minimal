@@ -52,11 +52,13 @@
 
 # A KERNEL OF THE CALLER'S
 #
-# The bake installs the kernel pinned in the next play unless it was given
-# another: `gen-vm --bake --kernel-url/--kernel-debs --kernel-release`, or the
-# <bake-kernel-*> elements of a fleet file, which reach this playbook as the
-# extra vars bake_kernel_release and either bake_kernel_url with
-# bake_kernel_sha256 or bake_kernel_debs_dir. They are made facts here, under
+# The bake installs the mainline build of the pinned kernel version unless
+# it was given another: `gen-vm --bake --kernel-url/--kernel-debs/--kernel-ref
+# --kernel-release`, or the <bake-kernel-*> elements of a fleet file, which
+# reach this playbook as the extra vars bake_kernel_release and either
+# bake_kernel_url with bake_kernel_sha256 or bake_kernel_debs_dir (an
+# artifact named by --kernel-ref is pulled on the controller and arrives as
+# a directory, with bake_kernel_ref for the record). They are made facts here, under
 # the names the pin has, so that every later play (the install, the stamp,
 # the slim pass's purge) reads the kernel that is really going in. A fact
 # outranks a play var, which is what the pin is in each play that names it.
@@ -77,6 +79,7 @@
         golden_kernel_release: "{{ bake_kernel_release }}"
         golden_kernel_url: "{{ bake_kernel_url | default('') }}"
         golden_kernel_sha256: "{{ bake_kernel_sha256 | default('') }}"
+        golden_kernel_ref: "{{ bake_kernel_ref | default('') }}"
         rocm_ernic_setup_kernel_debs_dir: "{{ bake_kernel_debs_dir | default('') }}"
       when: bake_kernel_release | default('') | length > 0
 
@@ -115,24 +118,20 @@
     # where a role takes one and through a url.*.insteadOf rule in the guest
     # where the role takes none.
     ionic_kernel_mirror: &ionic_kernel_mirror https://github.com/gregkh/linux.git
-    # The kernel the guest boots: ionic_kernel_pin plus the io_uring dma-buf
-    # storage series (merged upstream for 7.4), built by kernel-tools'
-    # scripts/build-golden-kernel.sh with the mainline build's config and
-    # published as one tar file of an image and a headers package. The
-    # series is in io_uring, block, iomap, XFS and nvme-pci, which are in
-    # the kernel image, so no DKMS module can carry it.
+    # The kernel the guest boots is the mainline build of ionic_kernel_pin,
+    # from kernel.ubuntu.com: this playbook pins no build of its own, and
+    # these three are empty on purpose. rocm_ernic_setup's kernel tasks take
+    # the mainline build when they are, and the stamp records them empty.
     #
-    # Three values, one pin: what `uname -r` reads, where the tar file is,
-    # and its sha256, which is what makes the URL safe to install from. A
-    # new build is a new release in kernel-tools and all of the URL and the
-    # checksum here; the release changes only with the kernel or the
-    # build's LOCALVERSION. tests/test_playbook_pins.py holds the three to
-    # each other and to ionic_kernel_pin. The comment that ends the
-    # checksum's line is for the commit hook that looks for secrets, which
-    # takes 64 hex digits for one.
-    golden_kernel_release: &golden_kernel_release 7.2.6-dmabuf
-    golden_kernel_url: &golden_kernel_url https://github.com/sbates130272/kernel-tools/releases/download/golden-kernel-7.2.6-dmabuf-1/golden-kernel-7.2.6-dmabuf-1.tar
-    golden_kernel_sha256: &golden_kernel_sha256 "99a4ef251b048d744d82f5d561442359a7fd73c24c64b4053af2ee631205d59a"  # pre-commit: ignore
+    # They are still names every later play reads, because a bake can be
+    # GIVEN a kernel (the first play of this file makes them facts, which
+    # outrank these), and that is how the rocm-golden-dma-buf image gets
+    # its kernel: the clean image this file bakes, then a kernel-only run
+    # with the kernel qemu/overlays/rocm-golden-dma-buf.xml names.
+    # tests/test_playbook_pins.py fails a value here that is not empty.
+    golden_kernel_release: &golden_kernel_release ""
+    golden_kernel_url: &golden_kernel_url ""
+    golden_kernel_sha256: &golden_kernel_sha256 ""
     # The commit of rocm-ernic the guest's half of the device is BUILT FROM:
     # ernic_source checks it out on the controller (the role has no default
     # for it), and the SRQ and P4 series, the scripts that fetch and build
@@ -1266,6 +1265,7 @@
           golden_kernel_release: "{{ golden_kernel_release }}"
           golden_kernel_url: "{{ golden_kernel_url }}"
           golden_kernel_sha256: "{{ golden_kernel_sha256 }}"
+          golden_kernel_ref: "{{ golden_kernel_ref | default('') }}"
           ernic_source_pin: "{{ ernic_source_pin }}"
           sdxi_source_ref: "{{ sdxi_source_pin }}"
           # Built from source with ROCm memory support, ahead of the
@@ -1373,9 +1373,11 @@
       ansible.builtin.assert:
         that:
           - ansible_kernel.split('-')[0] == ionic_kernel_pin | regex_replace('^v', '')
-          - ansible_kernel == golden_kernel_release
+          - golden_kernel_release | length == 0
+            or ansible_kernel == golden_kernel_release
         fail_msg: >-
-          This guest runs {{ ansible_kernel }}, not {{ golden_kernel_release }}
+          This guest runs {{ ansible_kernel }}, not
+          {{ golden_kernel_release | default('a build of', true) }}
           ({{ ionic_kernel_pin }}).
           The slim pass keeps the running kernel and purges the rest, which
           here would purge the pinned one.

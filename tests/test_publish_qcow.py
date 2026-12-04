@@ -276,7 +276,12 @@ class DryRun(unittest.TestCase):
         self._generated(name="rocm-golden")
         workflow = (REPO / ".github" / "workflows"
                     / "qemu-minimal-publish-qcow-rocm-golden.yml").read_text()
-        self.assertNotIn("--key ", workflow)
+        # The clean image is published with the key gen-vm generated for
+        # it. The image built on it, after this marker, is given that key
+        # by name: tests/test_golden_dma_buf.py.
+        clean, second = workflow.split("# ── The second image", 1)
+        self.assertNotIn("--key ", clean)
+        self.assertIn('--key "$GUEST_KEY"', second)
         self.assertNotIn("--ssh-key-file", workflow)
         args = _parse(
             "--xml", str(REPO / "qemu" / "stacks" / "rocm-golden.xml"),

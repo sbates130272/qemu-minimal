@@ -368,13 +368,13 @@ class CollectionName(unittest.TestCase):
 
 
 class GoldenKernel(unittest.TestCase):
-    """The kernel build the guest boots: a release, a tar file, a checksum.
+    """The playbook names no kernel build, and every play can be given one.
 
-    The bake installs a kernel kernel-tools built from ionic_kernel_pin
-    plus the io_uring dma-buf series, fetched as one tar file and checked
-    against a sha256. Nothing here can fetch it, so what is held is that
-    the three values are of one build, that the build is of the pinned
-    kernel, and that they reach the role, the stamp and the slim pass.
+    rocm-golden boots the mainline build of ionic_kernel_pin, so the three
+    golden_kernel_* anchors are empty strings. They are still the names the
+    role, the stamp and the slim pass read, because a bake can be given a
+    kernel, which is how the rocm-golden-dma-buf image gets its own:
+    qemu/bake/rocm-golden-dma-buf.xml and tests/test_golden_dma_buf.py.
     """
 
     NAMES = ("golden_kernel_release", "golden_kernel_url",
@@ -382,37 +382,11 @@ class GoldenKernel(unittest.TestCase):
 
     def setUp(self):
         self.text = PLAYBOOK.read_text()
-        self.value = {
-            name: re.search(
-                rf"^    {name}: &{name} \"?([^\"\s]+)\"?(?:\s+#.*)?$",
-                self.text, re.M).group(1)
-            for name in self.NAMES}
 
-    def test_the_release_is_a_build_of_the_pinned_kernel(self):
-        version = _pin("ionic_kernel_pin").removeprefix("v")
-        self.assertRegex(
-            self.value["golden_kernel_release"],
-            rf"^{re.escape(version)}-[a-z0-9][a-z0-9.-]*$",
-            "kernel.yml, the slim pass and the guest check compare the "
-            "part of `uname -r` before the first hyphen with "
-            "ionic_kernel_pin")
-
-    def test_the_url_names_the_release_and_is_one_tar_file(self):
-        url = self.value["golden_kernel_url"]
-        release = self.value["golden_kernel_release"]
-        self.assertRegex(
-            url, rf"^https://github\.com/sbates130272/kernel-tools/releases/"
-            rf"download/(golden-kernel-{re.escape(release)}-[0-9]+)/\1\.tar$")
-
-    def test_the_checksum_is_a_sha256_somebody_read_off_a_release(self):
-        sha = self.value["golden_kernel_sha256"]
-        self.assertRegex(sha, r"^[0-9a-f]{64}$")
-        self.assertNotEqual(
-            len(set(sha)), 1,
-            "golden_kernel_sha256 is a placeholder. It is the sha256 of the "
-            "tar file at golden_kernel_url, printed by kernel-tools' "
-            "golden-kernel workflow and in the release's .sha256 asset; no "
-            "bake can fetch the kernel until it is filled in")
+    def test_no_kernel_build_is_pinned(self):
+        for name in self.NAMES:
+            with self.subTest(name=name):
+                self.assertIn(f'\n    {name}: &{name} ""\n', self.text)
 
     def test_each_is_written_once_and_the_other_plays_take_the_alias(self):
         for name in self.NAMES:
@@ -431,18 +405,23 @@ class GoldenKernel(unittest.TestCase):
                 'rocm_ernic_setup_kernel_sha256: "{{ golden_kernel_sha256 }}"',
                 '          golden_kernel_release: "{{ golden_kernel_release }}"',
                 '          golden_kernel_sha256: "{{ golden_kernel_sha256 }}"',
-                "          - ansible_kernel == golden_kernel_release"):
+                "          - golden_kernel_release | length == 0\n"
+                "            or ansible_kernel == golden_kernel_release"):
             with self.subTest(line=line):
                 self.assertIn(line, self.text)
 
-    def test_the_guest_check_refuses_a_kernel_without_the_series(self):
+    def test_the_guest_check_tells_the_two_images_apart(self):
         check = (REPO / "qemu/checks/rocm-golden.sh").read_text()
         block = check.split("# begin: dmabuf io_uring")[1].split(
             "# end: dmabuf io_uring")[0]
-        for needle in ("IO_REGBUF_TYPE_DMABUF", "bdev_init_dma_buf_io_ctx",
-                       "golden_kernel_release"):
+        for needle in ("ROCM_GOLDEN_EXPECT_DMABUF:-no",
+                       "IO_REGBUF_TYPE_DMABUF", "bdev_init_dma_buf_io_ctx",
+                       "golden_kernel_release",
+                       "IORING_FEAT_REGBUF_TYPES", "1 << 18"):
             self.assertIn(needle, block)
-        self.assertEqual(block.count("exit 1"), 3)
+        # Five in the dma-buf image's branch, two in the clean image's and
+        # one for a word that is neither.
+        self.assertEqual(block.count("exit 1"), 8)
 
 
 class IonicKernelPin(unittest.TestCase):

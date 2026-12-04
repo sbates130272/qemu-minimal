@@ -702,7 +702,13 @@ class Workflow(unittest.TestCase):
         self.assertIn("if ! qemu-tool publish-qcow-prune", step["run"])
         self.assertIn("::warning title=Registry not pruned::", step["run"])
         self.assertIn("GITHUB_STEP_SUMMARY", step["run"])
-        self.assertEqual(self.names[-1], step["name"])
+        # The last step of the clean image, and its own prune is the last
+        # of the image built on it.
+        self.assertEqual(
+            self.names[self.names.index(step["name"]) + 1],
+            "Derive the dma-buf image from the bake")
+        self.assertEqual(self.names[-1],
+                         "Prune old dma-buf tags from the registry")
 
     def test_the_credentials_reach_it_as_environment_and_nothing_else(self):
         step = self._step("Prune old tags from the registry")

@@ -859,9 +859,30 @@ def _add_gen_vm(
         ),
     )
     g.add_argument(
+        "--kernel-ref", default=_UNSET, metavar="OCI_REF",
+        help=(
+            "With --bake: an OCI artifact of linux-image and linux-headers "
+            "packages, pulled with oras on this host and copied into the "
+            "guest. Named by digest, REPO[:TAG]@sha256:HEX; the tag is for "
+            "the reader. Needs --kernel-release; not together with "
+            "--kernel-url or --kernel-debs. Default: <bake-kernel-ref>."
+        ),
+    )
+    g.add_argument(
+        "--derive-from", type=Path, default=_UNSET, metavar="FILE",
+        help=(
+            "With --bake --ansible-only: run the playbook in a "
+            "copy-on-write image of this baked image, which is not written "
+            "to, and make the result standalone when it is compacted (the "
+            "default). With --ansible-tags kernel and a kernel, that is an "
+            "image of FILE with another kernel in it. It logs in with "
+            "FILE's key."
+        ),
+    )
+    g.add_argument(
         "--kernel-release", default=_UNSET, metavar="RELEASE",
         help=(
-            "With --kernel-url or --kernel-debs: the uname -r that kernel "
+            "With --kernel-url, --kernel-debs or --kernel-ref: the uname -r that kernel "
             "boots as, e.g. 7.2.6-dmabuf. The bake fails unless the guest "
             "comes back on it. Default: <bake-kernel-release>."
         ),
@@ -2023,7 +2044,7 @@ def _gen_vm_cmd(args: argparse.Namespace) -> None:
         )
     else:
         for flag in ("kernel_url", "kernel_sha256", "kernel_debs",
-                     "kernel_release"):
+                     "kernel_ref", "kernel_release", "derive_from"):
             if getattr(args, flag) is not _UNSET:
                 sys.exit(
                     f"Error: --{flag.replace('_', '-')} needs --bake: the "
@@ -2033,23 +2054,37 @@ def _gen_vm_cmd(args: argparse.Namespace) -> None:
     cfg = _build_config(args, subcommand="gen-vm")
     if args.bake:
         _check_bake_memory(cfg)
-    # A flag that names one source replaces a layer's other one: the command
+    if cfg.derive_from is not None and not cfg.ansible_only:
+        sys.exit(
+            "Error: --derive-from needs --ansible-only: it runs the "
+            "playbook in a copy of an image that is already baked."
+        )
+    # A flag that names one source replaces a layer's other ones: the command
     # line outranks the settings file, as it does for the backing image.
-    if args.kernel_debs is not _UNSET and args.kernel_url is _UNSET:
-        cfg.kernel_url = None
-        if args.kernel_sha256 is _UNSET:
+    sources = ("kernel_url", "kernel_debs", "kernel_ref")
+    typed = [name for name in sources if getattr(args, name) is not _UNSET]
+    if typed:
+        for name in sources:
+            if name not in typed:
+                setattr(cfg, name, None)
+        if "kernel_url" not in typed and args.kernel_sha256 is _UNSET:
             cfg.kernel_sha256 = None
-    elif args.kernel_url is not _UNSET and args.kernel_debs is _UNSET:
-        cfg.kernel_debs = None
     problem = kernel_problem(cfg.kernel_url, cfg.kernel_sha256,
-                             cfg.kernel_debs, cfg.kernel_release)
+                             cfg.kernel_debs, cfg.kernel_release,
+                             cfg.kernel_ref)
     if problem:
         sys.exit(f"Error: {problem}.")
     if cfg.kernel_debs is not None:
         problem = kernel_debs_problem(cfg.kernel_debs)
         if problem:
             sys.exit(f"Error: {problem}")
-    if (cfg.kernel_url or cfg.kernel_debs) and cfg.ansible_playbook is None:
+    if cfg.kernel_ref and shutil.which("oras") is None:
+        sys.exit(
+            "Error: a kernel named by --kernel-ref (<bake-kernel-ref>) is "
+            "pulled with 'oras', which is not on PATH."
+        )
+    if ((cfg.kernel_url or cfg.kernel_debs or cfg.kernel_ref)
+            and cfg.ansible_playbook is None):
         sys.exit(
             "Error: a kernel is installed by the bake's playbook, and this "
             "bake has none: set <bake-playbook> or --ansible-playbook."
@@ -2236,6 +2271,8 @@ def _extract_cli_overrides(
         _take("kernel_url", "kernel_url")
         _take("kernel_sha256", "kernel_sha256")
         _take("kernel_debs", "kernel_debs")
+        _take("kernel_ref", "kernel_ref")
+        _take("derive_from", "derive_from")
         _take("kernel_release", "kernel_release")
         _take("ansible_only", "ansible_only")
         _take("mgmt_tap", "mgmt_tap")

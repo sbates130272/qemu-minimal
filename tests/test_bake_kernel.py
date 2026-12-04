@@ -42,7 +42,7 @@ URL = "https://example.com/kernels/k-1.tar"
 ELEMENTS = ("bake-kernel-url", "bake-kernel-sha256", "bake-kernel-debs",
             "bake-kernel-release")
 VARS = ("bake_kernel_release", "bake_kernel_url", "bake_kernel_sha256",
-        "bake_kernel_debs_dir")
+        "bake_kernel_debs_dir", "bake_kernel_ref")
 
 
 def _fleet(tmp: str, body: str) -> Path:
@@ -155,7 +155,8 @@ class ExtraVars(unittest.TestCase):
         self.assertEqual(flag, "-e")
         self.assertEqual(json.loads(value), {
             "bake_kernel_release": "7.2.6-dmabuf", "bake_kernel_url": URL,
-            "bake_kernel_sha256": SHA, "bake_kernel_debs_dir": ""})
+            "bake_kernel_sha256": SHA, "bake_kernel_debs_dir": "",
+            "bake_kernel_ref": ""})
 
     def test_a_directory_is_absolute_and_blanks_the_url(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -247,7 +248,7 @@ class Playbook(unittest.TestCase):
         (fact,) = [t for t in self.first["tasks"]
                    if "ansible.builtin.set_fact" in t]
         self.assertEqual(sorted(fact["ansible.builtin.set_fact"]), [
-            "golden_kernel_release", "golden_kernel_sha256",
+            "golden_kernel_ref", "golden_kernel_release", "golden_kernel_sha256",
             "golden_kernel_url", "rocm_ernic_setup_kernel_debs_dir"])
         self.assertIn("bake_kernel_release | default('') | length > 0",
                       fact["when"])
