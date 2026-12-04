@@ -8839,8 +8839,17 @@ plays that carry `kernel`:
   the pull, the derived image, the driver plays, the slim pass and the
   boot. The step summary says which form a run was.
   `tests/test_kernel_inject_lane.py` holds the script to the pin and the
-  lane to dispatch only. It builds with no compiler cache. **It has not
-  run.**
+  lane to dispatch only. It builds with no compiler cache. **Its first
+  run, on 2026-12-04 with `7.2.6-dmabuf2`, failed** (run 47232932236),
+  49 tasks in, at the first task delegated to localhost ("Fetch into the
+  rocm-ernic clone"): `Failed to create temporary directory`, under
+  `~batesste/.ansible/tmp`. The job's image exports `USERNAME=batesste`,
+  the step runs `qemu-tool` under `setpriv`, which sets neither `USER`
+  nor `LOGNAME`, and Ansible runs a localhost task as whoever
+  `getpass.getuser()` names, which reads those variables before it asks
+  the system. `gen_vm._controller_user_env` now puts `LOGNAME`, the user
+  the process runs as, into the playbook's environment when it names
+  none. **It has not passed yet.**
 
 **Three faults the first runs found, each fixed and with a test:**
 

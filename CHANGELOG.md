@@ -266,6 +266,12 @@ All notable changes to this project will be documented in this file.
   the overlay provider is what libibverbs resolves": `ldconfig -p | grep
   -q` under `pipefail` let `grep` leave early and `ldconfig` die of
   SIGPIPE.
+- **A playbook's localhost tasks under `setpriv`.** `gen-vm` started with
+  no `USER` or `LOGNAME` in an image that exports `USERNAME` ran its
+  playbook's controller-side tasks as that name, which the controller did
+  not have, and the run ended "unreachable" at the first one. `gen-vm`
+  now names the user it runs as. Found by the kernel inject lane's first
+  run.
 - **A kernel-only run on an image baked at other pins.** `gen-vm --bake
   --ansible-only --ansible-tags kernel`, and so `quick-start` on a fleet
   that names a kernel, failed at "Check perftest was built at the pinned
