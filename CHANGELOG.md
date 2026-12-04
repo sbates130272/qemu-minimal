@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [v3.1.0] - 2026-12-04
+
 ### Added
 
 - **`qemu-tool check` says when there is no checkout.** A new line,

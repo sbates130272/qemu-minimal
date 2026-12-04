@@ -1,3 +1,350 @@
+python3-qemu-tool (3.1.0) unstable; urgency=low
+
+  [ Added ]
+  * **`qemu-tool check` says when there is no checkout.** A new line,
+    "checkout for the playbooks": a warning when none is found, since
+    an install from PyPI then boots the guests and runs no test, with
+    the `git clone` of the matching release tag and the `--repo-root`
+    to pass. `quick-start` prints the same command where it used to say
+    "clone it".
+  * **A nightly lane that follows the getting-started steps with the
+    released package**, "Getting Started from PyPI": on a hosted Ubuntu
+    26.04 runner, the apt packages, the `kvm` and `docker` groups, uv,
+    `uv tool install qemu-tool`, `qemu-tool check`, `quick-start`, and
+    the tests from a clone of the installed version's tag. The site has
+    the steps as a page, under a new Quick Start tab, with a walk-through
+    of the helios guest.
+  * **A kernel of your own in the guests.** Three fleet elements
+    name it, `<bake-kernel-url>` with `<bake-kernel-sha256>`, or
+    `<bake-kernel-debs>`, and `<bake-kernel-release>`; `gen-vm` has
+    `--kernel-url`, `--kernel-sha256`, `--kernel-debs` and `--kernel-release`
+    for the same. `gen-vm --bake` installs that kernel in place of the
+    one the playbook pins. `gen-vm --bake --ansible-only --ansible-tags
+    kernel` puts it into an image already baked: the kernel is installed,
+    amdgpu, the RDMA NIC driver, P4 and SDXI are built for it, and the
+    old kernel is purged. `quick-start` does that for a fleet that names
+    a kernel, in a copy-on-write image on top of the published one, once
+    for each kernel, and boots the guests as overlays of it. The kernel
+    has to be of the kernel version the image's drivers are built from
+    and packaged as the kernel tree's `bindeb-pkg` makes it.
+  * **The golden image's kernel is v7.2.6 with the io_uring dma-buf
+    storage series**, `7.2.6-dmabuf`, where it was the stock mainline
+    7.2.6. A guest can register a dma-buf with io_uring and do NVMe and
+    XFS direct I/O into GPU memory. kernel-tools builds the kernel with
+    the mainline build's config and publishes it; the bake fetches it
+    by URL and sha256 (`golden_kernel_release`, `golden_kernel_url` and
+    `golden_kernel_sha256` in `vm-rocm-golden.yml`). `rocm_ernic_setup`
+    can install a kernel from a checksummed tar file and be held to
+    an exact kernel release, the slim pass no longer needs a separate
+    `linux-modules` package, and the guest check refuses an image whose
+    kernel lacks the series. In the next published image.
+  * **`quick-start --filesystem DIR`: a host directory in every guest,
+    at `/mnt/host`, with ownership that suits both sides.**
+    `--filesystem-readonly` shares it read-only, `run-vm` gains
+    `--filesystem-readonly`, and a fleet file gains `<vm-filesystem-writable>`:
+    a fleet's `<vm-filesystem>` stays read-only unless it says so. QEMU
+    now shares with `security_model=none` when it is not root, so every
+    host access is made as the user the stack runs as: what a guest
+    writes is that user's file, with its real mode, whoever wrote it
+    in the guest. A root QEMU uses `mapped-xattr` and applies no guest
+    ownership to the host. The golden image gains a `qemu-tool-hostfs`
+    unit that mounts the share with `cache=mmap` and, when the host
+    user's uid is not the login user's, shows it through `bindfs` with
+    the ids mapped. Guests of an image published before this mount it
+    by hand; `quick-start` prints the command.
+  * **`/opt/rocm/include`, `llvm`, `amdgcn`, `libexec` and `share` in
+    the golden image**, beside the `bin` and `lib` it already linked.
+    They are the seven names upstream's `amdrocm-core` package registers
+    under `/opt/rocm`, which the image's minimal install does not pull.
+    In the next published image.
+  * **`quick-start --flavor storage`: a GPU client and a storage server,
+    and a test of every storage path between them.** A fifth stack,
+    `qemu/stacks/storage.xml`, of two guests that are not alike. The
+    client has a rocjitsu GPU, an SDXI device, one emulated NVMe and three
+    rocm-ernic NICs: one on the mesh, one whose server is an S3-over-RDMA
+    object store, and one whose server is an NVMe-oF target with a block
+    and a Key Value namespace. The server has one NIC on the mesh, an
+    SDXI device, no GPU and 24 emulated NVMe drives of 8 TiB, which are
+    sparse files. `test` needs no switch: `vm-storage.yml` makes the
+    server an NVMe-oF target over RDMA (`nvmet-rdma`) serving the first
+    eight drives and an NFS-over-RDMA server exporting a filesystem on the
+    next, builds [hipObject](https://github.com/ROCm/hipObject) on the
+    client at a pinned commit under `/opt/hipobject`, connects the client
+    to every store, and writes, reads back and compares data over each
+    path: the client's own NVMe, the block and the Key Value namespace
+    inside its NIC, the S3 store over HTTP and over RDMA through hipObject
+    from host and from GPU memory, the server's first and last NVMe-oF
+    namespace, and a file on the NFS mount, and the Key Value namespace
+    of an SPDK NVMe controller on PCIe. Three more read a file into GPU
+    memory through hipFile's direct path and check it: from the client's
+    own drive, from one of the server's NVMe-oF namespaces, and from the
+    NFS mount. They run with `HIPFILE_ALLOW_COMPAT_MODE=false`, so a
+    read that cannot go direct fails where it would otherwise fall back
+    to a bounce buffer in host memory and pass; the NFS read also runs
+    with `HIPFILE_UNSUPPORTED_FILE_SYSTEMS=true`, without which hipFile
+    refuses NFS the direct path. The guests are `storage-client-1` and
+    `storage-server-1`. Every test runs and leaves one line; the run fails
+    at the end if any failed, and a run that left no `storage:` result line
+    is not a pass. Two new roles, `hipobject_setup` and `storage_setup`.
+    Neither installs an rdma-core development package. The first `test`
+    installs packages in both guests and fetches hipObject and its
+    dependencies from GitHub. The drives are scratch and are written raw.
+  * **The GEMM hipFile bench honours `HIPFILE_ALLOW_COMPAT_MODE=false`.**
+    It used to refuse to run with the variable set false. It now passes
+    it on to hipFile, which then fails a read it cannot do directly,
+    and prints `compat_allowed=no`. Unset, the bench still allows
+    the fallback itself, so its other callers (the daily report and
+    `quick-start --hipfile-test`) are unchanged.
+  * **`report-for-storage`, a daily lane on main for the storage flavor.**
+    It runs `quick-start --flavor storage up` and `test`, writes a report
+    of every test with `scripts/storage-report.py`, and uploads it
+    (`report-storage`) with five tracked rates (`perf-storage`): the
+    NVMe-oF target in the NIC, the server's NVMe-oF target, NFS over
+    RDMA, and hipFile from the NVMe-oF namespace and from the NFS mount.
+    The pages workflow fetches the rates onto the performance page, and
+    the README has a badge for each and one for the lane. Each rate is
+    a 16 or 32 MiB write and read back, or a 32 MiB hipFile read, timed
+    once a run, so expect them to move. The lane has not run: nothing
+    in it has been on a GitHub runner.
+  * **NFS statistics from both storage guests, with no new exporter.**
+    node_exporter already exports the server's (`node_nfsd_*`) and the
+    client's (`node_nfs_*`); the storage test turns on the client's
+    per-mount collector, whose `node_mountstats_nfs_*` series say which
+    transport a mount is on.
+  * **`<vm-roles>` gives each guest of a fleet a role**, one for each
+    guest: `client,server`, or `client,client,server` with `<vm-count>`
+    of 3. Guests are then named `<prefix>-<role>-K`, K counting the
+    guests of that role from 1; a `<server>` may name a role in its
+    `vm` attribute (`vm='client'`); and the generated inventory has a
+    group `fleet_<role>` for each role and `fleet_guest_role` on each
+    host. With no `<vm-roles>`, names and inventories are what they were.
+  * **A `<server>` of a `<devices>` block takes a `vm` attribute naming
+    the guests that get the device**, so the guests of one fleet can
+    differ: `vm='1'`, `vm='1,3'`, `vm='client'` or `vm='all'`: numbers
+    from 1, and roles of `<vm-roles>`. Absent, every guest gets the
+    device, and a fleet with no `vm` attribute renders byte for byte as
+    before. A guest may then have no GPU, though each keeps at least one
+    ernic and a fleet at least one GPU. Device ordinals, addresses and
+    MACs run on across guests with no gap. A number above `<vm-count>`
+    is refused, and so is `vm` together with `<vm-pcie-switch-width>`.
+    A later layer's entry with the same id replaces the attribute, and
+    `vm='all'` widens it again. When the guests of a fleet differ,
+    the generated inventory says what each has: `fleet_guest_gpus`,
+    `fleet_guest_sdxi`, `fleet_guest_nvme`, and each NIC's `id` and
+    `backend` in `fleet_guest_nics`. Both schemas and the reference
+    page carry the attribute.
+  * **`<vm-nvme>`, `<vm-vcpus>` and `<vm-vmem>` take one integer for each
+    guest.** One value is every guest's, as before; a comma list of exactly
+    `<vm-count>` values applies by position, and any other length is an
+    error naming the element and both lengths. `<vm-nvme>1,24</vm-nvme>`
+    gives the first guest one drive and the second 24. A `run-vm --xml`
+    outside a stack ignores a list, since it cannot know which guest it
+    is. With a list, `<vm-nvme-vram>` reaches the guests that have both
+    a drive and a GPU, and `<vm-pci-mmio-bridge>` still wants a drive
+    in every guest. The three `FleetConfig` fields are tuples now; a
+    `FleetConfig` built in code may still be given one integer.
+  * **`<vm-nvme-size>` and `run-vm --nvme-size` set the size of each
+    scratch NVMe drive.** A whole number and `K`, `M`, `G` or `T`,
+    binary, so `8T` is 8 TiB. The default is still 1024G and renders
+    nothing. The files are sparse, and one that already exists keeps
+    its size. Refused on a fleet with no guest that has a drive on a qcow2.
+  * **A NIC with a backend of its own gets no TAP.** With `<ernic-tap>`
+    on, the tapsetup sidecar, the `l2` network and `-T tap0` now go to
+    the NICs on the mesh only: guest Ethernet is for reaching other
+    guests, and an `s3` or `nvmeof` NIC talks to a store inside its
+    own server. No committed stack had both a TAP and a backend NIC,
+    so none changed.
+  * **`<xio-ref>` and `<xio-commit>` name the rocm-xio branch the
+    xio guest installs.** They go into the generated inventory as the
+    `rocm_xio_setup` role's own variables, so `quick-start --flavor xio
+    --xio-test` builds that branch instead of the role's pin. With no
+    `<xio-commit>` the branch is built as pushed, and a commit without
+    a ref is refused. A stack that sets neither renders as before.
+  * **`quick-start --flavor xio --vfu-doorbell` adds rocm-xio's vfu-doorbell
+    rig to the xio guest, with no ansible to run by hand.** The rig is two
+    more vfio-user devices in the guest: a ringee, whose BAR0 carries
+    doorbell overlays with readable counters, and a ringer, which writes
+    patterns to any guest physical address through `vfu_mmio_write`.
+    On `up` and `all` the flag layers the two servers onto the stack;
+    on `test` and `all` it installs rocm-xio from the branch that
+    has the tools (so it implies `--xio-test`), builds `vfu-ring`
+    and the `vfu-dma` DKMS module in the guest, installs `vfu-ring`
+    and `vfu-driver-select`, requires both devices and runs `vfu-ring
+    selftest`. It is refused on any other flavor, and `test` refuses a
+    stack brought up without it. The result is one line, `vfu-doorbell:
+    ready on xio-1: ringee=1de0:0001, ringer=1de0:0002, rocm-xio=<commit>,
+    selftest passed`, and a run that was asked for it and left none fails.
+    Two new `<server>` types, `vfu-ringee` and `vfu-ringer`, run the
+    servers from rocm-xio's `tools/vfu-doorbell`, from one new setting,
+    `<doorbell-image>`: rocm-xio's CI builds `vfu-doorbell` into it on
+    the libvfio-user fork image (`vfu.3719c3a`, the revision the xio
+    QEMU is built against) and pushes it to ghcr.io, so nothing is built
+    or mounted on the host. Its tag names no `vfu.<sha>`, so render time
+    cannot hold it to QEMU's as it does `<spdk-image>`. It runs from
+    the `feat-vfu-doorbell` branch tag until that branch is merged.
+    The servers' settings live in `qemu/overlays/vfu-doorbell.xml`,
+    an overlay and not a fifth stack: in `xio.xml` itself a host that
+    could not pull the image would find the default xio guest waiting
+    on servers that never start. It is a new package of shipped data
+    (`qemu_tool.share.overlays`, and `/usr/share/qemu-tool/overlays/` in
+    the `.deb`), since the flag reads it from the install. To use it by
+    hand, as a layer after `xio.xml`: `gen-compose --xml qemu/stacks/xio.xml
+    --xml qemu/overlays/vfu-doorbell.xml --output-dir <dir>`. The guest
+    half is the `doorbell` tasks of the `rocm_xio_setup` role, the third
+    play of `vm-xio.yml`. The stack the flag does not touch renders
+    as it did. Run by hand on 2026-11-25, on one guest: `quick-start
+    --flavor xio --vfu-doorbell test`, twice, exit 0, ending `selftest
+    passed`, with all twelve scenarios passing, the ringer's writes
+    into the ringee included. That settles whether the pinned xio QEMU's
+    `vfio_user_dma_write` dispatches to MMIO: it does. Not run: `up
+    --vfu-doorbell` end to end (the layer is unit-tested and rendered
+    through `generate_stack`), a translating IOMMU, and any lane.
+  * **A CI lane that boots a guest on an injected kernel**,
+    `qemu-minimal-kernel-inject-test.yml`, run by hand: `quick-start
+    up` with a fleet that names a kernel, then the guest is asked which
+    kernel it runs and whether its drivers are built for it.
+  [ Changed ]
+  * **The install advice is what a fresh Ubuntu 26.04 host needed.**
+    The hints of `qemu-tool check` and `quick-start` name packages
+    (`docker.io`, `docker-compose-v2`, `oras`, `qemu-utils`), install
+    Ansible with uv and no longer send a reader to Ansible Galaxy, which
+    the default quick start does not need; a `/dev/kvm` failure gives
+    the `usermod` command. The "oras 1.3.4 or later" requirement is
+    gone: Ubuntu's 1.3.0 pulls the image and its keypair. The README
+    and the package's PyPI page install with uv from PyPI.
+  * **The fleets pull the guest image `20261202.gfa32148`** (was
+    `20261119.g2aea67d`), in all five fleet files. It is the first
+    published image with the 7.2.6-dmabuf kernel, the 4.1.0 collection's
+    guest and the unit that mounts a `--filesystem` share, and the first
+    whose sshd takes no password. A host that ran `quick-start` before this
+    has guest disks on the old image: run it once with `--clean-overlays`.
+  * **`sbates130272.batesste` is pinned at 4.1.0** (was 3.4.0), with
+    every new default taken. In the next golden image: `gh` comes from
+    GitHub's APT repository, whose source the image now carries; ansible,
+    ansible-core and ansible-lint are one uv tool environment, beside
+    `pyspelling`, `codespell` and `yamllint`, and the apt `pipx` is gone;
+    `rocm_setup` installs with state `latest`, runs `apt autoremove`
+    after the ROCm install, and adds the `rocm-version` collector, which
+    publishes `rocm_version_*` and `amdgpu_dkms_*` through node_exporter.
+    `rocm_setup` also registers the versionless `/opt/rocm` paths and
+    exports `ROCM_PATH`, so `rocjitsu_setup` checks them and no longer
+    makes them. No bake has run with it.
+  * **The site has a user guide, and it is the man page.** Each section
+    of `qemu-tool.1` is a page under "User guide": every subcommand with
+    its options, the settings file, the environment, the examples. The
+    pages are built from the man page when the site is built, so they
+    cannot disagree with it. The "Documentation" page, which described
+    the site and not the tool, is gone, and so is the "edit this page"
+    link, which on most pages opened a placeholder.
+  * **The site's navigation is tabs across the top**, with a sidebar for
+    the open tab only, and a plain landing page in place of the hero and
+    cards. Headings across the site use Capitals as the First Letter.
+  * **The tracked numbers are named one way everywhere**: `rocjitsu
+    GEMM`, `rocjitsu hipFile`, `hipFile fio` and `ernic P4 FP8 BW`,
+    where the badges and the performance page had `Rocjitsu HipFile`,
+    `HipFile Fio` and `Ernic P4 FP8 BW`.
+  * **The site has a Reports section again.** What each report lane
+    wrote about its latest run is published as a page: the storage
+    tests, the rocm-golden stack's tests and the guest each benchmark
+    ran on, and the vm-basic guest. Each page names the run and the
+    commit it came from, and keeps the last report when a lane's artifact
+    has expired. The rocm-golden lane uploads its reports as a new
+    artifact, `report-rocm-golden`; until it next runs that page is
+    empty. `scripts/render-site-reports.py` writes the pages at publish.
+  * **The performance page is shorter and easier to read.** A summary
+    table with a sparkline, the latest reading, its baseline and the
+    verdict for each of the ten tracked numbers, then a tab for each
+    group of metrics with its charts side by side. A chart's axis now
+    starts at zero and plots each distinct reading by date, with the
+    baseline and the dates at which what a metric measures changed.
+  [ Fixed ]
+  * **The golden bake builds perftest at the branch's new head**,
+    `6e33b8c`. The branch was rebased onto upstream, so the old pin
+    was no longer its head and a bake would have stopped at the fetch.
+    Upstream now prints the flag as `--data_validation[=async|sync]`;
+    the role, the guest check and `quick-start --rocm-rdma-test` accept
+    that and the older spelling.
+  * **A golden bake no longer fails at random with status 141** in "Confirm
+    the overlay provider is what libibverbs resolves": `ldconfig -p |
+    grep -q` under `pipefail` let `grep` leave early and `ldconfig` die
+    of SIGPIPE.
+  * **A playbook's localhost tasks under `setpriv`.** `gen-vm` started
+    with no `USER` or `LOGNAME` in an image that exports `USERNAME`
+    ran its playbook's controller-side tasks as that name, which the
+    controller did not have, and the run ended "unreachable" at the
+    first one. `gen-vm` now names the user it runs as. Found by the
+    kernel inject lane's first run.
+  * **A kernel-only run on an image baked at other pins.** `gen-vm
+    --bake --ansible-only --ansible-tags kernel`, and so `quick-start`
+    on a fleet that names a kernel, failed at "Check perftest was built
+    at the pinned commit" when the playbook's perftest or fio pin had
+    moved since the image was baked. Such a run builds neither, so it
+    no longer checks them, and records the commits the image has.
+  * **Two builds of one kernel version, again.** A guest moved from
+    `7.2.6-dmabuf` to `7.2.6-dmabuf2` kept both kernels and failed the
+    slim pass: the old one's packages were read as the running kernel's.
+    A package is the running kernel's when its name ends in the whole
+    release, or in the release without its flavour.
+  * **Two bakes with different collection pins no longer break each other.**
+    `gen-vm` installs the Ansible collections a `requirements.yml` names
+    into one shared directory, and a bake started from another checkout
+    replaced them under a playbook that was running, which then failed on
+    a file that was gone. A run now holds the directory while its playbook
+    reads from it; a run with other pins that finds it held installs into
+    a directory of its own under `~/.cache/qemu-tool/collections`.
+  * **The golden image's sshd no longer accepts a password.** The image
+    is published with its account's password beside it, and the account
+    has passwordless sudo, so a guest's sshd was open to anyone who could
+    reach it. The bake now ends with password and keyboard-interactive
+    login off, and the guest check refuses an image that takes one.
+    The published key, which `qemu-tool ssh` uses, is the way in;
+    the password still works on the console. In the published image
+    from `20261202.gfa32148`.
+  * **The module-signing private key is no longer in the golden image.**
+    DKMS left `/var/lib/shim-signed/mok/MOK.priv` in the image it was
+    published with. The slim pass removes it and the guest check refuses
+    an image that has one.
+  * **`gen-vm` forwards the guest it bakes on `127.0.0.1`**, where it
+    forwarded that guest's sshd on every interface while the guest still
+    took a password. `run-vm` gains `--ssh-bind-addr ADDR` for a guest
+    run on the host; its default is unchanged.
+  * **The storage flavor builds hipObject again.** Upstream's `develop`
+    moved past the pinned commit, so the role refused to build it and
+    the storage report lane failed before any test ran. The pin follows
+    the branch; the commit between the two changes no code.
+  * **`gen-vm --ca-cert` now covers uv.** The flag put the certificate
+    in the guest's system trust store, which uv ignores, so behind a
+    TLS-inspecting proxy the `uv tool install` tasks of
+    `sbates130272.batesste.fave_packages` failed with `UnknownIssuer`.
+    A bake given the flag now passes the playbook `fave_packages_uv_system_certs=true`.
+    Pass the flag with `--ansible-only` too. A bake given no certificate
+    is unchanged.
+  * **`quick-start` waited for ever on healthy guests when an ssh-agent
+    held six keys.** ssh offers an agent's keys before the one named
+    with `-i` and the guest allows six attempts. Every ssh qemu-tool
+    runs with a key now passes `IdentitiesOnly=yes`: the wait for the
+    guests, `qemu-tool ssh`, the command `inspect` prints, `gen-vm`,
+    and both playbook runs. The wait also reports what ssh said when
+    it gives up, and stops at once when a guest's container has exited.
+  * **A second `quick-start up` destroyed a running stack.** It read
+    the ports the stack's own guests publish as taken, moved them and
+    let compose recreate the guests against device servers that serve
+    one guest each. A stack's own ports are now its own, a rerun with
+    the same flags changes nothing, and a rerun whose settings differ
+    from the running stack's is refused with nothing started or stopped.
+  * **`run-vm --filesystem` attached a 2 GiB memory object nothing used**,
+    and shared with `security_model=passthrough`, which wants a root QEMU.
+  * **`gen-vm` no longer requires `jmespath`.** Before it ran a playbook
+    it checked that Ansible's Python could import `jmespath`, tried `pip
+    install` when it could not, and stopped the bake when that failed. No
+    playbook or role here, and neither collection they use, has needed
+    the library since `sbates130272.batesste` 3.0.0 dropped `json_query`.
+    The check failed a bake on an Ansible installed with `uv tool`, whose
+    environment has no `pip`, and the command it then suggested could
+    not work there either. The check is removed.
+
+ -- Stephen Bates <sbates130272@users.noreply.github.com>  Fri, 04 Dec 2026 21:18:54 +0000
+
 python3-qemu-tool (3.0.0) unstable; urgency=low
 
   [ Breaking ]
