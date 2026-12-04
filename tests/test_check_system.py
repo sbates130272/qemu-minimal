@@ -291,6 +291,66 @@ class TestSharedWithQuickStart(unittest.TestCase):
         self.assertIn("docker", cs._REQUIRED_TOOLS)
 
 
+class TestFreshHost(unittest.TestCase):
+    """What a base Ubuntu 26.04 host with a PyPI install is told.
+
+    From one run on a new EC2 instance, 2026-12-04: the check named every
+    missing tool, and its advice was a URL, a Galaxy install nobody needed
+    and no word that the tests want a checkout.
+    """
+
+    def test_quick_start_looks_for_the_checkout_with_this_function(self):
+        self.assertIs(quick_start.find_checkout, cs.find_checkout)
+        self.assertIs(quick_start.checkout_hint, cs.checkout_hint)
+
+    def test_a_checkout_is_found_from_inside_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / "ansible" / "playbooks").mkdir(parents=True)
+            (root / "ansible" / "playbooks" / "vm-quickstart.yml").touch()
+            (root / "qemu").mkdir()
+            (root / "qemu" / "pyproject.toml").touch()
+            deep = root / "qemu" / "qemu-tool"
+            deep.mkdir()
+            self.assertEqual(cs.find_checkout(deep), root)
+            self.assertIsNone(cs.find_checkout(root.parent))
+
+    def test_no_checkout_is_a_warning_that_says_how_to_get_one(self):
+        with mock.patch.object(cs, "find_checkout", return_value=None):
+            (result,) = cs._check_checkout()
+        self.assertEqual(result.status, cs._WARN)
+        self.assertIn("runs no test", result.detail)
+        self.assertIn("git clone", result.hint)
+        self.assertIn("--repo-root", result.hint)
+
+    def test_the_checkout_line_is_in_the_report(self):
+        names = [r.name for _, rs in cs.collect() for r in rs]
+        self.assertIn("checkout for the playbooks", names)
+
+    def test_the_hints_name_packages_and_uv(self):
+        for hints in (cs._REQUIRED_TOOLS["docker"],
+                      quick_start._TOOL_HINTS["docker"]):
+            self.assertIn("docker.io docker-compose-v2", hints)
+        for hint in (cs._OPTIONAL_TOOLS["oras"][1],
+                     quick_start._TOOL_HINTS["oras"]):
+            self.assertIn("apt install oras", hint)
+            # Ubuntu 26.04's 1.3.0 pulled the image and its keypair.
+            self.assertNotIn("1.3.4", hint)
+        for hint in (cs._OPTIONAL_TOOLS["ansible-playbook"][1],
+                     quick_start._TOOL_HINTS["ansible-playbook"]):
+            self.assertIn("uv tool install", hint)
+            self.assertNotIn("apt install ansible", hint)
+            # The default quick-start test passed with no collection.
+            self.assertNotIn("ansible-galaxy", hint)
+
+    def test_a_kvm_failure_says_which_group_and_how(self):
+        with mock.patch.object(cs, "kvm_usable",
+                               return_value=(False, "cannot be opened")):
+            (result,) = cs._check_kvm()
+        self.assertIn("usermod -aG kvm", result.hint)
+        self.assertIn("log out and back in", result.hint)
+
+
 class TestReadOnly(unittest.TestCase):
     """It must be safe on a host you have not decided to use yet."""
 

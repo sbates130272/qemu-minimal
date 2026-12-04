@@ -42,7 +42,7 @@ generation for x86_64, ARM64 and RISC-V, a flexible runner with NVMe, VFIO,
 CXL, VirtFS and QMP support, and libvirt domain XML round-tripping.
 
 ```bash
-pipx install qemu-tool
+uv tool install qemu-tool
 qemu-tool gen-vm --vm-name vm1 --arch amd64
 qemu-tool run-vm --vm-name vm1 --ssh-port 2222
 ```

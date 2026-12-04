@@ -6,6 +6,30 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **`qemu-tool check` says when there is no checkout.** A new line,
+  "checkout for the playbooks": a warning when none is found, since an
+  install from PyPI then boots the guests and runs no test, with the
+  `git clone` of the matching release tag and the `--repo-root` to pass.
+  `quick-start` prints the same command where it used to say "clone it".
+
+- **A nightly lane that follows the getting-started steps with the released
+  package**, "Getting Started from PyPI": on a hosted Ubuntu 26.04 runner,
+  the apt packages, the `kvm` and `docker` groups, uv, `uv tool install
+  qemu-tool`, `qemu-tool check`, `quick-start`, and the tests from a clone
+  of the installed version's tag. The site has the steps as a page, under a
+  new Quick Start tab, with a walk-through of the helios guest.
+
+### Changed
+
+- **The install advice is what a fresh Ubuntu 26.04 host needed.** The hints
+  of `qemu-tool check` and `quick-start` name packages (`docker.io`,
+  `docker-compose-v2`, `oras`, `qemu-utils`), install Ansible with uv and
+  no longer send a reader to Ansible Galaxy, which the default quick start
+  does not need; a `/dev/kvm` failure gives the `usermod` command. The
+  "oras 1.3.4 or later" requirement is gone: Ubuntu's 1.3.0 pulls the image
+  and its keypair. The README and the package's PyPI page install with uv
+  from PyPI.
+
 - **A kernel of your own in the guests.** Three fleet elements name it,
   `<bake-kernel-url>` with `<bake-kernel-sha256>`, or `<bake-kernel-debs>`,
   and `<bake-kernel-release>`; `gen-vm` has `--kernel-url`,

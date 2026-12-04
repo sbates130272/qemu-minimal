@@ -14,15 +14,23 @@ over vfio-user.
 
 ## Quick Start
 
-With KVM, Docker with compose, Ansible and [`oras`](https://oras.land/) on
-the host, from a checkout:
+On a base Ubuntu 26.04 machine with KVM, with `qemu-tool` from PyPI:
 
 ```bash
-uv tool install -e ./qemu
-ansible-galaxy collection install -r ansible/requirements.yml
+sudo apt-get update
+sudo apt-get install -y docker.io docker-compose-v2 qemu-utils oras
+sudo usermod -aG kvm,docker "$USER"    # then log out and back in
+
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv tool install qemu-tool
+uv tool install --with-executables-from ansible-core ansible
+
 qemu-tool check          # optional: asks every host question a stack depends on
 qemu-tool quick-start    # two guests, each with a GPU, an NVMe, an RDMA NIC and SDXI
 ```
+
+The [Quick Start](quick-start/index.md) pages go through each step and what
+comes after it.
 
 `quick-start` sizes the guests for the host, shows its plan and asks before
 it does anything. The guest image and the device servers are pulled, not
@@ -34,6 +42,7 @@ has the requirements, the other flavors (`helios`, `mi355x`, `xio`,
 
 | Section | What is there |
 | --- | --- |
+| [Quick Start](quick-start/index.md) | A fresh Ubuntu host to a tested stack with `qemu-tool` from PyPI, then walk-throughs of a running stack, a page a flavor. |
 | [User Guide](guide/index.md) | Every `qemu-tool` command with its flags, the settings file, the environment and worked examples. It is the man page, a section a page. |
 | [XML Schema](fleet-xml.md) | The fleet XML settings format: every element, and the RELAX NG and XSD schemas that go with it. |
 | [Python API](api/index.md) | The modules of the tool, for people working on the code. |

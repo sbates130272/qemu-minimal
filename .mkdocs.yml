@@ -89,6 +89,12 @@ plugins:
 
 nav:
   - Home: index.md
+  # Hand-written: a host from nothing to a tested stack, then a page a
+  # flavor.
+  - Quick Start:
+      - quick-start/index.md
+      - Fresh Ubuntu Host: quick-start/install.md
+      - Helios Tray: quick-start/helios.md
   # Built from qemu/qemu-tool/man/qemu-tool.1 by .mkdocs/man_guide.py. The
   # pages, their titles and their grouping are SECTIONS and NAV there; a
   # test holds the two equal.
