@@ -510,6 +510,41 @@ class Resolution(Fixture):
         self.assertEqual(named, ([], None))
 
 
+
+class ControllerUser(unittest.TestCase):
+    """A playbook's localhost tasks run as this process's user, by name."""
+
+    def test_an_environment_with_no_user_gets_this_process_s(self):
+        import pwd
+        me = pwd.getpwuid(os.geteuid()).pw_name
+        self.assertEqual(gen_vm._controller_user_env({"USERNAME": "other"}),
+                         {"LOGNAME": me})
+        self.assertEqual(gen_vm._controller_user_env({}), {"LOGNAME": me})
+
+    def test_a_user_the_environment_names_is_kept(self):
+        for name in ("LOGNAME", "USER", "LNAME"):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    gen_vm._controller_user_env({name: "somebody"}), {})
+
+    def test_a_uid_with_no_passwd_entry_names_nothing(self):
+        import pwd
+        from unittest import mock
+        with mock.patch.object(pwd, "getpwuid", side_effect=KeyError(1)):
+            self.assertEqual(gen_vm._controller_user_env({}), {})
+
+    def test_getpass_then_agrees_with_the_system(self):
+        """What Ansible asks: getpass.getuser() in the child's environment."""
+        import pwd
+        env = {"PATH": os.environ["PATH"], "USERNAME": "nobody-here"}
+        env.update(gen_vm._controller_user_env(env))
+        said = subprocess.run(
+            [sys.executable, "-I", "-c",
+             "import getpass; print(getpass.getuser())"],
+            env=env, capture_output=True, text=True, check=True).stdout
+        self.assertEqual(said.strip(), pwd.getpwuid(os.geteuid()).pw_name)
+
+
 if __name__ == "__main__":
     unittest.main()
 

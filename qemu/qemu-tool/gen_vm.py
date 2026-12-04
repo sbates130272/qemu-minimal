@@ -1089,6 +1089,7 @@ def _run_ansible_held(cfg: VMConfig, images: Path, backing: Path,
             if k.upper() not in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY")
         }
         ansible_env["ANSIBLE_CONFIG"] = str(ansible_dir / "ansible.cfg")
+        ansible_env.update(_controller_user_env(ansible_env))
         ansible_env.update(collections_env)
         if _ssh_identity_args(cfg):
             # Ansible's ssh offers an agent's keys first as well.
@@ -1403,6 +1404,27 @@ def _wait_for_ssh(
 
 COLLECTIONS_STAMP = ".qemu-tool-requirements.sha256"
 COLLECTIONS_LOCK = ".qemu-tool-collections.lock"
+
+
+def _controller_user_env(env: dict) -> dict:
+    """LOGNAME for the playbook, when the environment names no user.
+
+    Ansible runs a task delegated to localhost as whoever Python's
+    getpass.getuser() says, which reads LOGNAME, USER, LNAME and USERNAME
+    before it asks the system. A process started with setpriv has the first
+    two unset, and an image that exports USERNAME for a reason of its own
+    then names a user the controller does not have: the task's temporary
+    directory is "~<that name>/.ansible/tmp", which no shell expands, and
+    the task ends unreachable. Seen in the kernel inject lane. Name the
+    user this process runs as; a uid with no passwd entry names nothing.
+    """
+    if env.get("LOGNAME") or env.get("USER") or env.get("LNAME"):
+        return {}
+    try:
+        import pwd
+        return {"LOGNAME": pwd.getpwuid(os.geteuid()).pw_name}
+    except (ImportError, KeyError):
+        return {}
 
 
 def _collections_root() -> tuple[Path, bool]:
