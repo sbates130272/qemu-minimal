@@ -2583,7 +2583,7 @@
   <h1>Storage Stack</h1>
 
 <p><code>quick-start --flavor storage</code>: a GPU client and a storage server, and a write, read-back and compare over every storage path between them.</p>
-<p>From the <code>qemu-minimal - Report for storage</code> lane, <a href="https://github.com/sbates130272/qemu-minimal/actions/runs/47389160903">run 47389160903</a>, commit <a href="https://github.com/sbates130272/qemu-minimal/commit/66ff68afb2e6da73baa9b49ba05f90093da1b1dc"><code>66ff68a</code></a>, 2026-12-04 18:03 UTC.</p>
+<p>From the <code>qemu-minimal - Report for storage</code> lane, <a href="https://github.com/sbates130272/qemu-minimal/actions/runs/47417942478">run 47417942478</a>, commit <a href="https://github.com/sbates130272/qemu-minimal/commit/94d767b5824538dfc4eefcd0b760f838d5076968"><code>94d767b</code></a>, 2026-12-04 20:48 UTC.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Summary</label><label for="__tabbed_1_2">storage-client-1</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -2602,15 +2602,15 @@
 <td><code>storage-client-1</code></td>
 <td><code>local-nvme</code></td>
 <td>pass</td>
-<td>138 MB/s</td>
-<td>16 MiB written to /dev/nvme0n1 and read back identical, 132.0 MiB/s</td>
+<td>114 MB/s</td>
+<td>16 MiB written to /dev/nvme0n1 and read back identical, 109.0 MiB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
 <td><code>nic-nvmeof-lba</code></td>
 <td>pass</td>
-<td>109 MB/s</td>
-<td>16 MiB written to /dev/nvme2n1 and read back identical, 103.5 MiB/s</td>
+<td>95.9 MB/s</td>
+<td>16 MiB written to /dev/nvme2n1 and read back identical, 91.5 MiB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
@@ -2630,22 +2630,22 @@
 <td><code>storage-client-1</code></td>
 <td><code>server-nvmeof-first</code></td>
 <td>pass</td>
-<td>71.4 MB/s</td>
-<td>16 MiB written to /dev/nvme3n1 and read back identical, 68.1 MiB/s</td>
+<td>60.3 MB/s</td>
+<td>16 MiB written to /dev/nvme3n3 and read back identical, 57.5 MiB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
 <td><code>server-nvmeof-last</code></td>
 <td>pass</td>
-<td>69.6 MB/s</td>
-<td>16 MiB written to /dev/nvme3n8 and read back identical, 66.4 MiB/s</td>
+<td>57.8 MB/s</td>
+<td>16 MiB written to /dev/nvme3n7 and read back identical, 55.1 MiB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
 <td><code>nfs-rdma</code></td>
 <td>pass</td>
-<td>42.6 MB/s</td>
-<td>32 MiB written to /mnt/storage-nfs (nfs4) and read back identical, 40.6 MiB/s</td>
+<td>33.3 MB/s</td>
+<td>32 MiB written to /mnt/storage-nfs (nfs4) and read back identical, 31.8 MiB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
@@ -2672,22 +2672,22 @@
 <td><code>storage-client-1</code></td>
 <td><code>hipfile-local-nvme</code></td>
 <td>pass</td>
-<td>558 MB/s</td>
-<td>33554432 bytes read from /mnt/storage-hipfile-local (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 557.8 MB/s</td>
+<td>468 MB/s</td>
+<td>33554432 bytes read from /mnt/storage-hipfile-local (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 468.0 MB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
 <td><code>hipfile-server-nvmeof</code></td>
 <td>pass</td>
-<td>119 MB/s</td>
-<td>33554432 bytes read from /mnt/storage-hipfile-nvmeof (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 119.2 MB/s</td>
+<td>83.3 MB/s</td>
+<td>33554432 bytes read from /mnt/storage-hipfile-nvmeof (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 83.3 MB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
 <td><code>hipfile-nfs-rdma</code></td>
 <td>pass</td>
-<td>110 MB/s</td>
-<td>33554432 bytes read from /mnt/storage-nfs/hipfile (nfs4) into GPU memory through hipFile's direct path (fallback refused) and verified, 109.8 MB/s</td>
+<td>119 MB/s</td>
+<td>33554432 bytes read from /mnt/storage-nfs/hipfile (nfs4) into GPU memory through hipFile's direct path (fallback refused) and verified, 119.4 MB/s</td>
 </tr>
 </tbody>
 </table>
@@ -2696,19 +2696,19 @@
 <div class="tabbed-block">
 <h3 id="storage-tests-storage-client-1-to-storage-server-1">Storage Tests, storage-client-1 to storage-server-1<a class="headerlink" href="#storage-tests-storage-client-1-to-storage-server-1" title="Permanent link">&para;</a></h3>
 <p>Server: 24 drives; nvmet: nqn=nqn.2026-11.io.qemu-tool:storage addr=192.168.100.14 port=4420 namespaces=8; nfs: 192.168.100.14:/srv/storage-nfs on /dev/nvme8n1, rdma port 20049</p>
-<div class="highlight"><pre><span></span><code>storage local-nvme: ok, 16 MiB written to /dev/nvme0n1 and read back identical, 132.0 MiB/s
-storage nic-nvmeof-lba: ok, 16 MiB written to /dev/nvme2n1 and read back identical, 103.5 MiB/s
+<div class="highlight"><pre><span></span><code>storage local-nvme: ok, 16 MiB written to /dev/nvme0n1 and read back identical, 109.0 MiB/s
+storage nic-nvmeof-lba: ok, 16 MiB written to /dev/nvme2n1 and read back identical, 91.5 MiB/s
 storage nic-nvmeof-kv: ok, 65536 bytes stored under a key in /dev/ng2n2 nsid 2, retrieved identical and deleted
 storage pcie-spdk-kv: ok, 65536 bytes stored under a key in /dev/ng1n1 nsid 1, retrieved identical and deleted
-storage server-nvmeof-first: ok, 16 MiB written to /dev/nvme3n1 and read back identical, 68.1 MiB/s
-storage server-nvmeof-last: ok, 16 MiB written to /dev/nvme3n8 and read back identical, 66.4 MiB/s
-storage nfs-rdma: ok, 32 MiB written to /mnt/storage-nfs (nfs4) and read back identical, 40.6 MiB/s
+storage server-nvmeof-first: ok, 16 MiB written to /dev/nvme3n3 and read back identical, 57.5 MiB/s
+storage server-nvmeof-last: ok, 16 MiB written to /dev/nvme3n7 and read back identical, 55.1 MiB/s
+storage nfs-rdma: ok, 32 MiB written to /mnt/storage-nfs (nfs4) and read back identical, 31.8 MiB/s
 storage s3-http: ok, http://192.168.201.1:9000/hipobj-test/ lists the bucket
 storage hipobject-s3-host: ok, 1048576 bytes put and got over RDMA on rocm-rdma-ernic1 (nogpu buffer), verified; hipobj-stats: rdma_put=1 rdma_get=1 http_put=0 http_get=0 rdma_bytes=2097152 http_bytes=0
 storage hipobject-s3-gpu: ok, 1048576 bytes put and got over RDMA on rocm-rdma-ernic1 (gpu buffer), verified; hipobj-stats: rdma_put=1 rdma_get=1 http_put=0 http_get=0 rdma_bytes=2097152 http_bytes=0
-storage hipfile-local-nvme: ok, 33554432 bytes read from /mnt/storage-hipfile-local (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 557.8 MB/s
-storage hipfile-server-nvmeof: ok, 33554432 bytes read from /mnt/storage-hipfile-nvmeof (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 119.2 MB/s
-storage hipfile-nfs-rdma: ok, 33554432 bytes read from /mnt/storage-nfs/hipfile (nfs4) into GPU memory through hipFile's direct path (fallback refused) and verified, 109.8 MB/s
+storage hipfile-local-nvme: ok, 33554432 bytes read from /mnt/storage-hipfile-local (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 468.0 MB/s
+storage hipfile-server-nvmeof: ok, 33554432 bytes read from /mnt/storage-hipfile-nvmeof (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 83.3 MB/s
+storage hipfile-nfs-rdma: ok, 33554432 bytes read from /mnt/storage-nfs/hipfile (nfs4) into GPU memory through hipFile's direct path (fallback refused) and verified, 119.4 MB/s
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>storage: pass, 13 of 13 tests passed, storage-client-1 to storage-server-1
 </code></pre></div>
