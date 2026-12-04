@@ -50,7 +50,9 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from . import settings
-from .check_system import docker_compose_ok, free_gb, kvm_usable
+from .check_system import (
+    checkout_hint, docker_compose_ok, find_checkout, free_gb, kvm_usable,
+)
 from .compose import (_apply_identity, _precreate_data_dirs,
                       interpolation_env, resolve_identity)
 from .config import VMConfig, kernel_problem
@@ -358,13 +360,7 @@ def _repo_root(explicit: Path | None) -> Path | None:
         if not (root / "ansible" / "playbooks" / "vm-quickstart.yml").is_file():
             _die(f"--repo-root {root} has no ansible/playbooks/vm-quickstart.yml")
         return root
-    here = Path(__file__).resolve()
-    for start in (here, Path.cwd().resolve()):
-        for candidate in (start, *start.parents):
-            if (candidate / "ansible" / "playbooks" / "vm-quickstart.yml").is_file() \
-                    and (candidate / "qemu" / "pyproject.toml").is_file():
-                return candidate
-    return None
+    return find_checkout(Path(__file__).resolve(), Path.cwd().resolve())
 
 
 def _packaged_fleet(name: str = _FLEET_NAME) -> Path | None:
@@ -626,15 +622,15 @@ def _refuse_recreate(state: _State, before: str | None) -> None:
 # that only runs `qemu-tool compose` against an image it already has needs
 # none of them. Two lists because there are two requirements, not two copies.
 _TOOL_HINTS = {
-    "docker": "install Docker Engine with the compose plugin "
-              "(https://docs.docker.com/engine/install/)",
-    "oras": "install oras ≥ 1.3.4 (https://oras.land/docs/installation) -- it is what "
-            "pulls the published guest image",
-    "ansible-playbook": "apt install ansible, then (from the repo checkout) "
-                        "`ansible-galaxy collection install -r ansible/requirements.yml` "
-                        "[needs git: the rocm-ernic collection is a git SHA, not on Galaxy]",
-    "git": "apt install git -- needed by ansible-galaxy to install the "
-           "rocm-ernic collection from its upstream repo",
+    "docker": "apt install docker.io docker-compose-v2, or Docker Engine "
+              "with the compose plugin (https://docs.docker.com/engine/install/)",
+    "oras": "apt install oras where the archive has it (Ubuntu 26.04 does), "
+            "else https://oras.land/docs/installation -- it is what pulls "
+            "the published guest image",
+    "ansible-playbook": "uv tool install --with-executables-from ansible-core "
+                        "ansible",
+    "git": "apt install git -- it fetches the checkout the test playbook "
+           "is in, and the collections the storage flavor and a bake use",
     "ssh": "apt install openssh-client",
     "qemu-img": "apt install qemu-utils",
 }
@@ -2090,8 +2086,7 @@ def configure_and_test(state: _State) -> None:
               "configured and no test ran.\n"
               f"      The playbook lives at ansible/playbooks/{state.playbook} "
               "in the repo;\n"
-              "      clone it and re-run `qemu-tool quick-start test`, or pass "
-              "--repo-root.", file=sys.stderr)
+              f"      {checkout_hint()}", file=sys.stderr)
         return
 
     _say("Configuring the guests and running the tests")

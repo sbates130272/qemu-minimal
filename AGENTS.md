@@ -3545,6 +3545,102 @@ only runs `qemu-tool compose` against an image it already has needs none of
 them and failing it would be wrong. Two lists because there are two
 requirements; there is a test pinning that too, so nobody "fixes" it.
 
+## A fresh host, and the PyPI install
+
+**The documented install is from PyPI with uv, on a base Ubuntu 26.04
+host**, since 2026-12-04, by the owner's decision: the README's Quick
+Start, `docs/index.md`, `docs/quick-start/install.md` and the package's
+PyPI page. A checkout install (`uv tool install -e ./qemu`) is the second
+path, for working on the tool. `getting-started-2026-12-04.md` at the top
+level is the record of the run the steps come from.
+
+```bash
+sudo apt-get install -y docker.io docker-compose-v2 qemu-utils oras
+sudo usermod -aG kvm,docker "$USER"      # then log out and back in
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv tool install qemu-tool
+uv tool install --with-executables-from ansible-core ansible
+qemu-tool check
+qemu-tool quick-start
+git clone --depth 1 --branch v<version> https://github.com/sbates130272/qemu-minimal.git
+qemu-tool quick-start --repo-root qemu-minimal test
+```
+
+**Run once, by hand, on 2026-12-04**: a new EC2 `m8i.2xlarge` in us-west-2
+(8 vCPU, 32 GiB, Intel Xeon 6975P-C, nested virtualization turned on at
+launch with `--cpu-options NestedVirtualization=enabled`), Canonical's
+Ubuntu 26.04.1 AMI, a 120 GB disk, qemu-tool 3.0.0 from PyPI.
+
+| Step | Result |
+|---|---|
+| `qemu-tool check` on the base image | 2 failures (`docker` not found, `/dev/kvm` Permission denied) and warnings for `oras`, `ansible-playbook`, `qemu-img` and no settings file |
+| the same after the apt, group and uv steps | no blocking problem, the settings warning alone |
+| `quick-start --yes` | exit 0 in 3 m 53 s, pulls included; guests of `20261119.g2aea67d` sized 4 vCPU and 8192 MiB; stack, key and images under `~/.local/state` and `~/.local/share`, with no root |
+| the same, no checkout | "no checkout found, so the guests are up but not configured and no test ran" |
+| `quick-start --yes --repo-root <clone of v3.0.0> test` | exit 0 in 1 m 14 s; ok=74 and ok=70, failed=0; `ib_send_bw` 1336.11 MiB/s; ernic 1 moved 65,536,000 bytes; NVMe write 49.0, read 486.0 and 515.0 MiB/s |
+| the guests afterwards | `AuthenticAMD` family 23 on a `GenuineIntel` host, `amdgpu-probe --status` `loaded`, `is-system-running` `running` |
+
+- **That is the first run on an Intel host**, and all it shows of "The
+  guest is an AMD machine" is that the stated vendor reached the guests and
+  the default tests pass there. `scripts/check-guest-cpu.sh` was not run,
+  no dmesg was read, and no optional test ran.
+- **No Ansible collection was installed** and the default test passed.
+  The storage flavor and a bake still need them.
+- **`oras` 1.3.0, Ubuntu 26.04's package, pulled the image and its keypair.**
+  The "1.3.4 or later" in the README and in `quick_start._TOOL_HINTS` was
+  not a requirement and is gone; `fetch_key` already reads both spellings
+  of the referrers list.
+- **Guest SSH came up on 2224 and 2225, not 2222 and 2223**, on a host
+  where nothing was known to hold those ports. Not explained: the instance
+  was terminated before anyone looked.
+- **`2 x 9216m does not fit /dev/shm`** was printed on the 32 GiB host and
+  the guests ran; see the `/dev/shm` note under "The stacks".
+- Not run: `quick-start down`, any other flavor, any optional test.
+
+**What `qemu-tool check` gained from that run.** It had caught both blocking
+problems; its advice was what was wrong.
+
+- A new line under Settings, `checkout for the playbooks`
+  (`check_system._check_checkout`): `ok` with the path, or `warn` with
+  `checkout_hint()`, the `git clone --branch v<version>` and `--repo-root`
+  to use. A warning, since every flavor boots without one.
+  `check_system.find_checkout` is the lookup, and `quick_start._repo_root`
+  calls it: one implementation, as for the KVM check. `quick-start`'s "no
+  checkout" note prints the same hint.
+- The hints name packages: `docker.io docker-compose-v2`, `apt install
+  oras`, `docker-compose-v2` for a missing plugin; Ansible is `uv tool
+  install --with-executables-from ansible-core ansible` and no hint names
+  Ansible Galaxy; a `/dev/kvm` failure gives the `usermod` line and names
+  nested virtualisation; the missing-settings hint no longer names a
+  checkout path.
+- `TestFreshHost` in `tests/test_check_system.py` holds those.
+- Not checked by it, on purpose: the images directory when no settings
+  file names one (`quick-start` falls back and says so), and `/dev/shm`
+  against a fleet nobody named.
+
+**The lane is `qemu-minimal-getting-started-pypi.yml`**, nightly and by
+dispatch, never on a pull request: nothing in one changes what PyPI
+serves. It runs on `ubuntu-26.04` with no job container, as the runner's
+user, and is the one lane that tests the released package against the
+released guest image. Each step after the group change runs in a new login
+session (`sudo -iu "$USER"`), which is the "log out and back in". It
+clones the tag of the version it installed, so a release whose tag was
+never pushed fails here.
+
+- A runner is not a base image: Docker is preinstalled from Docker's own
+  packages, so the job installs `docker.io` and `docker-compose-v2` only
+  when `docker compose` is missing and prints a notice otherwise; Ansible
+  is preinstalled through pipx and the job installs it with uv all the
+  same, with `~/.local/bin` first on `PATH`.
+- It frees disk first, and two guests on a 4-core runner are two to one
+  oversubscribed, as in the daily report lane.
+- Until a release with the new check line is on PyPI, its `qemu-tool
+  check` step runs 3.0.0's.
+- **It has not run.** The YAML parses; `actionlint` is not on the dev
+  host. Whether a hosted runner's `/dev/kvm` opens for the runner's user
+  after the group change, and whether `sudo -iu` there behaves as on a
+  plain host, are unseen.
+
 ## GPU BARs, and rocjitsu's VRAM aperture
 
 `qemu-tool inspect` reports each GPU's PCIe BARs under its row:
@@ -9421,7 +9517,7 @@ interfaces.
   private names off (`filters: ["!^_"]`); members in source order;
   signatures separate, with annotations; source on.
   `show_if_no_docstring: true`, so a public function with no docstring is
-  listed with its signature and source: 48 of the 152 public top-level
+  listed with its signature and source: 48 of the 154 public top-level
   functions and classes have none, and `caps`, `cli`, `list_vms`, `qcow`
   and `shutdown` would otherwise show no member at all. Module constants and
   dataclass fields are listed for the same reason, which is what makes

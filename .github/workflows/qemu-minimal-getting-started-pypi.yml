@@ -1,0 +1,169 @@
+name: Getting Started from PyPI
+
+# The steps a new user takes on an Ubuntu 26.04 host, every night, with the
+# qemu-tool that is on PyPI and not the one in this checkout: the apt
+# packages, the kvm and docker groups, uv, `uv tool install qemu-tool`,
+# `qemu-tool check`, `qemu-tool quick-start`, then the tests from a clone of
+# the tag that matches the installed version.
+#
+# It is the one lane that tests what is released. Every other lane that
+# boots a guest installs qemu-tool from the checkout and runs in the fleet's
+# QEMU container; this one runs on the runner itself, as the runner's user,
+# with no container.
+#
+# A hosted runner is not a base image, and two steps say so in their output:
+#
+# - Docker is preinstalled, from Docker's own packages. The job installs
+#   docker.io and docker-compose-v2 only where `docker compose` is missing,
+#   so on a runner that part of the apt line is not exercised.
+# - Ansible is preinstalled through pipx. The job installs it with uv all
+#   the same and runs with ~/.local/bin first on PATH.
+#
+# The group change is real: every command after it runs in a new login
+# session of the runner's user (`sudo -iu`), which is "log out and back in".
+#
+# Never on a pull request: nothing in a pull request changes what PyPI
+# serves. A change to this file is tried by dispatching it from the branch.
+
+on:
+  schedule:
+    - cron: '17 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  getting-started:
+    name: Fresh host, PyPI install, quick-start
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+    - name: Report the host
+      run: |
+        . /etc/os-release
+        echo "$PRETTY_NAME, kernel $(uname -r)"
+        echo "$(nproc) cores, $(awk '/MemTotal/ {printf "%.0f", $2/1048576}' /proc/meminfo) GiB"
+        echo "host CPU: $(awk -F': ' '/vendor_id/ {print $2; exit}' /proc/cpuinfo)"
+        ls -l /dev/kvm
+        df -h / | tail -1
+
+    # A hosted runner keeps tens of gigabytes of toolchains nothing here
+    # uses, and the stack wants about 25 GB for images.
+    - name: Free disk space
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+        df -h / | tail -1
+
+    - name: Install the apt packages
+      run: |
+        sudo apt-get update -qq
+        packages="qemu-utils oras"
+        if docker compose version >/dev/null 2>&1; then
+          echo "::notice::docker and compose are preinstalled on this runner ($(docker --version)); docker.io and docker-compose-v2 were not installed"
+        else
+          packages="docker.io docker-compose-v2 $packages"
+        fi
+        # shellcheck disable=SC2086
+        sudo apt-get install -y -qq $packages
+        qemu-img --version | head -1
+        oras version | head -1
+
+    - name: Join the kvm and docker groups
+      run: |
+        sudo usermod -aG kvm,docker "$USER"
+        sudo -iu "$USER" id
+
+    - name: Install uv, qemu-tool and Ansible
+      run: |
+        sudo -iu "$USER" bash -euo pipefail <<'EOF'
+        curl -LsSf https://astral.sh/uv/install.sh | sh
+        export PATH="$HOME/.local/bin:$PATH"
+        uv tool install qemu-tool
+        uv tool install --with-executables-from ansible-core ansible
+        uv --version
+        qemu-tool --version
+        command -v ansible-playbook
+        ansible-playbook --version | head -1
+        EOF
+
+    # Exit 1 on any blocking problem. The one warning a fresh host is
+    # expected to carry is that there is no checkout yet.
+    - name: qemu-tool check
+      run: |
+        sudo -iu "$USER" bash -euo pipefail <<'EOF'
+        export PATH="$HOME/.local/bin:$PATH"
+        qemu-tool check
+        EOF
+
+    - name: qemu-tool quick-start
+      run: |
+        sudo -iu "$USER" bash -euo pipefail <<'EOF'
+        export PATH="$HOME/.local/bin:$PATH"
+        qemu-tool quick-start --yes </dev/null
+        qemu-tool list </dev/null
+        EOF
+
+    # The playbook is not in the wheel, so the tests take a checkout: of the
+    # tag for the version that was installed, not of this branch.
+    - name: Run the tests from a clone of the installed version's tag
+      run: |
+        sudo -iu "$USER" bash -euo pipefail <<'EOF'
+        export PATH="$HOME/.local/bin:$PATH"
+        version=$(qemu-tool --version | awk '{print $2}')
+        git clone --quiet --depth 1 --branch "v${version}" \
+            https://github.com/sbates130272/qemu-minimal.git "$HOME/qemu-minimal-release"
+        qemu-tool quick-start --yes --repo-root "$HOME/qemu-minimal-release" test </dev/null
+        EOF
+
+    - name: Ask each guest what it is
+      run: |
+        sudo -iu "$USER" bash -euo pipefail <<'EOF'
+        export PATH="$HOME/.local/bin:$PATH"
+        for guest in rocm-golden-1 rocm-golden-2; do
+          echo "== $guest"
+          qemu-tool ssh "$guest" -- \
+            'uname -r; grep -m1 vendor_id /proc/cpuinfo; amdgpu-probe --status; systemctl is-system-running' </dev/null
+        done
+        EOF
+
+    - name: Write the step summary
+      if: always()
+      run: |
+        sudo -iu "$USER" bash <<'EOF' >> "$GITHUB_STEP_SUMMARY" || true
+        export PATH="$HOME/.local/bin:$PATH"
+        . /etc/os-release
+        echo "### Getting started from PyPI"
+        echo
+        echo "| | |"
+        echo "|---|---|"
+        echo "| Host | $PRETTY_NAME, $(nproc) cores, $(awk -F': ' '/vendor_id/ {print $2; exit}' /proc/cpuinfo) |"
+        echo "| qemu-tool | $(qemu-tool --version 2>&1) |"
+        echo "| uv | $(uv --version 2>&1) |"
+        echo "| Ansible | $(ansible-playbook --version 2>&1 | head -1) |"
+        echo "| Docker | $(docker --version 2>&1) |"
+        echo "| oras | $(oras version 2>&1 | head -1) |"
+        echo "| qemu-img | $(qemu-img --version 2>&1 | head -1) |"
+        EOF
+
+    - name: Show the stack's logs on failure
+      if: failure()
+      run: |
+        sudo -iu "$USER" bash <<'EOF' || true
+        export PATH="$HOME/.local/bin:$PATH"
+        docker ps -a
+        qemu-tool quick-start logs </dev/null 2>&1 | tail -300
+        EOF
+
+    - name: Stop the stack
+      if: always()
+      run: |
+        sudo -iu "$USER" bash <<'EOF' || true
+        export PATH="$HOME/.local/bin:$PATH"
+        qemu-tool quick-start --yes down </dev/null
+        EOF

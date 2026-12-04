@@ -26,6 +26,7 @@
 
 <!-- CI lanes: smoke-test lanes pinned to main; PR-only lanes carry no branch pin -->
 [![Qemu-tool Smoke Test](https://img.shields.io/github/actions/workflow/status/sbates130272/qemu-minimal/qemu-minimal-smoke-test-qemu-tool.yml?branch=main&label=qemu-tool-smoke&style=flat-square)](https://github.com/sbates130272/qemu-minimal/actions/workflows/qemu-minimal-smoke-test-qemu-tool.yml)
+[![Getting Started from PyPI](https://img.shields.io/github/actions/workflow/status/sbates130272/qemu-minimal/qemu-minimal-getting-started-pypi.yml?label=getting-started-pypi&style=flat-square)](https://github.com/sbates130272/qemu-minimal/actions/workflows/qemu-minimal-getting-started-pypi.yml)
 [![Quickstart Boot](https://img.shields.io/github/actions/workflow/status/sbates130272/qemu-minimal/qemu-minimal-quickstart-boot.yml?label=quickstart-boot&style=flat-square)](https://github.com/sbates130272/qemu-minimal/actions/workflows/qemu-minimal-quickstart-boot.yml)
 [![Dry-Run Tests](https://img.shields.io/github/actions/workflow/status/sbates130272/qemu-minimal/qemu-minimal-dry-run-qemu-tool.yml?label=dry-run&style=flat-square)](https://github.com/sbates130272/qemu-minimal/actions/workflows/qemu-minimal-dry-run-qemu-tool.yml)
 [![Ansible Test](https://img.shields.io/github/actions/workflow/status/sbates130272/qemu-minimal/qemu-minimal-ansible-setup-test.yml?label=ansible&style=flat-square)](https://github.com/sbates130272/qemu-minimal/actions/workflows/qemu-minimal-ansible-setup-test.yml)
@@ -91,15 +92,50 @@ kernel, the ionic driver with SRQ and P4, rdma-core, perftest, ROCm 10.2 with
 the hipFile SDK, and the SDXI driver and its CLI — and the GPU, NIC and SDXI
 servers come from tagged CI images. Nothing is built on your machine.
 
-You need KVM, Docker with compose, Ansible, [`oras`](https://oras.land/) ≥ 1.3.4,
-8 cores, 16 GB of RAM and about 30 GB of disk. Then:
+You need a machine with KVM (on a cloud instance, nested virtualization),
+8 cores, 16 GB of RAM and about 30 GB of disk. On a base Ubuntu 26.04
+install, with `qemu-tool` from PyPI:
 
 ```bash
-uv tool install -e ./qemu                                  # or pipx, or the .deb -- see below
-ansible-galaxy collection install -r ansible/requirements.yml  # needs git
-qemu-tool check                                            # optional; see below
-qemu-tool quick-start
+sudo apt-get update
+sudo apt-get install -y docker.io docker-compose-v2 qemu-utils oras
+sudo usermod -aG kvm,docker "$USER"            # then log out and back in
+
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv tool install qemu-tool
+uv tool install --with-executables-from ansible-core ansible
+
+qemu-tool check                                # optional; see below
+qemu-tool quick-start                          # two guests, booted
 ```
+
+That boots the guests. The playbook that configures and tests them is not
+in the PyPI package, so the tests take a checkout of the tag that matches
+the installed version:
+
+```bash
+git clone --depth 1 --branch "v$(qemu-tool --version | awk '{print $2}')" \
+    https://github.com/sbates130272/qemu-minimal.git
+qemu-tool quick-start --repo-root qemu-minimal test
+```
+
+Those are the steps the nightly
+[Getting Started from PyPI](https://github.com/sbates130272/qemu-minimal/actions/workflows/qemu-minimal-getting-started-pypi.yml)
+lane runs on a hosted Ubuntu 26.04 runner, with the released package. They
+were first run by hand on 2026-12-04, on a new EC2 `m8i.2xlarge` (8 vCPU,
+32 GiB): `quick-start` took 3 m 53 s with every image pulled, and the tests
+1 m 14 s. All four apt packages are in Ubuntu 26.04's own archive; on an
+older release take Docker from
+[docker.com](https://docs.docker.com/engine/install/) and `oras` from
+[oras.land](https://oras.land/docs/installation). Without root the stack,
+the key and the images go under `~/.local/state/qemu-tool` and
+`~/.local/share/qemu-tool`.
+
+To run from a checkout instead, which is what working on the tool wants,
+install it editable from the repo root with `uv tool install -e ./qemu`;
+`quick-start` then finds the playbook by itself. The storage flavor and a
+bake also need the collections:
+`ansible-galaxy collection install -r ansible/requirements.yml`.
 
 `qemu-tool check` asks every one of those questions and a few more —
 the Docker daemon and your access to it, the uid the containers will run as,
@@ -150,8 +186,9 @@ which is:
 qemu-tool ssh rocm-golden-1                 # port, account and key resolved for you
 qemu-tool ssh rocm-golden-1 -- ibv_devinfo  # or run one command and come back
 
-# the same thing spelled out, if you would rather
-ssh -i /var/lib/qemu-tool/quickstart-key/id_rsa -p 2222 ubuntu@localhost
+# the same thing spelled out, if you would rather; quick-start prints the
+# key's path and the ports it chose
+ssh -i ~/.local/share/qemu-tool/quickstart-key/id_rsa -p 2222 ubuntu@localhost
 ```
 
 and where to watch it:
@@ -483,25 +520,24 @@ sudo chmod 2775 /var/lib/qemu-tool/images
 
 ## Quick Start (qemu-tool)
 
-Install from PyPI with [pipx](https://pipx.pypa.io/), which puts `qemu-tool` on
-your `PATH` in its own isolated virtualenv:
+Install from PyPI with [uv](https://docs.astral.sh/uv/), which puts
+`qemu-tool` on your `PATH` in its own isolated environment:
 
 ```bash
-sudo apt install -y pipx
-pipx ensurepath          # adds ~/.local/bin to PATH; open a new shell after
-pipx install qemu-tool
+curl -LsSf https://astral.sh/uv/install.sh | sh   # adds ~/.local/bin to PATH; open a new shell after
+uv tool install qemu-tool
 ```
 
 That gives you a working `gen-vm` and `run-vm`: both package manifests, the
 five fleet files, the man page and the compose stacks all ship inside the
 wheel, so none of those depend on a checkout.
 
-`qemu-tool compose` is the exception. The stacks are there, but each one
-bind-mounts a qemu-tool source tree into its container and builds the tool
-inside it, and neither a wheel nor the `.deb` is a source tree. To bring a
-stack up, point `QEMU_TOOL_SRC` at a checkout. It is one of the four variables
-the stacks leave to `docker compose` to interpolate, so it is read from your
-environment (or from `<qemu-tool-src>` in a fleet file):
+A stack needs no checkout either: each qemu container installs the released
+`qemu-tool` from PyPI when it is given no source tree, which is how
+`qemu-tool quick-start` runs from a PyPI install. To have a stack run the
+tool from a checkout instead, point `QEMU_TOOL_SRC` at one. It is one of the
+four variables the stacks leave to `docker compose` to interpolate, so it is
+read from your environment (or from `<qemu-tool-src>` in a fleet file):
 
 ```bash
 QEMU_TOOL_SRC=/path/to/qemu-minimal qemu-tool compose --stack rocm-golden up -d
@@ -511,15 +547,15 @@ To work on the tool itself, install the checkout in editable mode instead, so
 edits take effect without reinstalling:
 
 ```bash
-pipx install -e ./qemu   # from the repo root
+uv tool install -e ./qemu   # from the repo root
 ```
 
-What a pipx install still does not get is the parts that are install-tree
+What a uv install still does not get is the parts that are install-tree
 artifacts by nature — `/etc/qemu-tool/fleet.xml`, `/var/lib/qemu-tool/images` and a
 man page on your `MANPATH`. Those defaults fall back to per-user locations
 rather than failing:
 
-| Default | `.deb` | pipx / uv / venv |
+| Default | `.deb` | uv / venv |
 |---|---|---|
 | Settings file | `/etc/qemu-tool/fleet.xml` | `$XDG_CONFIG_HOME/qemu-tool/fleet.xml` |
 | Fleet files | `/usr/share/qemu-tool/stacks/` | bundled in the wheel |
@@ -529,14 +565,14 @@ rather than failing:
 | Fleet XML schemas | `/usr/share/qemu-tool/schema/` | bundled; write one with `qemu-tool fleet-schema --output FILE` |
 | Manual page | `/usr/share/man/man1/` | bundled; read it with `qemu-tool man` |
 
-The manual page is the one of those a fallback path cannot fix. Neither pipx
-nor uv has any mechanism for installing onto `MANPATH` — the page ships as
+The manual page is the one of those a fallback path cannot fix. uv has no
+mechanism for installing onto `MANPATH` — the page ships as
 package data either way — so `man qemu-tool` works only from the `.deb`.
 `qemu-tool man` opens the bundled copy regardless of how the tool was
 installed, and `qemu-tool man --path` prints where it is.
 
 A per-user settings file **beats** the system one, as XDG expects: if you
-wrote `$XDG_CONFIG_HOME/qemu-tool/fleet.xml` under a pipx install and later
+wrote `$XDG_CONFIG_HOME/qemu-tool/fleet.xml` under a uv install and later
 install the `.deb`, your file still wins and edits to
 `/etc/qemu-tool/fleet.xml` are ignored. Delete the per-user copy, or pass `--xml`, to hand control back
 to the system file. The images directory works the other way round but has
@@ -1308,7 +1344,7 @@ With no `--xml`, the first of these that exists is used, alone:
 | `$QEMU_TOOL_FLEET` | explicit, per shell |
 | `./fleet.xml` | a per-project file |
 | `qemu/stacks/fleet.xml` | a source checkout (git-ignored) |
-| `$XDG_CONFIG_HOME/qemu-tool/fleet.xml` | a pipx or venv install (`~/.config` by default) |
+| `$XDG_CONFIG_HOME/qemu-tool/fleet.xml` | a uv or venv install (`~/.config` by default) |
 | `/etc/qemu-tool/fleet.xml` | a site-wide file an admin creates |
 
 Nothing creates any of these for you. The `.deb` makes `/etc/qemu-tool/` and
@@ -1512,7 +1548,7 @@ member of that group can read and write images without `sudo`. On a host
 with no `kvm` group the installer leaves it `root:root` and mode `755`
 and prints the two commands to run once the group appears.
 
-When using a source checkout (`pipx install -e ./qemu`), override the
+When using a source checkout (`uv tool install -e ./qemu`), override the
 default with `--images`:
 
 ```bash
@@ -1535,7 +1571,7 @@ manifests are provided:
   `fio`, `sysstat`, and `tree`. Installed to
   `/usr/share/qemu-tool/packages-minimal` by the `.deb` package.
 
-Both also ship inside the wheel, so a pipx install resolves the default
+Both also ship inside the wheel, so a uv install resolves the default
 manifest without a checkout or a system install. `/usr/share/qemu-tool` wins
 when it exists, so editing the installed copy still takes effect.
 

@@ -55,15 +55,16 @@ class Result:
 # `qemu-tool compose` against a published image does not need oras or
 # ansible, and failing it for their absence would be wrong.
 _REQUIRED_TOOLS = {
-    "docker": "install Docker Engine with the compose plugin "
-              "(https://docs.docker.com/engine/install/)",
+    "docker": "apt install docker.io docker-compose-v2, or Docker Engine "
+              "with the compose plugin (https://docs.docker.com/engine/install/)",
 }
 _OPTIONAL_TOOLS = {
     "oras": ("pulls the published guest qcow2 for gen-vm and quick-start",
-             "https://oras.land/docs/installation"),
+             "apt install oras where the archive has it (Ubuntu 26.04 "
+             "does), else https://oras.land/docs/installation"),
     "ansible-playbook": ("provisions guests (vm-rocm-golden.yml, vm-quickstart.yml)",
-                         "apt install ansible, then ansible-galaxy collection "
-                         "install -r ansible/requirements.yml"),
+                         "uv tool install --with-executables-from "
+                         "ansible-core ansible"),
     "ssh": ("reaches guests; qemu-tool ssh and every playbook need it",
             "apt install openssh-client"),
     "qemu-img": ("creates and compacts the overlay qcow2s in gen-vm",
@@ -155,8 +156,8 @@ def _check_docker() -> list[Result]:
     out = [Result(
         "docker compose plugin",
         _OK if docker_compose_ok() else _FAIL,
-        "", "`docker compose version` failed: the plugin is missing, or this "
-            "user cannot reach the daemon")]
+        "", "`docker compose version` failed: the plugin is missing (apt "
+            "install docker-compose-v2), or this user cannot reach the daemon")]
     # Separated from the plugin check because the fix is different and the
     # symptom is identical -- "permission denied while trying to connect to
     # the Docker daemon socket" is what both look like from here.
@@ -217,8 +218,11 @@ def _check_kvm() -> list[Result]:
     return [Result("/dev/kvm usable", _OK if ok else _FAIL, why,
                    "" if ok else "without KVM the guests run under TCG and "
                                  "never finish; check virtualisation is "
-                                 "enabled in firmware and that you are in the "
-                                 "kvm group")]
+                                 "enabled in firmware (on a cloud instance, "
+                                 "nested virtualisation) and that you are in "
+                                 "the kvm group: sudo usermod -aG kvm "
+                                 f"{os.environ.get('USER', '$USER')}, then "
+                                 "log out and back in")]
 
 
 def _check_identity() -> list[Result]:
@@ -387,7 +391,8 @@ def _check_settings(layers: list[Path]) -> list[Result]:
     """
     if not layers:
         return [Result("settings file", _WARN, "none found on the search path",
-                       "cp qemu/stacks/rocm-golden.xml my-fleet.xml, or pass --xml")]
+                       "quick-start needs none: it runs its flavor's own "
+                       "file. For the other commands pass --xml")]
     out: list[Result] = []
     for index, path in enumerate(layers):
         out.append(Result("  overlay" if index else "settings file", _OK,
@@ -437,6 +442,47 @@ def _check_exposure(fleet: FleetConfig | None) -> list[Result]:
         "127.0.0.1 keeps both to this host")]
 
 
+def find_checkout(*starts: Path) -> Path | None:
+    """The qemu-minimal checkout above one of `starts`, or None.
+
+    Two things live only in a checkout: the playbooks, which configure and
+    test the guests, and the qemu/ source tree a stack can mount into its
+    containers. Neither ships in the wheel.
+    """
+    for start in starts:
+        for candidate in (start, *start.parents):
+            if (candidate / "ansible" / "playbooks" / "vm-quickstart.yml").is_file() \
+                    and (candidate / "qemu" / "pyproject.toml").is_file():
+                return candidate
+    return None
+
+
+def checkout_hint() -> str:
+    """How to get the checkout that goes with this install."""
+    from . import __version__
+
+    tag = f"v{__version__}" if __version__[:1].isdigit() else "<the release tag>"
+    return (f"git clone --depth 1 --branch {tag} "
+            "https://github.com/sbates130272/qemu-minimal.git, then "
+            "qemu-tool quick-start --repo-root qemu-minimal test")
+
+
+def _check_checkout() -> list[Result]:
+    """Whether quick-start will find the playbooks, which are not in the wheel.
+
+    A warning: an install from PyPI boots the guests of every flavor without
+    one. What it cannot do is configure and test them, and quick-start then
+    exits 0 having run no test.
+    """
+    found = find_checkout(Path(__file__).resolve(), Path.cwd().resolve())
+    if found:
+        return [Result("checkout for the playbooks", _OK, str(found))]
+    return [Result(
+        "checkout for the playbooks", _WARN,
+        "none found -- quick-start boots the guests and runs no test",
+        checkout_hint())]
+
+
 def _check_qemu_tool() -> list[Result]:
     """Which qemu-tool is on PATH, which is not always this one.
 
@@ -479,7 +525,7 @@ def collect(xml: list[Path] | None = None) -> list[tuple[str, list[Result]]]:
         ("Virtualisation", _check_kvm() + _check_tun()),
         ("Container identity", _check_identity()),
         ("Settings", _check_settings(layers) + _check_exposure(fleet)
-         + _check_qemu_tool()),
+         + _check_qemu_tool() + _check_checkout()),
         ("Capacity", _check_capacity(fleet)),
         ("Images", _check_images_dir(fleet)),
     ]
