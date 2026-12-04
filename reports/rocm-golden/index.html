@@ -4693,7 +4693,7 @@
   <h1>rocm-golden Stack</h1>
 
 <p><code>quick-start</code> on the default stack: two guests from the published rocm-golden image, the GPU, RDMA and NVMe tests, and the guest each benchmark ran on.</p>
-<p>From the <code>qemu-minimal - Report for vm-rocm-golden</code> lane, <a href="https://github.com/sbates130272/qemu-minimal/actions/runs/47378111656">run 47378111656</a>, commit <a href="https://github.com/sbates130272/qemu-minimal/commit/66ff68afb2e6da73baa9b49ba05f90093da1b1dc"><code>66ff68a</code></a>, 2026-12-04 16:51 UTC.</p>
+<p>From the <code>qemu-minimal - Report for vm-rocm-golden</code> lane, <a href="https://github.com/sbates130272/qemu-minimal/actions/runs/47417942257">run 47417942257</a>, commit <a href="https://github.com/sbates130272/qemu-minimal/commit/94d767b5824538dfc4eefcd0b760f838d5076968"><code>94d767b</code></a>, 2026-12-04 20:31 UTC.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:6"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><input id="__tabbed_1_6" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Tests, Guest 1</label><label for="__tabbed_1_2">Tests, Guest 2</label><label for="__tabbed_1_3">GEMM and hipFile</label><label for="__tabbed_1_4">hipFile fio</label><label for="__tabbed_1_5">P4 FP8</label><label for="__tabbed_1_6">SDXI Copy</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -4741,13 +4741,13 @@ vector-add: PASS
  rdma_cm QPs     : OFF
  Data ex. method : Ethernet
 ---------------------------------------------------------------------------------------
- local address: LID 0000 QPN 0x0002 PSN 0xe98e68
+ local address: LID 0000 QPN 0x0002 PSN 0x99a606
  GID: 00:00:00:00:00:00:00:00:00:00:255:255:192:168:100:11
- remote address: LID 0000 QPN 0x0002 PSN 0xc931e7
+ remote address: LID 0000 QPN 0x0002 PSN 0x36bee
  GID: 00:00:00:00:00:00:00:00:00:00:255:255:192:168:100:12
 ---------------------------------------------------------------------------------------
  #bytes     #iterations    BW peak[MiB/sec]    BW average[MiB/sec]   MsgRate[Mpps]
- 65536      1000             320.25             320.01           0.005120
+ 65536      1000             852.39             717.89           0.011486
 ---------------------------------------------------------------------------------------
 </code></pre></div>
 <h4 id="nvme-io-test">NVMe I/O Test<a class="headerlink" href="#nvme-io-test" title="Permanent link">&para;</a></h4>
@@ -4761,11 +4761,11 @@ vector-add: PASS
 <tbody>
 <tr>
 <td>write</td>
-<td>120.0 MiB/s</td>
+<td>97.0 MiB/s</td>
 </tr>
 <tr>
 <td>read</td>
-<td>143.0 MiB/s</td>
+<td>271.0 MiB/s</td>
 </tr>
 </tbody>
 </table>
@@ -4809,17 +4809,17 @@ vector-add: PASS
 <tbody>
 <tr>
 <td>write</td>
-<td>113.0 MiB/s</td>
+<td>103.0 MiB/s</td>
 </tr>
 <tr>
 <td>read</td>
-<td>169.0 MiB/s</td>
+<td>228.0 MiB/s</td>
 </tr>
 </tbody>
 </table>
 </div>
 <div class="tabbed-block">
-<p>Generated: <strong>2026-12-04 16:45 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/66ff68afb2e6da73baa9b49ba05f90093da1b1dc"><code>66ff68a</code></a> &middot; Status: <strong>pass</strong></p>
+<p>Generated: <strong>2026-12-04 20:28 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/94d767b5824538dfc4eefcd0b760f838d5076968"><code>94d767b</code></a> &middot; Status: <strong>pass</strong></p>
 <h3 id="hardware">Hardware<a class="headerlink" href="#hardware" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -4991,11 +4991,11 @@ ubuntu.sources
 <tbody>
 <tr>
 <td>GEMM</td>
-<td>247 kFLOP/s</td>
+<td>463 kFLOP/s</td>
 </tr>
 <tr>
 <td>hipFile read throughput</td>
-<td>1.07 GB/s</td>
+<td>302 MB/s</td>
 </tr>
 </tbody>
 </table>
@@ -5010,7 +5010,7 @@ sgemm-bench: device=AMD Radeon Graphics arch=gfx1250
 sgemm-bench: private_segment_bytes=0
 sgemm-bench: m=128 n=128 k=128
 sgemm-bench: max_absolute_error=0 failures=0
-sgemm-bench: seconds_per_iter=17.012302 gflops=0.000246545353
+sgemm-bench: seconds_per_iter=9.0612545 gflops=0.000462883368
 sgemm-bench: PASS
 </code></pre></div>
 <h4 id="hipfile-nvme-output">hipFile + NVMe Output<a class="headerlink" href="#hipfile-nvme-output" title="Permanent link">&para;</a></h4>
@@ -5021,15 +5021,15 @@ gemm-hipfile-bench: path=/mnt/nvme/gemm-hipfile-bench.bin block_bytes=1048576 bl
 gemm-hipfile-bench: private_segment_bytes=0
 gemm-hipfile-bench: compat_requested=self buf_registered=yes
 gemm-hipfile-bench: compat_allowed=yes
-gemm-hipfile-bench: read_bytes=33554432 seconds_per_pass=0.0313843 read_gbs=1.06914706
+gemm-hipfile-bench: read_bytes=33554432 seconds_per_pass=0.111000136 read_gbs=0.302291808
 gemm-hipfile-bench: m=128 n=128 k=128
 gemm-hipfile-bench: max_absolute_error=0 failures=0
-gemm-hipfile-bench: gemm_seconds_per_iter=16.9396873 gflops=0.000247602209
+gemm-hipfile-bench: gemm_seconds_per_iter=8.65879832 gflops=0.000484397932
 gemm-hipfile-bench: PASS
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p>Generated: <strong>2026-12-04 16:50 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/66ff68afb2e6da73baa9b49ba05f90093da1b1dc"><code>66ff68a</code></a> &middot; Status: <strong>pass</strong></p>
+<p>Generated: <strong>2026-12-04 20:31 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/94d767b5824538dfc4eefcd0b760f838d5076968"><code>94d767b</code></a> &middot; Status: <strong>pass</strong></p>
 <h3 id="hardware_1">Hardware<a class="headerlink" href="#hardware_1" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -5053,7 +5053,7 @@ gemm-hipfile-bench: PASS
 </tr>
 <tr>
 <td>RAM</td>
-<td>5.6Gi total, 4.3Gi free</td>
+<td>5.6Gi total, 4.2Gi free</td>
 </tr>
 <tr>
 <td>Swap</td>
@@ -5169,6 +5169,7 @@ ubuntu.sources
   getty@tty1.service               loaded active running Getty on tty1
   ModemManager.service             loaded active running Modem Manager
   networkd-dispatcher.service      loaded active running Dispatcher daemon for systemd-networkd
+  packagekit.service               loaded active running PackageKit Daemon
   polkit.service                   loaded active running Authorization Manager
   prometheus-node-exporter.service loaded active running Prometheus exporter for machine metrics
   qemu-guest-agent.service         loaded active running QEMU Guest Agent
@@ -5200,7 +5201,7 @@ ubuntu.sources
 <tbody>
 <tr>
 <td>fio libhipfile read throughput</td>
-<td>537 MB/s</td>
+<td>541 MB/s</td>
 </tr>
 </tbody>
 </table>
@@ -5213,11 +5214,11 @@ vfio-user, so watch the trend between runs rather than the absolute number.</p>
 <h4 id="fio-output">fio Output<a class="headerlink" href="#fio-output" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code>rocm: /opt/rocm
 fio: fio-3.43 commit=d2dcd7e053d1902d2420f151c83990e6acdd9f8c
-fio-hipfile-bench: read_bytes=67108864 seconds=0.125 read_gbs=0.536870912
+fio-hipfile-bench: read_bytes=67108864 seconds=0.124 read_gbs=0.541200516
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p>Generated: <strong>2026-12-04 16:50 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/66ff68afb2e6da73baa9b49ba05f90093da1b1dc"><code>66ff68a</code></a> &middot; Status: <strong>pass</strong></p>
+<p>Generated: <strong>2026-12-04 20:31 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/94d767b5824538dfc4eefcd0b760f838d5076968"><code>94d767b</code></a> &middot; Status: <strong>pass</strong></p>
 <h3 id="hardware_2">Hardware<a class="headerlink" href="#hardware_2" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -5241,7 +5242,7 @@ fio-hipfile-bench: read_bytes=67108864 seconds=0.125 read_gbs=0.536870912
 </tr>
 <tr>
 <td>RAM</td>
-<td>5.6Gi total, 4.3Gi free</td>
+<td>5.6Gi total, 4.2Gi free</td>
 </tr>
 <tr>
 <td>Swap</td>
@@ -5258,14 +5259,15 @@ fio-hipfile-bench: read_bytes=67108864 seconds=0.125 read_gbs=0.536870912
 </code></pre></div>
 </details>
 <h3 id="storage_2">Storage<a class="headerlink" href="#storage_2" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>NAME     SIZE TYPE MOUNTPOINT
-sr0     1024M rom  
-vda       64G disk 
-├─vda1  62.9G part /
-├─vda13 1023M part /boot
-├─vda14    4M part 
-└─vda15  106M part /boot/efi
-nvme0n1    1T disk 
+<div class="highlight"><pre><span></span><code>NAME         SIZE TYPE MOUNTPOINT
+sr0         1024M rom  
+vda           64G disk 
+├─vda1      62.9G part /
+├─vda13     1023M part /boot
+├─vda14        4M part 
+└─vda15      106M part /boot/efi
+nvme0n1        1T disk 
+└─nvme0n1p4   37G part 
 </code></pre></div>
 <h4 id="disk-usage_2">Disk Usage<a class="headerlink" href="#disk-usage_2" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code>Filesystem      Size  Used Avail Use% Mounted on
@@ -5356,6 +5358,7 @@ ubuntu.sources
   getty@tty1.service               loaded active running Getty on tty1
   ModemManager.service             loaded active running Modem Manager
   networkd-dispatcher.service      loaded active running Dispatcher daemon for systemd-networkd
+  packagekit.service               loaded active running PackageKit Daemon
   polkit.service                   loaded active running Authorization Manager
   prometheus-node-exporter.service loaded active running Prometheus exporter for machine metrics
   qemu-guest-agent.service         loaded active running QEMU Guest Agent
@@ -5393,7 +5396,7 @@ the device reads twice that in operands. Nothing crosses the mesh.</p>
 <tbody>
 <tr>
 <td>FP8 reduction BW</td>
-<td>57.9 MB/s</td>
+<td>134.1 MB/s</td>
 </tr>
 </tbody>
 </table>
@@ -5402,11 +5405,11 @@ loaded /usr/local/share/rocm-ernic/fp8_policy.json (7047 bytes)
 device=rocm-rdma-ernic0
 ✓ 4096 fp8 elements reduced by a guest-installed P4 entry
 device=rocm-rdma-ernic0
-p4 fp8 bench: 262144 elements x 2000 iters, avg 4.531 ms, 57.9 MB/s
+p4 fp8 bench: 262144 elements x 2000 iters, avg 1.954 ms, 134.1 MB/s
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p>Generated: <strong>2026-12-04 16:51 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/66ff68afb2e6da73baa9b49ba05f90093da1b1dc"><code>66ff68a</code></a> &middot; Status: <strong>pass</strong></p>
+<p>Generated: <strong>2026-12-04 20:31 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/94d767b5824538dfc4eefcd0b760f838d5076968"><code>94d767b</code></a> &middot; Status: <strong>pass</strong></p>
 <h3 id="hardware_3">Hardware<a class="headerlink" href="#hardware_3" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -5447,14 +5450,15 @@ p4 fp8 bench: 262144 elements x 2000 iters, avg 4.531 ms, 57.9 MB/s
 </code></pre></div>
 </details>
 <h3 id="storage_3">Storage<a class="headerlink" href="#storage_3" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>NAME     SIZE TYPE MOUNTPOINT
-sr0     1024M rom  
-vda       64G disk 
-├─vda1  62.9G part /
-├─vda13 1023M part /boot
-├─vda14    4M part 
-└─vda15  106M part /boot/efi
-nvme0n1    1T disk 
+<div class="highlight"><pre><span></span><code>NAME         SIZE TYPE MOUNTPOINT
+sr0         1024M rom  
+vda           64G disk 
+├─vda1      62.9G part /
+├─vda13     1023M part /boot
+├─vda14        4M part 
+└─vda15      106M part /boot/efi
+nvme0n1        1T disk 
+└─nvme0n1p4   37G part 
 </code></pre></div>
 <h4 id="disk-usage_3">Disk Usage<a class="headerlink" href="#disk-usage_3" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code>Filesystem      Size  Used Avail Use% Mounted on
@@ -5545,6 +5549,7 @@ ubuntu.sources
   getty@tty1.service               loaded active running Getty on tty1
   ModemManager.service             loaded active running Modem Manager
   networkd-dispatcher.service      loaded active running Dispatcher daemon for systemd-networkd
+  packagekit.service               loaded active running PackageKit Daemon
   polkit.service                   loaded active running Authorization Manager
   prometheus-node-exporter.service loaded active running Prometheus exporter for machine metrics
   qemu-guest-agent.service         loaded active running QEMU Guest Agent
@@ -5576,11 +5581,11 @@ ubuntu.sources
 <tbody>
 <tr>
 <td>Copy BW (4 MiB)</td>
-<td>1198.4 MB/s</td>
+<td>3266.4 MB/s</td>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code>bench copy: 4194304 bytes x 574 iters, avg 3.50 ms, 1198.4 MB/s
+<div class="highlight"><pre><span></span><code>bench copy: 4194304 bytes x 1558 iters, avg 1.28 ms, 3266.4 MB/s
 </code></pre></div>
 </div>
 </div>
