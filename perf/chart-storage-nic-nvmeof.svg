@@ -1,32 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="100%" role="img" aria-label="NVMe-oF in NIC trend">
 <rect x="0.5" y="0.5" width="559" height="249" rx="10" fill="none" stroke="#7a859455"/>
 <text x="16" y="26" fill="#6f42c1" font-family="system-ui,sans-serif" font-size="15" font-weight="700">NVMe-oF in NIC</text>
-<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 160 MB/s</text>
+<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 52 MB/s</text>
 <line x1="92" y1="216.0" x2="544" y2="216.0" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="220.0" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">0</text>
 <line x1="92" y1="137.3" x2="544" y2="137.3" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="141.3" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">120 MB/s</text>
 <line x1="92" y1="58.6" x2="544" y2="58.6" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="62.6" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">241 MB/s</text>
-<line x1="92" y1="140.9" x2="544" y2="140.9" stroke="#6f42c1" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
-<polyline fill="none" stroke="#6f42c1" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,121.9 137.8,130.4 143.9,167.3 191.8,180.2 248.5,58.6 316.9,143.5 318.8,144.2 388.6,108.2 394.0,123.3 427.0,152.4 462.2,156.4 490.6,150.7 530.4,99.1 535.2,144.8 541.8,153.4 544.0,111.5"/>
+<line x1="92" y1="131.9" x2="544" y2="131.9" stroke="#6f42c1" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
+<polyline fill="none" stroke="#6f42c1" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,121.9 133.4,130.4 138.8,167.3 182.0,180.2 233.3,58.6 295.0,143.5 296.7,144.2 359.7,108.2 364.6,123.3 394.3,152.4 426.1,156.4 451.8,150.7 487.6,99.1 492.0,144.8 498.0,153.4 500.0,111.5 544.0,182.0"/>
 <circle cx="92.0" cy="121.9" r="2.5" fill="#6f42c1"/>
-<circle cx="137.8" cy="130.4" r="2.5" fill="#6f42c1"/>
-<circle cx="143.9" cy="167.3" r="2.5" fill="#6f42c1"/>
-<circle cx="191.8" cy="180.2" r="2.5" fill="#6f42c1"/>
-<circle cx="248.5" cy="58.6" r="2.5" fill="#6f42c1"/>
-<circle cx="316.9" cy="143.5" r="2.5" fill="#6f42c1"/>
-<circle cx="318.8" cy="144.2" r="2.5" fill="#6f42c1"/>
-<circle cx="388.6" cy="108.2" r="2.5" fill="#6f42c1"/>
-<circle cx="394.0" cy="123.3" r="2.5" fill="#6f42c1"/>
-<circle cx="427.0" cy="152.4" r="2.5" fill="#6f42c1"/>
-<circle cx="462.2" cy="156.4" r="2.5" fill="#6f42c1"/>
-<circle cx="490.6" cy="150.7" r="2.5" fill="#6f42c1"/>
-<circle cx="530.4" cy="99.1" r="2.5" fill="#6f42c1"/>
-<circle cx="535.2" cy="144.8" r="2.5" fill="#6f42c1"/>
-<circle cx="541.8" cy="153.4" r="2.5" fill="#6f42c1"/>
-<circle cx="544.0" cy="111.5" r="4.5" fill="#6f42c1"/>
+<circle cx="133.4" cy="130.4" r="2.5" fill="#6f42c1"/>
+<circle cx="138.8" cy="167.3" r="2.5" fill="#6f42c1"/>
+<circle cx="182.0" cy="180.2" r="2.5" fill="#6f42c1"/>
+<circle cx="233.3" cy="58.6" r="2.5" fill="#6f42c1"/>
+<circle cx="295.0" cy="143.5" r="2.5" fill="#6f42c1"/>
+<circle cx="296.7" cy="144.2" r="2.5" fill="#6f42c1"/>
+<circle cx="359.7" cy="108.2" r="2.5" fill="#6f42c1"/>
+<circle cx="364.6" cy="123.3" r="2.5" fill="#6f42c1"/>
+<circle cx="394.3" cy="152.4" r="2.5" fill="#6f42c1"/>
+<circle cx="426.1" cy="156.4" r="2.5" fill="#6f42c1"/>
+<circle cx="451.8" cy="150.7" r="2.5" fill="#6f42c1"/>
+<circle cx="487.6" cy="99.1" r="2.5" fill="#6f42c1"/>
+<circle cx="492.0" cy="144.8" r="2.5" fill="#6f42c1"/>
+<circle cx="498.0" cy="153.4" r="2.5" fill="#6f42c1"/>
+<circle cx="500.0" cy="111.5" r="2.5" fill="#6f42c1"/>
+<circle cx="544.0" cy="182.0" r="4.5" fill="#6f42c1"/>
 <text x="92" y="238" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-26</text>
-<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">16 readings</text>
-<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-04</text>
+<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">17 readings</text>
+<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-05</text>
 </svg>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "NFS RDMA",
-  "message": "31.1 MB/s (-20%)",
-  "color": "yellow"
+  "message": "15.2 MB/s (-61%)",
+  "color": "red"
 }
