@@ -1017,7 +1017,7 @@ class TestNVMeBlockSize(unittest.TestCase):
             "<vm-count>1</vm-count><vm-nvme>2</vm-nvme>"
             "<vm-nvme-block-size>4096</vm-nvme-block-size>"
             "<vm-nvme-vram>true</vm-nvme-vram>")
-        run = out[out.index("qemu-tool run-vm"):]
+        run = out[out.index("-m qemu_tool run-vm"):]
         self.assertLess(run.index('--nvme "2"'),
                         run.index("--nvme-block-size 4096"))
         self.assertLess(run.index("--nvme-block-size 4096"),

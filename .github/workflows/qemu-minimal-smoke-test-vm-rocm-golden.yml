@@ -91,7 +91,7 @@ jobs:
       run: mkdir -p "$VM_IMAGES_DIR" && chmod 777 "$VM_IMAGES_DIR"
 
     # Same reason as the bind mount above: the compose stack mounts
-    # QEMU_TOOL_SRC by host path, and the checkout only exists inside this
+    # the qemu_tool package by host path, and the checkout only exists inside this
     # container. Copy it under the shared mount instead.
     - name: Stage qemu-tool source for the sibling containers
       run: |

@@ -79,21 +79,46 @@ class Mapping(unittest.TestCase):
         env = compose.interpolation_vars(_full())
         self.assertTrue(all(isinstance(v, str) for v in env.values()))
 
-    def test_no_settings_means_nothing_is_added(self):
+    def test_no_settings_still_names_the_package(self):
+        """A rendered stack is driven with no layers, and its containers
+
+        still have to find qemu-tool: the package is this process's own and
+        needs no setting. Nothing else is added.
+        """
         env: dict[str, str] = {}
         compose.interpolation_env(None, env)
-        self.assertEqual(env, {})
+        self.assertEqual(env, {"QEMU_TOOL_PKG": compose.tool_package()})
+
+    def test_the_package_is_the_one_this_process_runs(self):
+        package = Path(compose.tool_package())
+        self.assertTrue(package.is_absolute())
+        self.assertEqual(package, Path(compose.__file__).resolve().parent)
+        self.assertTrue((package / "__init__.py").is_file())
+        self.assertTrue((package / "run_vm.py").is_file())
+
+    def test_a_checkout_named_in_settings_replaces_it(self):
+        """What a job container uses: a checkout staged where the daemon
+
+        can see it. Relative stays relative, for compose to resolve.
+        """
+        named = FleetConfig(qemu_tool_src="/var/lib/qemu-tool/src/")
+        self.assertEqual(compose.tool_package(named),
+                         "/var/lib/qemu-tool/src/qemu/qemu-tool")
+        self.assertEqual(compose.tool_package(FleetConfig(qemu_tool_src="../..")),
+                         "../../qemu/qemu-tool")
+        self.assertEqual(compose.tool_package(FleetConfig()),
+                         compose.tool_package())
 
     def test_only_unset_names_are_filled(self):
         env = {"VM_IMAGES_DIR": "/mine"}
         compose.interpolation_env(FleetConfig(vm_images_dir="/theirs"), env)
         self.assertEqual(env["VM_IMAGES_DIR"], "/mine")
-        self.assertEqual(env["QEMU_TOOL_SRC"], FleetConfig().qemu_tool_src)
+        self.assertEqual(env["QEMU_TOOL_PKG"], compose.tool_package())
 
     def test_present_but_empty_counts_as_set(self):
-        env = {"QEMU_TOOL_SRC": ""}
+        env = {"QEMU_TOOL_PKG": ""}
         compose.interpolation_env(FleetConfig(), env)
-        self.assertEqual(env["QEMU_TOOL_SRC"], "")
+        self.assertEqual(env["QEMU_TOOL_PKG"], "")
 
 
 class Teardown(unittest.TestCase):

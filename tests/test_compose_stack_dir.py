@@ -206,7 +206,7 @@ class TestInterpolationEnv(ComposeCase):
         env = self._ps(self._settings(vm_images_dir="/srv/images",
                                       qemu_tool_src="/src"))
         self.assertEqual(env["VM_IMAGES_DIR"], "/srv/images")
-        self.assertEqual(env["QEMU_TOOL_SRC"], "/src")
+        self.assertEqual(env["QEMU_TOOL_PKG"], "/src/qemu/qemu-tool")
         self.assertNotIn("--env-file", self.capture.argv)
 
     def test_later_layers_win(self):
@@ -221,16 +221,16 @@ class TestInterpolationEnv(ComposeCase):
 
     def test_the_callers_environment_wins(self):
         import os
-        os.environ["QEMU_TOOL_SRC"] = "/mine"
+        os.environ["QEMU_TOOL_PKG"] = "/mine"
         env = self._ps(self._settings(qemu_tool_src="/src"))
-        self.assertEqual(env["QEMU_TOOL_SRC"], "/mine")
+        self.assertEqual(env["QEMU_TOOL_PKG"], "/mine")
 
     def test_present_but_empty_counts_as_set(self):
         """compose resolves an empty process variable before any other source."""
         import os
-        os.environ["QEMU_TOOL_SRC"] = ""
+        os.environ["QEMU_TOOL_PKG"] = ""
         env = self._ps(self._settings(qemu_tool_src="/src"))
-        self.assertEqual(env["QEMU_TOOL_SRC"], "")
+        self.assertEqual(env["QEMU_TOOL_PKG"], "")
 
     def test_the_images_flag_outranks_the_layer(self):
         images = self.root / "images"

@@ -711,7 +711,7 @@ the XSD has a bullet of its own.
   with one repeated (267 documents, all three answers), every decimal
   digit Python knows in a single integer, an integer one digit past
   `int()`'s limit, and 400 generated addresses. **Every flat setting is
-  held to its kind, whether or not a document sets it**: 24 of the 83 are
+  held to its kind, whether or not a document sets it**: 25 of the 83 are
   in no listed document and no shipped file, and typing one of those as
   another kind, in either renderer, used to pass the suite. One test reads
   each setting's declaration in both rendered schemas (`kind.<kind>` and
@@ -912,12 +912,13 @@ Environment variables that name a *path* rather than a setting stay:
 compose itself interpolates `${VAR}` in a compose file. The four generated
 stacks interpolate exactly four names, each because it differs per host and so
 cannot be committed: `CONTAINER_USER`, `CONTAINER_KVM_GID`, `VM_IMAGES_DIR`
-and `QEMU_TOOL_SRC`. qemu-tool supplies them through the **child process
+and `QEMU_TOOL_PKG` (it was `QEMU_TOOL_SRC` until 2026-12-08; see "The
+qemu-tool a stack's containers run"). qemu-tool supplies them through the **child process
 environment** of the `docker compose` it starts (`subprocess` `env=`):
 
 - `compose.interpolation_vars(fleet)` is the one mapping from `FleetConfig` to
-  those names — `VM_IMAGES_DIR` from `<vm-images-dir>`, `QEMU_TOOL_SRC` from
-  `<qemu-tool-src>`. It is docker compose's interface, not a settings format.
+  those names — `VM_IMAGES_DIR` from `<vm-images-dir>`, `QEMU_TOOL_PKG` from
+  `compose.tool_package()`. It is docker compose's interface, not a settings format.
   `tests/test_compose_interpolation.py` holds it to the names the shipped
   stacks really interpolate, so adding a name no stack reads fails a test.
 - `compose.interpolation_env(fleet, env)` fills in only a name the caller's
@@ -2694,13 +2695,10 @@ edited layer. And **the images directory is not baked in** — it is
 `${VM_IMAGES_DIR:-/var/lib/qemu-tool/images}` — so a fleet with any other
 `<vm-images-dir>` needs `--xml`, `--images` or the variable exported on the
 commands that start it, or the guests look for their disks in the default
-place. **Nor is the source mount**: `QEMU_TOOL_SRC` defaults to `../../..`
-relative to the stack directory, which is the checkout only for
-`qemu/compose/<stack>/`. For an `--output-dir` render elsewhere it is an
-unrelated directory (`/var/lib` for `/var/lib/qemu-tool/stacks/<x>`), the qemu
-containers find no `qemu/pyproject.toml` under it and install qemu-tool from
-PyPI — an old `run-vm` against a new stack. Set `<qemu-tool-src>` to an
-absolute path and pass `--xml`, or export `QEMU_TOOL_SRC`. And a
+place. **Nor is the package mount**, but it needs no flag: `QEMU_TOOL_PKG`
+is supplied by `qemu-tool compose` from its own package with or without
+settings. Only plain `docker compose` outside `qemu/compose/<stack>/` has
+to export it, and the containers say so when it is missing. And a
 `<stack>/.env` is read by compose only in this no-`--xml` mode; with settings
 in force `COMPOSE_DISABLE_ENV_FILE` is set. `compose` does not regenerate and does not edit `<vm-count>`: a
 re-render stays a typed `gen-compose --output-dir`.
@@ -4000,6 +3998,84 @@ it), and NAT mode's `localhostForwarding` is documented to cover a port
 bound to localhost. **A Windows browser against a running stack is still
 untried**: the stack above was reached from inside WSL only.
 
+## The qemu-tool a stack's containers run
+
+**A stack's containers install nothing, since 2026-12-08.** Each `qemu-N`
+service and the stats exporter mount the `qemu_tool` package read-only at
+`/opt/qemu-tool/qemu_tool` and run `python3 -m qemu_tool run-vm` (or
+`ernic-stats`) with `PYTHONPATH=/opt/qemu-tool`. The owner asked for it
+after the drift audit of that day.
+
+**What it replaced.** `gen_compose._pipx_install`: with a checkout mounted
+at `/qemu-tool-src` the entrypoint copied `qemu/` and installed it editable
+into a venv; with none it ran `pipx install --force qemu-tool`, no version,
+five tries. So a stack from a PyPI install, or an `--output-dir` render
+whose default mount pointed nowhere, ran whatever PyPI served that day, and
+every container start needed PyPI. Much of this file says a stack's
+`run-vm` "is the one in its qemu container, which may be a release"; for a
+stack rendered from here on it is the tool that starts the stack.
+
+- **`gen_compose._tool_exec(subcommand)`** writes the entrypoint lines and
+  `TOOL_VOLUME` the mount, `"${QEMU_TOOL_PKG:-../../qemu-tool}:/opt/qemu-tool/qemu_tool:ro"`.
+  The default is the package for `qemu/compose/<stack>/` in a checkout, so
+  plain `docker compose up` there still works with the two identity
+  variables.
+- **The package runs as it is.** Its one dependency, argcomplete, is
+  imported only for shell completion. `PYTHONDONTWRITEBYTECODE=1` because
+  the mount is read-only. `qemu-tool --version` in a container prints
+  `unknown`: there is no distribution metadata, and nothing reads it there.
+- **A mount with no package stops the container with a sentence.** Docker
+  makes a missing bind source as an empty directory (root-owned, on the
+  host), so the entrypoint tests for `__init__.py` first and says to use
+  `qemu-tool compose` or set `QEMU_TOOL_PKG`.
+- **`compose.tool_package(cfg)`** is the value: the directory of the
+  running package (`Path(__file__).resolve().parent`), or
+  `<qemu-tool-src>/qemu/qemu-tool` when the fleet names a checkout.
+  `interpolation_vars` now takes `None` and still returns `QEMU_TOOL_PKG`,
+  so a rendered stack driven with no layers gets it. `down_all` needs
+  nothing: the mount has a default and a teardown does not care.
+- **`<qemu-tool-src>` changed meaning and default.** It was the checkout
+  the containers built from, default `../../..`; it is now empty by
+  default, and when set names a checkout whose package is mounted in place
+  of the running one. It is for a caller whose own files the docker daemon
+  cannot see: the three lanes that stage a checkout under
+  `/var/lib/qemu-tool/src` (playbook-test, publish, the two-guest smoke
+  test) and the Gen Compose Check overlay set it and did not change.
+  `rocm-golden.xml`, `xio.xml` and `storage.xml` lost their
+  `<qemu-tool-src>../../..` line, so all five stacks' digests moved and
+  were regenerated.
+- **`quick-start` copies the package into the stack directory**
+  (`<stack>/qemu-tool/qemu_tool`, `_staged_package`) on every render and
+  names that copy, because under `--in-network` its own files are inside a
+  job container. It needs no checkout for that any more, so an install
+  from PyPI stages too. It removes the `<stack>/qemu` an earlier version
+  staged. The copy is a snapshot: edit the tool and `up` again to refresh.
+- **A stack rendered before this keeps its old entrypoint** until it is
+  rendered again, and a 3.1.0 or earlier tool driving a new render supplies
+  no `QEMU_TOOL_PKG`: the containers stop with the sentence above.
+
+**Run, 2026-12-08, the dev host.** The unit suite (2939 tests);
+`gen-compose --check` on the five stacks; and in the pinned QEMU image
+(`20261112.gdca6903`, Python 3.12.3) with the package mounted read-only,
+`--cap-drop ALL`: `run-vm --dry-run` as the caller's uid and `ernic-stats
+--help` as 65534 both ran, and the missing-mount test fires. The image of
+stamp `20261208.g3d69f19` has Python 3.14.4, pipx 1.8.0 and **no `uv`**.
+
+**One guest booted from it, the same day**, by hand: the default fleet with
+an overlay (`<vm-count>1`, a name prefix, `<fleet-prefix>172.29`), scratch
+stack, key and images directories, guest image `20261202.gfa32148`, the
+tool an editable install of this tree. `quick-start up` exit 0; the qemu
+container's mount is `<stack>/qemu-tool/qemu_tool` at
+`/opt/qemu-tool/qemu_tool`, read-only, and one `qemu-system` runs under it;
+the stats exporter serves and Prometheus has `up{job="ernic-stats"}` 1.
+`quick-start test` exit 0, ok=79 failed=0: `vector_add` ran, ernic 1 moved
+65,536,000 bytes, NVMe write/read 152.0/310.0 MiB/s. `down` exit 0. One
+run. A first attempt failed in the test's own setup: run through a symlink
+to the package, `compose._compose_dir` finds no stack, since it does not
+resolve the link. Not run: two guests, `--in-network`, a job container
+with `<qemu-tool-src>`, plain `docker compose`, an install from PyPI, the
+other flavors, and any lane.
+
 ## Container privilege
 
 **Nothing in any stack runs as root by default except the two exemptions
@@ -4445,9 +4521,14 @@ one published: `vm-quickstart.yml` installs none of it, and should not start
 to. Until then `run-vm` passes a name that nothing in the guest reads, and a
 stack's guests are still `ernic-vm-<n>`.
 
-**A stack needs both halves, and the host half is not the `qemu-tool` on the
+**Since 2026-12-08 the host half is the `qemu-tool` that starts the stack**:
+the containers mount its package and install nothing, so the next paragraph
+describes stacks rendered before that; see "The qemu-tool a stack's
+containers run".
+
+**A stack needed both halves, and the host half was not the `qemu-tool` on the
 host.** The `run-vm` that starts a stack's guest is the one inside its qemu
-container. `gen_compose._pipx_install` builds it from
+container. `gen_compose._pipx_install` built it from
 `/qemu-tool-src/qemu` when that mount holds a `pyproject.toml`, and
 otherwise runs `pipx install qemu-tool`. The mount is `QEMU_TOOL_SRC`,
 `../../..` by default, which is a checkout only for `qemu/compose/<stack>/`;
@@ -9539,7 +9620,7 @@ interfaces.
   private names off (`filters: ["!^_"]`); members in source order;
   signatures separate, with annotations; source on.
   `show_if_no_docstring: true`, so a public function with no docstring is
-  listed with its signature and source: 48 of the 154 public top-level
+  listed with its signature and source: 48 of the 155 public top-level
   functions and classes have none, and `caps`, `cli`, `list_vms`, `qcow`
   and `shutdown` would otherwise show no member at all. Module constants and
   dataclass fields are listed for the same reason, which is what makes

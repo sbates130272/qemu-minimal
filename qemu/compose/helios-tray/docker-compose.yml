@@ -35,7 +35,7 @@ x-qemu-common: &qemu-common
   volumes:
     - vfu-sockets:/run/vfu:ro
     - "${VM_IMAGES_DIR:-/var/lib/qemu-tool/images}:${VM_IMAGES_DIR:-/var/lib/qemu-tool/images}"
-    - "${QEMU_TOOL_SRC:-../../..}:/qemu-tool-src:ro"
+    - "${QEMU_TOOL_PKG:-../../qemu-tool}:/opt/qemu-tool/qemu_tool:ro"
   devices:
     - /dev/kvm
   user: "${CONTAINER_USER:?set CONTAINER_USER=<uid>:<gid>}"
@@ -454,21 +454,12 @@ services:
       - /bin/sh
       - -c
       - |
-        if [ -f /qemu-tool-src/qemu/pyproject.toml ]; then
-          cp -r /qemu-tool-src/qemu /tmp/qemu-tool-build
-          rm -rf /tmp/qemu-tool-build/build /tmp/qemu-tool-build/*.egg-info
-          python3 -m venv /tmp/qemu-tool-venv
-          /tmp/qemu-tool-venv/bin/pip install -q setuptools wheel
-          /tmp/qemu-tool-venv/bin/pip install -q --no-build-isolation -e /tmp/qemu-tool-build
-          mkdir -p /tmp/bin
-          ln -sf /tmp/qemu-tool-venv/bin/qemu-tool /tmp/bin/qemu-tool
-        else
-          for i in 1 2 3 4 5; do
-            HOME=/tmp PIPX_HOME=/tmp/pipx PIPX_BIN_DIR=/tmp/bin pipx install --force qemu-tool && break
-            sleep 10
-          done
+        if [ ! -f /opt/qemu-tool/qemu_tool/__init__.py ]; then
+          echo "qemu-tool is not mounted at /opt/qemu-tool/qemu_tool. Start this stack with 'qemu-tool compose', or set QEMU_TOOL_PKG to the directory of the qemu_tool package." >&2
+          exit 1
         fi
-        exec /tmp/bin/qemu-tool run-vm \
+        export PYTHONPATH=/opt/qemu-tool PYTHONDONTWRITEBYTECODE=1
+        exec python3 -m qemu_tool run-vm \
           --images "${VM_IMAGES_DIR:-/var/lib/qemu-tool/images}" \
           --vm-name "stebates-helios-1" \
           --ssh-port 2222 \
@@ -498,26 +489,17 @@ services:
     stop_grace_period: 5s
     volumes:
       - ernic-stats:/run/ernic-stats:ro
-      - "${QEMU_TOOL_SRC:-/tmp}:/qemu-tool-src:ro"
+      - "${QEMU_TOOL_PKG:-../../qemu-tool}:/opt/qemu-tool/qemu_tool:ro"
     entrypoint:
       - /bin/sh
       - -c
       - |
-        if [ -f /qemu-tool-src/qemu/pyproject.toml ]; then
-          cp -r /qemu-tool-src/qemu /tmp/qemu-tool-build
-          rm -rf /tmp/qemu-tool-build/build /tmp/qemu-tool-build/*.egg-info
-          python3 -m venv /tmp/qemu-tool-venv
-          /tmp/qemu-tool-venv/bin/pip install -q setuptools wheel
-          /tmp/qemu-tool-venv/bin/pip install -q --no-build-isolation -e /tmp/qemu-tool-build
-          mkdir -p /tmp/bin
-          ln -sf /tmp/qemu-tool-venv/bin/qemu-tool /tmp/bin/qemu-tool
-        else
-          for i in 1 2 3 4 5; do
-            HOME=/tmp PIPX_HOME=/tmp/pipx PIPX_BIN_DIR=/tmp/bin pipx install --force qemu-tool && break
-            sleep 10
-          done
+        if [ ! -f /opt/qemu-tool/qemu_tool/__init__.py ]; then
+          echo "qemu-tool is not mounted at /opt/qemu-tool/qemu_tool. Start this stack with 'qemu-tool compose', or set QEMU_TOOL_PKG to the directory of the qemu_tool package." >&2
+          exit 1
         fi
-        exec /tmp/bin/qemu-tool ernic-stats \
+        export PYTHONPATH=/opt/qemu-tool PYTHONDONTWRITEBYTECODE=1
+        exec python3 -m qemu_tool ernic-stats \
           --stats-dir /run/ernic-stats \
           --port 9840
 

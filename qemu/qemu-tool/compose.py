@@ -297,7 +297,27 @@ def _reject_bad_user(value: str, source: str) -> None:
     )
 
 
-def interpolation_vars(cfg: FleetConfig) -> dict[str, str]:
+def tool_package(cfg: FleetConfig | None = None) -> str:
+    """The host directory a stack's containers mount as the qemu_tool package.
+
+    The package this process is running from, so the run-vm that starts a
+    guest is the version that drives the stack, and no container installs
+    anything. An editable install resolves into the checkout; a uv, pip or
+    .deb install into its site-packages.
+
+    <qemu-tool-src> names a checkout to take it from instead. That is for a
+    caller whose own files the docker daemon cannot see: a job container
+    stages a checkout under a path the host shares and names it there. A
+    relative value is left relative, and compose resolves it against the
+    stack directory.
+    """
+    src = (cfg.qemu_tool_src if cfg is not None else "").strip()
+    if src:
+        return src.rstrip("/") + "/qemu/qemu-tool"
+    return str(Path(__file__).resolve().parent)
+
+
+def interpolation_vars(cfg: FleetConfig | None) -> dict[str, str]:
     """The ${VAR} names docker compose interpolates, valued from fleet XML.
 
     This is docker compose's interface, not a settings format: a compose file
@@ -305,11 +325,14 @@ def interpolation_vars(cfg: FleetConfig) -> dict[str, str]:
     FleetConfig is spelled that way. A generated stack bakes everything else
     in at gen-compose time; tests/test_compose_interpolation.py holds this to
     the names the shipped stacks actually interpolate.
+
+    With no settings in force the one name left is the package mount, which
+    is this process's own and needs none.
     """
-    return {
-        "VM_IMAGES_DIR": cfg.vm_images_dir,
-        "QEMU_TOOL_SRC": cfg.qemu_tool_src,
-    }
+    names = {"QEMU_TOOL_PKG": tool_package(cfg)}
+    if cfg is not None:
+        names["VM_IMAGES_DIR"] = cfg.vm_images_dir
+    return names
 
 
 def interpolation_env(fleet: FleetConfig | None, env: dict[str, str]) -> None:
@@ -320,10 +343,10 @@ def interpolation_env(fleet: FleetConfig | None, env: dict[str, str]) -> None:
     so a variable exported in the shell, or set from a flag before this is
     called, still wins. Present-but-empty counts as set, as it does to compose.
     """
-    if fleet is None:
-        return
     for key, value in interpolation_vars(fleet).items():
         env.setdefault(key, value)
+    if fleet is None:
+        return
     # With settings in force, a stray <stack dir>/.env must not also be
     # consulted for the names the fleet leaves unset.
     env.setdefault("COMPOSE_DISABLE_ENV_FILE", "1")

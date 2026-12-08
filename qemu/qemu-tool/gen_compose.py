@@ -1405,39 +1405,37 @@ def _link_local_gid(mac: str) -> str:
     return str(ipaddress.IPv6Address(bytes.fromhex("fe80") + bytes(6) + eui))
 
 
-def _pipx_install(bin_dir: str = "/usr/local/bin") -> list[str]:
-    """The entrypoint's install step, as lines of an 8-space block scalar.
+# Where a stack's containers find qemu-tool: the qemu_tool package of the
+# qemu-tool that starts the stack, bind-mounted read-only. Nothing is
+# installed in a container, so starting one reaches no package index, and
+# the run-vm that boots a guest is the version that drives the stack.
+TOOL_MOUNT = "/opt/qemu-tool"
+# The default is right for qemu/compose/<stack>/ in a checkout, so a plain
+# `docker compose up` there works. Anywhere else qemu-tool supplies the
+# variable (compose.tool_package), or the entrypoint says what is missing.
+TOOL_VOLUME = (
+    '"${QEMU_TOOL_PKG:-../../qemu-tool}:' + TOOL_MOUNT + '/qemu_tool:ro"')
 
-    bin_dir is a parameter because the stats exporter runs unprivileged and
-    cannot write /usr/local/bin; it installs under /tmp instead.
 
-    When a source checkout is mounted, installs editable (pip install -e) so
-    there is no build artifact to go stale: Python imports directly from the
-    copied source tree. The binary is symlinked into bin_dir so callers need
-    no path change.
+def _tool_exec(subcommand: str) -> list[str]:
+    """The entrypoint lines that run a qemu-tool subcommand from the mount.
 
-    Falls back to 'pipx install qemu-tool' from PyPI when QEMU_TOOL_SRC is
-    not set (no source checkout on the node). The volume default of /tmp means
-    /qemu-tool-src/qemu/pyproject.toml will not exist in that case.
+    The package has no dependency it needs at run time (argcomplete is
+    imported only for shell completion), so the image's own python3 runs it
+    as it is. A mount with no package in it is a stack started without
+    qemu-tool from a directory the default does not fit; Docker creates the
+    missing source as an empty directory, and without this check the failure
+    is a bare "No module named qemu_tool".
     """
-    env = f"PIPX_BIN_DIR={bin_dir}"
-    if not bin_dir.startswith("/usr"):
-        env = f"HOME=/tmp PIPX_HOME=/tmp/pipx {env}"
     return [
-        "        if [ -f /qemu-tool-src/qemu/pyproject.toml ]; then",
-        "          cp -r /qemu-tool-src/qemu /tmp/qemu-tool-build",
-        "          rm -rf /tmp/qemu-tool-build/build /tmp/qemu-tool-build/*.egg-info",
-        "          python3 -m venv /tmp/qemu-tool-venv",
-        "          /tmp/qemu-tool-venv/bin/pip install -q setuptools wheel",
-        "          /tmp/qemu-tool-venv/bin/pip install -q --no-build-isolation -e /tmp/qemu-tool-build",
-        f"          mkdir -p {bin_dir}",
-        f"          ln -sf /tmp/qemu-tool-venv/bin/qemu-tool {bin_dir}/qemu-tool",
-        "        else",
-        "          for i in 1 2 3 4 5; do",
-        f"            {env} pipx install --force qemu-tool && break",
-        "            sleep 10",
-        "          done",
+        f"        if [ ! -f {TOOL_MOUNT}/qemu_tool/__init__.py ]; then",
+        f'          echo "qemu-tool is not mounted at {TOOL_MOUNT}/qemu_tool. '
+        "Start this stack with 'qemu-tool compose', or set QEMU_TOOL_PKG to "
+        'the directory of the qemu_tool package." >&2',
+        "          exit 1",
         "        fi",
+        f"        export PYTHONPATH={TOOL_MOUNT} PYTHONDONTWRITEBYTECODE=1",
+        f"        exec python3 -m qemu_tool {subcommand} \\",
     ]
 
 
@@ -1532,7 +1530,7 @@ def render_compose(
         # nothing the caller could not have written.
         mode = "" if spec["vm_filesystem_writable"] else ":ro"
         out.append(f'    - "{share}:{share}{mode}"')
-    out.append('    - "${QEMU_TOOL_SRC:-../../..}:/qemu-tool-src:ro"')
+    out.append(f"    - {TOOL_VOLUME}")
     out.append("  devices:")
     out.append("    - /dev/kvm")
     # The point of the whole setting: with <vm-nvme> set, run-vm creates
@@ -1906,21 +1904,7 @@ def render_compose(
         out.append("      - /bin/sh")
         out.append("      - -c")
         out.append("      - |")
-        # pipx reaches pypi.org for the build backend, and a fleet's worth of
-        # these racing at container start is enough to make Docker's embedded
-        # resolver drop queries -- measured at 48 VMs, where 12 guests died on
-        # "Failed to resolve 'pypi.org'" before QEMU ever started. Retry
-        # rather than lose the guest.
-        # /usr/local/bin is root-owned 0755 and the image's HOME is "/", also
-        # unwritable, so the default install prefix fails before QEMU ever
-        # starts -- and this service is restart: "no", so that is a lost
-        # guest, not a retry. Same writable-prefix path the stats exporter has
-        # always used. Unconditional now that the uid is: a prefix that works
-        # for both root and a plain uid beats one that works for root only.
-        out.extend(_pipx_install("/tmp/bin"))
-        # /tmp/bin is not on PATH. Missing this is the easy one: the install
-        # succeeds and the failure is a bare "qemu-tool: not found" at exec.
-        out.append("        exec /tmp/bin/qemu-tool run-vm \\")
+        out.extend(_tool_exec("run-vm"))
         out.append(f'          --images "{_VM_IMAGES_REF}" \\')
         out.append(f'          --vm-name "{vm["name"]}" \\')
         out.append("          --ssh-port 2222 \\")
@@ -2014,13 +1998,12 @@ def render_compose(
     out.append("    stop_grace_period: 5s")
     out.append("    volumes:")
     out.append("      - ernic-stats:/run/ernic-stats:ro")
-    out.append('      - "${QEMU_TOOL_SRC:-/tmp}:/qemu-tool-src:ro"')
+    out.append(f"      - {TOOL_VOLUME}")
     out.append("    entrypoint:")
     out.append("      - /bin/sh")
     out.append("      - -c")
     out.append("      - |")
-    out.extend(_pipx_install("/tmp/bin"))
-    out.append("        exec /tmp/bin/qemu-tool ernic-stats \\")
+    out.extend(_tool_exec("ernic-stats"))
     out.append("          --stats-dir /run/ernic-stats \\")
     out.append(f"          --port {spec['stats_port']}")
     out.append("")
