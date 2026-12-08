@@ -23,18 +23,21 @@
 
 # ── What is built ────────────────────────────────
 # The repository and the ref fetched from it. The ref is a branch or a tag
-# name, or a full commit id, which GitHub serves for any commit it still
-# holds.
-perftest_setup_repo: "https://github.com/sbates130272/perftest.git"
-perftest_setup_ref: "feat/rocm-data-validation-legacy"
+# name, or a full commit id, which GitHub serves for any commit reachable
+# from a branch or tag. The default is the pinned commit itself: a branch
+# fetched by name breaks the build whenever it moves or is deleted.
+perftest_setup_repo: "https://github.com/linux-rdma/perftest.git"
+perftest_setup_ref: "{{ perftest_setup_commit }}"
 
 # The commit that ref has to resolve to. The fetch is at depth 1 and what it
 # brought is compared with this before anything is compiled, so a branch that
 # has moved fails the bake instead of changing the image without a word.
-# Moving the ref means moving this with it:
+# With the ref left at its default the two are one value and cannot
+# disagree. For a ref given by name, this is what
 #
 #   git ls-remote <perftest_setup_repo> <perftest_setup_ref>
 #
+# prints.
 # Empty turns the check off, and that is the only way to turn it off: the
 # role then builds whatever the ref names today and records the commit it
 # found. Not for an image that is published.

@@ -57,22 +57,20 @@ def _defaults() -> dict:
 
 
 class Pin(unittest.TestCase):
-    def test_a_branch_and_the_commit_it_has_to_be(self):
+    def test_one_commit_and_it_is_what_is_fetched(self):
         d = _defaults()
         self.assertEqual(d["rocm_xio_setup_repo"],
                          "https://github.com/ROCm/rocm-xio.git")
-        self.assertTrue(d["rocm_xio_setup_ref"])
         self.assertRegex(d["rocm_xio_setup_commit"], r"^[0-9a-f]{40}$")
-        # A ref that is itself the commit would pin nothing a reader can
-        # follow: the branch says where the commit lives.
-        self.assertNotRegex(d["rocm_xio_setup_ref"], r"^[0-9a-f]{40}$")
+        # Fetched by id: a branch fetched by name fails the run whenever
+        # somebody pushes to it.
+        self.assertEqual(d["rocm_xio_setup_ref"],
+                         "{{ rocm_xio_setup_commit }}")
 
     def test_the_comment_on_the_pin_names_the_branch(self):
-        d = _defaults()
         line = next(l for l in DEFAULTS.read_text().splitlines()
                     if l.startswith("rocm_xio_setup_commit:"))
-        self.assertTrue(line.rstrip().endswith(f"# {d['rocm_xio_setup_ref']}"),
-                        line)
+        self.assertRegex(line, r"  # \S+$", line)
 
     def test_the_fetch_script_is_the_one_the_other_roles_use(self):
         ours = FETCH.read_text().splitlines()

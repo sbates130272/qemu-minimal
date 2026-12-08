@@ -197,20 +197,23 @@ class Pin(unittest.TestCase):
             self.assertEqual(
                 len(re.findall(rf"^\s+{name}: ", self.text, re.M)), 1, name)
 
-    def test_the_commit_line_names_the_ref_it_was_read_for(self):
-        """Fails when the ref moves and the commit is left alone."""
+    def test_what_is_fetched_is_the_commit_itself(self):
+        """A branch fetched by name fails the bake when it moves, and
+
+        stopped existing when its pull request was merged (2026-12-07).
+        """
+        self.assertIn("    perftest_source_ref: *perftest_source_pin\n",
+                      self.text)
+        self.assertEqual(self.vars["perftest_source_ref"],
+                         self.vars["perftest_source_pin"])
+
+    def test_the_commit_line_says_where_the_commit_came_from(self):
         line = re.search(
             r"^    perftest_source_pin: &perftest_source_pin .*$",
             self.text, re.M).group(0)
-        found = re.search(r"\s+# (\S+)$", line)
-        self.assertIsNotNone(
-            found, "the line defining perftest_source_pin ends with a "
-            "comment naming the ref the commit was read for")
-        self.assertEqual(
-            found.group(1), self.vars["perftest_source_ref"],
-            "perftest_source_ref and the comment on perftest_source_pin "
-            "disagree: the commit is what git ls-remote prints for the ref, "
-            "and the two move together")
+        self.assertRegex(
+            line, r"\s+# \S+$", "the line defining perftest_source_pin ends "
+            "with a comment naming where the commit was read from")
 
     def test_the_role_is_given_the_pin_and_nothing_else_overrides_it(self):
         self.assertEqual(self.vars["perftest_setup_repo"],
@@ -229,8 +232,9 @@ class Pin(unittest.TestCase):
         defaults = _defaults()
         self.assertEqual(defaults["perftest_setup_repo"],
                          self.vars["perftest_source_repo"])
+        # The default ref is the default commit, so the two cannot differ.
         self.assertEqual(defaults["perftest_setup_ref"],
-                         self.vars["perftest_source_ref"])
+                         "{{ perftest_setup_commit }}")
         self.assertEqual(defaults["perftest_setup_commit"],
                          self.vars["perftest_source_pin"])
 

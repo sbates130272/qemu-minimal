@@ -3352,8 +3352,10 @@ and does not install it.
   dev host, takes the new pin and refuses the old one. The storage flavor
   was not rerun there: its two guests want 16 GiB the host did not have
   free. The lane's next run is the proof.
-- An unpinned branch is the cost of the check: this lane goes red on any
-  push to hipObject's `develop`, whatever this repository changed.
+- Until 2026-12-08 the role fetched `develop` by name and this lane went
+  red on any push there (2026-12-01, and again on 2026-12-07). The default
+  ref is now the commit, so it does not; see "perftest with ROCm memory
+  support".
 - The pin is the role's default alone. There is no `<hipobject-ref>`
   element; `-e hipobject_setup_ref=... -e hipobject_setup_commit=...`
   through `ANSIBLE_EXTRA_ARGS` is not wired either. Moving the pin is the
@@ -7678,6 +7680,23 @@ branch `feat/rocm-data-validation-legacy` at
 `6e33b8c523cd4d63f5530801d96887d2aa6c2814` — the head of the open upstream
 pull request linux-rdma/perftest#419, which adds `--data_validation` for
 `--use_rocm`. `--enable-rocm` itself is upstream (#418).
+
+**Fetched by commit from upstream since 2026-12-08.** linux-rdma/perftest#419
+was merged on 2026-12-07 and the fork's branch was deleted, so a fetch of
+`feat/rocm-data-validation-legacy` by name found nothing and the next
+golden bake would have stopped there. `6e33b8c` is on upstream `master`
+(the merge is `8bf320a`), so `perftest_source_repo` is now
+`https://github.com/linux-rdma/perftest.git` and `perftest_source_ref` is
+the pin itself, by alias; the role's default ref is
+`{{ perftest_setup_commit }}`. What is built did not change. **Where this
+section says the ref is a branch that fails the bake when it moves, that
+is the behaviour for a ref given by name**, which nothing here does any
+more. `hipobject_setup` and `rocm_xio_setup` default their ref to their
+commit the same way: hipObject's `develop` had failed the storage lane
+three times. The cost is that nothing says when upstream moves, and a
+commit has to stay reachable from a branch or tag: rocm-xio's is on a
+feature branch that a rebase would orphan. The real fetch scripts were run
+with each commit as the ref and pass; no bake, guest or lane has run it.
 
 **The pin moved on 2026-12-03, from `e68c74e`**, and most of what this
 section records was measured on that commit and names it. The branch had

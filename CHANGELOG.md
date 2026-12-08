@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The source builds fetch their pinned commit by its id, not a branch by
+  name.** perftest, hipObject and rocm-xio were each fetched as a branch
+  and then held to a commit, so a push upstream failed the build: the
+  storage lane went red three times on hipObject's `develop`, and the
+  perftest branch stopped existing when linux-rdma/perftest#419 was merged,
+  which would have failed the next golden bake. The default ref of
+  `perftest_setup`, `hipobject_setup` and `rocm_xio_setup` is now the
+  commit, and perftest is fetched from `linux-rdma/perftest`, where the
+  same commit is on `master`. What is built does not change. A ref given
+  by name is still held to the commit.
+
 ## [v3.1.0] - 2026-12-04
 
 ### Added

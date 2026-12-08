@@ -945,20 +945,18 @@
   vars:
     # Defined on the ROCm play above.
     rocm_line_pin: *rocm_line_pin
-    # What is built: a repository, a ref in it, and the commit that ref has
-    # to be. The ref is a branch, which its owner can move, so the fetch is
-    # compared with the commit before anything is compiled and a bake fails
-    # when they differ. Moving to another branch means moving all of it:
-    #
-    #   git ls-remote <perftest_source_repo> <perftest_source_ref>
-    #
-    # prints the commit, and the comment that ends its line names the ref it
-    # was read for; tests/test_perftest_setup.py fails when that comment
-    # names another. An empty pin builds the ref unchecked, which
+    # What is built: a repository and one commit of it. The commit is also
+    # what is fetched (perftest_source_ref is the pin, by alias), so nothing
+    # anybody pushes or deletes upstream changes or breaks a bake: a branch
+    # fetched by name failed the bake whenever it moved, and stopped
+    # existing when its pull request was merged. The commit has to stay
+    # reachable from a branch or tag of the repository; this one is on
+    # master. The comment that ends the pin's line says where it came from.
+    # An empty pin builds the ref unchecked, which
     # qemu/checks/rocm-golden.sh then refuses.
-    perftest_source_repo: https://github.com/sbates130272/perftest.git
-    perftest_source_ref: feat/rocm-data-validation-legacy
-    perftest_source_pin: &perftest_source_pin "6e33b8c523cd4d63f5530801d96887d2aa6c2814"  # feat/rocm-data-validation-legacy
+    perftest_source_repo: https://github.com/linux-rdma/perftest.git
+    perftest_source_pin: &perftest_source_pin "6e33b8c523cd4d63f5530801d96887d2aa6c2814"  # linux-rdma/perftest#419
+    perftest_source_ref: *perftest_source_pin
     perftest_setup_repo: "{{ perftest_source_repo }}"
     perftest_setup_ref: "{{ perftest_source_ref }}"
     perftest_setup_commit: "{{ perftest_source_pin }}"
