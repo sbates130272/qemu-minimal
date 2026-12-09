@@ -764,8 +764,8 @@ class ComposeEnvTest(unittest.TestCase):
 
     def test_an_explicit_override_beats_the_fleet(self):
         state = _state()
-        seen = self._compose(state, "up", env={"QEMU_TOOL_SRC": "/stack"})
-        self.assertEqual("/stack", seen["env"]["QEMU_TOOL_SRC"])
+        seen = self._compose(state, "up", env={"QEMU_TOOL_PKG": "/stack"})
+        self.assertEqual("/stack", seen["env"]["QEMU_TOOL_PKG"])
 
     def test_every_layer_the_code_writes_is_in_the_order(self):
         # A layer written under a name not in _LAYER_ORDER would be dropped

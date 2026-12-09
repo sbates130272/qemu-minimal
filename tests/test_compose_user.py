@@ -250,14 +250,31 @@ class TestAlwaysEmitted(unittest.TestCase):
             self.blocks["tapsetup-1"],
         )
 
-    def test_qemu_installs_where_a_non_root_uid_can_write(self):
-        """/usr/local/bin is root-owned 0755 and the image's HOME is "/".
-        The qemu service is restart: "no", so a pipx failure here is a lost
-        guest rather than a retry.
+    def test_qemu_tool_is_mounted_and_nothing_is_installed(self):
+        """The containers run the qemu_tool package from a read-only mount.
+
+        They used to build it from a mounted checkout or `pipx install` it
+        from PyPI at every start: an unpinned version, and a guest lost
+        whenever the index did not answer, since the qemu service is
+        restart: "no".
         """
-        self.assertIn("        exec /tmp/bin/qemu-tool run-vm \\", self.body)
-        self.assertIn("HOME=/tmp PIPX_HOME=/tmp/pipx PIPX_BIN_DIR=/tmp/bin", self.body)
-        self.assertNotIn("PIPX_BIN_DIR=/usr/local/bin", self.body)
+        mount = ('"${QEMU_TOOL_PKG:-../../qemu-tool}:'
+                 '/opt/qemu-tool/qemu_tool:ro"')
+        self.assertIn(f"    - {mount}", self.body)
+        self.assertIn("        export PYTHONPATH=/opt/qemu-tool "
+                      "PYTHONDONTWRITEBYTECODE=1\n"
+                      "        exec python3 -m qemu_tool run-vm \\", self.body)
+        for word in ("pipx", "pip install", "venv", "pypi", "QEMU_TOOL_SRC",
+                     "/qemu-tool-src"):
+            self.assertNotIn(word, self.body)
+
+    def test_a_missing_mount_says_so_before_python_does(self):
+        """Docker makes a missing bind source as an empty directory."""
+        self.assertIn(
+            "        if [ ! -f /opt/qemu-tool/qemu_tool/__init__.py ]; then",
+            self.body)
+        self.assertIn("Start this stack with 'qemu-tool compose', or set "
+                      "QEMU_TOOL_PKG", self.body)
 
 
 class TestHardening(unittest.TestCase):

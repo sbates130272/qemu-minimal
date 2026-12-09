@@ -1709,13 +1709,16 @@ to interpolate are
 .BR CONTAINER_KVM_GID ,
 .B VM_IMAGES_DIR
 and
-.BR QEMU_TOOL_SRC .
+.BR QEMU_TOOL_PKG ,
+the directory of the qemu_tool package the containers mount read\-only and
+run; nothing is installed in a container.
 .B compose
 supplies those through the environment of the
 .B docker compose
 process \(em the caller's uid and gid, the gid that owns
 .IR /dev/kvm ,
-and the two paths from the fleet XML \(em and only where the caller's own
+the images directory from the fleet XML and the package this qemu\-tool is
+running from \(em and only where the caller's own
 environment does not already set them. No settings file is written for
 .B docker compose
 or handed to it.
@@ -1767,18 +1770,15 @@ or the current directory this is optional, and without it no settings file is
 read at all: the fleet's shape is in its YAML, so inspecting or stopping a
 fleet needs no flags once it exists. Two values are not in the YAML. Give
 .B \-\-xml
-to have the images directory and the qemu\-tool source mount taken from the
-fleet XML, and the render checked against the layers' current bytes; without
-it
+to have the images directory, and a checkout named by <qemu\-tool\-src>,
+taken from the fleet XML, and the render checked against the layers' current
+bytes; without it
 .B VM_IMAGES_DIR
 is
 .I /var/lib/qemu\-tool/images
 and
-.B QEMU_TOOL_SRC
-is
-.I ../../..
-from the stack directory, which outside a checkout is an unrelated directory
-and makes the qemu containers install qemu\-tool from PyPI. A
+.B QEMU_TOOL_PKG
+is the package this qemu\-tool is running from. A
 .I .env
 in the stack directory is read only when no settings are in force. The data
 directories are read from the stack's YAML and created before

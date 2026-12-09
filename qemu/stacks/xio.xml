@@ -84,7 +84,6 @@
   <vm-images-dir>/var/lib/qemu-tool/images</vm-images-dir>
   <vm-username>ubuntu</vm-username>
   <vm-password>changeme</vm-password>
-  <qemu-tool-src>../../..</qemu-tool-src>
 
   <!-- A single guest has nobody to reach over Ethernet. -->
   <ernic-tap>false</ernic-tap>

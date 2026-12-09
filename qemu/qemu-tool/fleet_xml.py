@@ -609,7 +609,7 @@ class FleetConfig:
     rocjitsu_config: str = "gfx1250_mi455x.json"
 
     # ---- Misc ----
-    qemu_tool_src: str = "../../.."
+    qemu_tool_src: str = ""
     # Excuses backing_ref from being held to the device servers' build, and
     # nothing else: the stamp comparison for a batesste-ci-images qcow2, the
     # bake-commit pin test (tests/test_playbook_pins.py) for a published one.
@@ -1156,12 +1156,14 @@ _SECTIONS: tuple[_Section, ...] = (
         "Settings that belong to no other group.", (
         _Setting(
             "qemu-tool-src", "qemu_tool_src", _STR,
-            help="Checkout the stack's containers mount to build qemu-tool from;"
-                 " with none there they install it from PyPI",
-            form="Path, default ../../.. relative to the stack directory; use an"
-                 " absolute path for a stack rendered elsewhere. Reaches docker "
-                 "compose as QEMU_TOOL_SRC and is not baked into the render. ~ "
-                 "is not expanded (plain string kind)"),
+            help="Checkout whose qemu_tool package the stack's containers mount"
+                 " in place of the one qemu-tool is running from",
+            form="Path of a checkout root; the package is taken from "
+                 "qemu/qemu-tool under it. Empty, the default, is the "
+                 "running qemu-tool's own package. For a caller whose files "
+                 "the docker daemon cannot see, such as a job container. "
+                 "Reaches docker compose as QEMU_TOOL_PKG and is not baked "
+                 "into the render. ~ is not expanded (plain string kind)"),
         _Setting(
             "image-allow-guest-lag", "image_allow_guest_lag", _BOOL,
             help="Let the guest image be older than the device server images: "

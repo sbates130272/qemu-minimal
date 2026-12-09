@@ -1487,15 +1487,24 @@ def generate_stack(state: _State) -> None:
     # as `qemu-tool compose up` does, since this path never goes through it.
     _precreate_data_dirs(state.stack_dir)
 
-    # The stack bind-mounts a qemu-tool source tree into its containers and
-    # builds the tool inside it. Copied here rather than mounted from the
-    # checkout because compose bind mounts are resolved by the HOST docker
-    # daemon, and under --in-network the checkout path is container-internal
-    # and does not exist there.
-    if state.repo_root is not None:
-        dest = state.stack_dir / "qemu"
-        shutil.rmtree(dest, ignore_errors=True)
-        shutil.copytree(state.repo_root / "qemu", dest)
+    # The stack's containers mount the qemu_tool package and run it; nothing
+    # is installed in them. It is copied into the stack directory, not
+    # mounted from where this process found it, because compose bind mounts
+    # are resolved by the HOST docker daemon, and under --in-network this
+    # process's own files are container-internal and do not exist there. The
+    # stack directory is somewhere the daemon sees either way.
+    dest = _staged_package(state)
+    shutil.rmtree(dest, ignore_errors=True)
+    shutil.copytree(Path(__file__).resolve().parent, dest,
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    # What an earlier version staged: a checkout's whole qemu/ directory,
+    # which its containers built the tool from.
+    shutil.rmtree(state.stack_dir / "qemu", ignore_errors=True)
+
+
+def _staged_package(state: _State) -> Path:
+    """Where the stack's copy of the qemu_tool package is."""
+    return state.stack_dir / "qemu-tool" / "qemu_tool"
 
 
 def _compose(state: _State, *args: str, check: bool = True,
@@ -1515,6 +1524,11 @@ def _compose(state: _State, *args: str, check: bool = True,
     # environment is a decision and is kept. preflight() has already resolved
     # and validated the identity; re-resolving is cheap and keeps _compose
     # usable on its own.
+    # The copy generate_stack() made, when there is one: a `down` or `logs`
+    # on a stack directory that has none takes this process's own package.
+    staged = _staged_package(state)
+    if (staged / "__init__.py").is_file():
+        full_env.setdefault("QEMU_TOOL_PKG", str(staged))
     interpolation_env(state.fleet, full_env)
     _apply_identity(full_env)
     result = subprocess.run(cmd, cwd=state.stack_dir, env=full_env)
@@ -1589,8 +1603,7 @@ def up(state: _State) -> None:
                 # old ports remain hardcoded in it.
                 generate_stack(state)
 
-        result = _compose(state, "up", "--detach",
-                          check=False, env={"QEMU_TOOL_SRC": str(state.stack_dir)})
+        result = _compose(state, "up", "--detach", check=False)
         if result.returncode == 0:
             break
 

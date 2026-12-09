@@ -121,8 +121,9 @@ runs:
       shell: bash
       run: mkdir -p "${{ inputs.images-dir }}" && chmod 777 "${{ inputs.images-dir }}"
 
-    # The compose stack mounts QEMU_TOOL_SRC by host path, and the checkout only
-    # exists inside this container. Copy it under the shared mount instead.
+    # The compose stack mounts the qemu_tool package by host path, and the
+    # checkout only exists inside this container. Copy it under the shared
+    # mount instead; the lane's fleet overlay names it in <qemu-tool-src>.
     - name: Stage qemu-tool source for the sibling container
       if: inputs.stage-src == 'true'
       shell: bash

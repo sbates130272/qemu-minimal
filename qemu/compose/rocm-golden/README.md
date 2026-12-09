@@ -64,12 +64,13 @@ interpolate from its environment:
 | `CONTAINER_USER` | `uid:gid` the containers run as | compose refuses |
 | `CONTAINER_KVM_GID` | gid that opens `/dev/kvm` | compose refuses |
 | `VM_IMAGES_DIR` | the guest images directory | `/var/lib/qemu-tool/images` |
-| `QEMU_TOOL_SRC` | qemu-tool source tree the qemu containers mount | `../../..` from this directory |
+| `QEMU_TOOL_PKG` | directory of the `qemu_tool` package the containers mount and run | `../../qemu-tool` from this directory, the checkout's own |
 
 `qemu-tool compose` sets all four in the environment of the `docker compose`
-it starts — the first two from who ran it, the others from `--images`,
-`<vm-images-dir>` and `<qemu-tool-src>` — without overriding one already
-exported. It writes no env file and passes no `--env-file`.
+it starts — the first two from who ran it, the images directory from
+`--images` or `<vm-images-dir>`, the package from where `qemu-tool` itself
+is running (or the checkout `<qemu-tool-src>` names) — without overriding
+one already exported. It writes no env file and passes no `--env-file`.
 
 ## Why generated
 
@@ -155,10 +156,9 @@ from the host the stack runs on, and from nowhere else; `qemu-tool ssh
 SMBIOS serial number and the image sets it at boot. Both halves have to be
 there, or the guests are `ernic-vm-1`, `ernic-vm-2` as before: an image
 published after `20261117.g481c892`, and a `run-vm` in the qemu containers
-that passes the name. The containers build qemu-tool from the tree
-`QEMU_TOOL_SRC` (or `<qemu-tool-src>`) names, and with none there they
-install it from PyPI, where `2.0.0` does not pass one; a stack run without
-a checkout needs the first release after it. `sudo cat
+that passes the name. The containers run the package of the `qemu-tool`
+that started the stack, mounted read-only, so that has to be a release
+after `2.0.0`, which does not pass one. `sudo cat
 /sys/class/dmi/id/product_serial` in a guest says which half is missing:
 empty, and the host passed no name. Nothing else is published: the
 `<vm-extra-hostfwd>` rules listen inside each qemu container and Prometheus
@@ -299,7 +299,8 @@ Three things about the shape are deliberate:
 The sidecar image is built by compose from `tapsetup/` rather than pulled. It
 is three lines and not worth publishing, and 32 containers each running
 `apk add` at start is exactly the start-burst that cost twelve guests when
-`pipx install` raced pypi.org.
+the entrypoints' `pipx install` raced pypi.org. (The containers install
+nothing now: they mount the `qemu_tool` package.)
 
 ### Per-node GIDs
 
@@ -552,8 +553,9 @@ fixed above; the third is upstream's and is not.
    same resolver. Each container is now named after its own address, which
    makes those a numeric `getaddrinfo`. Measured effect at 48: **4497 → 0**
    resolution failures.
-2. *(fixed — retry)* The entrypoint's `pipx install` reaches pypi.org, and 48
-   of those racing killed 12 guests before QEMU started. Retried five times.
+2. *(fixed — nothing is installed)* The entrypoint's `pipx install` reached
+   pypi.org, and 48 of those racing killed 12 guests before QEMU started.
+   The containers now mount the `qemu_tool` package and install nothing.
 3. *(upstream, unfixed)* The manager's heartbeat timeout is 20 s and is not
    tunable — `rocm-ernic --help` exposes no knob. During a 48-VM start the
    manager slips past it and declares live nodes dead (`Node N failed health

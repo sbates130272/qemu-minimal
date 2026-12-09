@@ -1175,7 +1175,7 @@ def _add_compose(sub: argparse._SubParsersAction) -> None:
             "order typed.\n\n"
             "A rendered stack has its fleet shape baked in, so from inside "
             "its directory no flags are needed to inspect or stop it. The "
-            "images directory and the qemu-tool source mount are not baked "
+            "images directory and the qemu-tool package mount are not baked "
             "in: a fleet with a non-default <vm-images-dir> needs --xml, "
             "--images or VM_IMAGES_DIR on a command that starts it. Flags "
             "of this command are recognised anywhere on the line; '--' "

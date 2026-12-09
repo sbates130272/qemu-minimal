@@ -107,7 +107,6 @@
        cloud image with this file and no bake flag. -->
   <vm-username>ubuntu</vm-username>
   <vm-password>changeme</vm-password>
-  <qemu-tool-src>../../..</qemu-tool-src>
 
   <!-- ── ERNIC mesh ───────────────────────────────────────────────────── -->
   <!-- The TAP is the guests' L2 path; without it there is no inter-guest RDMA. -->

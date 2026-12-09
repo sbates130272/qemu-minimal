@@ -161,7 +161,7 @@ Settings that belong to no other group.
 
 | Element | Kind | Default | Sparse | Description |
 |---|---|---|---|---|
-| `<qemu-tool-src>` | string | `../../..` | no | Checkout the stack's containers mount to build qemu-tool from; with none there they install it from PyPI. Path, default ../../.. relative to the stack directory; use an absolute path for a stack rendered elsewhere. Reaches docker compose as QEMU\_TOOL\_SRC and is not baked into the render. ~ is not expanded (plain string kind). |
+| `<qemu-tool-src>` | string | (empty) | no | Checkout whose qemu\_tool package the stack's containers mount in place of the one qemu-tool is running from. Path of a checkout root; the package is taken from qemu/qemu-tool under it. Empty, the default, is the running qemu-tool's own package. For a caller whose files the docker daemon cannot see, such as a job container. Reaches docker compose as QEMU\_TOOL\_PKG and is not baked into the render. ~ is not expanded (plain string kind). |
 | `<image-allow-guest-lag>` | boolean | `false` | no | Let the guest image be older than the device server images: skips that check and warns on every render. Boolean (true/false, 1/0, yes/no), default false. Does not excuse a moving tag (latest, qm.&lt;sha7&gt;) or a malformed one, which are refused before it is looked at. |
 
 ### Bake and Publish

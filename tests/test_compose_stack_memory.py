@@ -50,8 +50,13 @@ class StackMemoryCase(ComposeCase):
                 self._settings("overlay.xml", vm_count="32")]
 
     def _supplied(self) -> dict[str, str]:
-        """What compose.run added to the child's environment from settings."""
+        """What compose.run added to the child's environment from settings.
+
+        QEMU_TOOL_PKG is left out: it is this process's own package, added
+        with or without settings.
+        """
         names = set(compose.interpolation_vars(compose.FleetConfig()))
+        names.discard("QEMU_TOOL_PKG")
         names.add("COMPOSE_DISABLE_ENV_FILE")
         return {k: v for k, v in self.capture.env.items() if k in names}
 

@@ -532,16 +532,16 @@ That gives you a working `gen-vm` and `run-vm`: both package manifests, the
 five fleet files, the man page and the compose stacks all ship inside the
 wheel, so none of those depend on a checkout.
 
-A stack needs no checkout either: each qemu container installs the released
-`qemu-tool` from PyPI when it is given no source tree, which is how
-`qemu-tool quick-start` runs from a PyPI install. To have a stack run the
-tool from a checkout instead, point `QEMU_TOOL_SRC` at one. It is one of the
-four variables the stacks leave to `docker compose` to interpolate, so it is
-read from your environment (or from `<qemu-tool-src>` in a fleet file):
-
-```bash
-QEMU_TOOL_SRC=/path/to/qemu-minimal qemu-tool compose --stack rocm-golden up -d
-```
+A stack needs no checkout either, and installs nothing: its containers
+mount, read-only, the `qemu_tool` package of the `qemu-tool` that starts
+the stack, and run it with the image's own Python. So the `run-vm` that
+boots a guest is the version you are running, and starting a stack reaches
+no package index. The directory is `QEMU_TOOL_PKG`, one of the four
+variables the stacks leave to `docker compose` to interpolate;
+`qemu-tool compose` and `quick-start` supply it. To have the containers
+take the package from a checkout the docker daemon can see instead, which
+is what a CI job running in a container needs, name the checkout in
+`<qemu-tool-src>`.
 
 To work on the tool itself, install the checkout in editable mode instead, so
 edits take effect without reinstalling:
@@ -607,10 +607,10 @@ boot, so `rocm-golden-1` on the host is `rocm-golden-1` inside. It takes
 both halves. The guest half is in the image, from the next one published
 after `20261117.g481c892`; a guest of an image without it names itself as
 before. The host half is this `run-vm`, and in a stack the `run-vm` is the
-one inside each qemu container: built from the source tree `QEMU_TOOL_SRC`
-names when there is one, and otherwise installed from PyPI, where `2.0.0`
-passes no name. So a stack run without a checkout needs the first qemu-tool
-release after `2.0.0` as well as the new image.
+one inside each qemu container, which is the package of the `qemu-tool`
+that started the stack, mounted read-only. So the `qemu-tool` you run has
+to be a release after `2.0.0`, which passes no name, as well as the image
+being new.
 
 `gen-vm` generates an SSH keypair for each image it bakes, keeps it in
 `<images>/keys/<vm-name>_id_rsa` and prints the path; `qemu-tool ssh` finds
@@ -826,11 +826,13 @@ host and so cannot be committed:
 | `CONTAINER_USER` | `uid:gid` the containers run as | compose refuses, naming it |
 | `CONTAINER_KVM_GID` | the gid that can open `/dev/kvm` | compose refuses, naming it |
 | `VM_IMAGES_DIR` | directory holding the guest images | `/var/lib/qemu-tool/images` |
-| `QEMU_TOOL_SRC` | qemu-tool source tree mounted into the qemu containers | `../../..` from the stack directory, which in a checkout is the checkout |
+| `QEMU_TOOL_PKG` | directory of the `qemu_tool` package the containers mount and run | `../../qemu-tool` from the stack directory, which is the package only for `qemu/compose/<stack>/` in a checkout; anywhere else the containers stop and say so |
 
 `qemu-tool compose` supplies all four through the environment of the
 `docker compose` process it starts — the first two from your own ids, the
-other two from `--images`, `<vm-images-dir>` and `<qemu-tool-src>` — and
+images directory from `--images` or `<vm-images-dir>`, the package from
+where `qemu-tool` itself is running (or the checkout `<qemu-tool-src>`
+names) — and
 never overrides one you have already exported. It writes no env file and
 passes no `--env-file`. To drive a stack without the wrapper, export them:
 
@@ -954,8 +956,8 @@ did before.
   `udev.rules.70-qemu-tool-ernic-mtu` is refused.
 
 Every later command against that fleet needs no flags, unless it starts
-the fleet and the fleet's `<vm-images-dir>` or `<qemu-tool-src>` is not the
-default (see below):
+the fleet and the fleet's `<vm-images-dir>` is not the default or it sets
+`<qemu-tool-src>` (see below):
 
 ```bash
 cd /var/lib/qemu-tool/stacks/mine && qemu-tool compose ps
@@ -977,12 +979,10 @@ A rendered stack driven with no `--xml` is driven with no settings at all,
 which is correct for everything baked into it. The one value it does not
 bake in is the images directory: a fleet whose `<vm-images-dir>` is not
 `/var/lib/qemu-tool/images` needs `--xml` (or `--images`, or `VM_IMAGES_DIR`
-exported) on the commands that start it. `QEMU_TOOL_SRC` is the same kind of
-value: unset, it is `../../..` from the stack directory, which is the
-checkout only for `qemu/compose/<stack>/`. For a render anywhere else that is
-an unrelated directory, and the qemu containers then install qemu-tool from
-PyPI rather than from your checkout, so set `<qemu-tool-src>` to an absolute
-path and pass `--xml`, or export `QEMU_TOOL_SRC`. A `.env` in the stack
+exported) on the commands that start it. The package the containers run
+needs no flag: `qemu-tool compose` names its own. Only a fleet that sets
+`<qemu-tool-src>` needs `--xml` for that, and only plain `docker compose`
+needs `QEMU_TOOL_PKG` exported. A `.env` in the stack
 directory is read by `docker compose` only when no settings are in force.
 
 A named stack is the other way round: `qemu-tool compose --stack NAME` with

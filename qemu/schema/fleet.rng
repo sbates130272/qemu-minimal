@@ -316,7 +316,7 @@
           </optional>
           <optional>
             <element name="qemu-tool-src">
-              <a:documentation>Checkout the stack's containers mount to build qemu-tool from; with none there they install it from PyPI. Path, default ../../.. relative to the stack directory; use an absolute path for a stack rendered elsewhere. Reaches docker compose as QEMU_TOOL_SRC and is not baked into the render. ~ is not expanded (plain string kind).</a:documentation>
+              <a:documentation>Checkout whose qemu_tool package the stack's containers mount in place of the one qemu-tool is running from. Path of a checkout root; the package is taken from qemu/qemu-tool under it. Empty, the default, is the running qemu-tool's own package. For a caller whose files the docker daemon cannot see, such as a job container. Reaches docker compose as QEMU_TOOL_PKG and is not baked into the render. ~ is not expanded (plain string kind).</a:documentation>
               <ref name="kind.str"/>
             </element>
           </optional>

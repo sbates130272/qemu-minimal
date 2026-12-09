@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **A stack's containers install nothing.** Each qemu container, and the
+  stats exporter, used to build qemu-tool from a mounted checkout or, with
+  none, run `pipx install qemu-tool` at every start: whatever version PyPI
+  served that day, and a guest lost when the index did not answer. They
+  now mount, read-only, the `qemu_tool` package of the `qemu-tool` that
+  starts the stack and run it with the image's Python, so the `run-vm`
+  that boots a guest is the version you are running. The variable `docker
+  compose` interpolates is `QEMU_TOOL_PKG`, where it was `QEMU_TOOL_SRC`;
+  `qemu-tool compose` and `quick-start` supply it. `<qemu-tool-src>` now
+  defaults to empty, and when set names a checkout whose package is
+  mounted in place of the running one, for a job container. A stack
+  rendered by an earlier version keeps its old entrypoint until it is
+  rendered again. Plain `docker compose` works unchanged in
+  `qemu/compose/<stack>/` of a checkout; elsewhere export `QEMU_TOOL_PKG`.
+
 ### Fixed
 
 - **The source builds fetch their pinned commit by its id, not a branch by

@@ -97,7 +97,6 @@
   <vm-images-dir>/var/lib/qemu-tool/images</vm-images-dir>
   <vm-username>ubuntu</vm-username>
   <vm-password>changeme</vm-password>
-  <qemu-tool-src>../../..</qemu-tool-src>
 
   <!-- The TAP is the guests' L2 path: NVMe-oF and NFS between them need
        addresses that answer. Mesh NICs get one; the two backend NICs do
