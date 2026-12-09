@@ -7595,6 +7595,30 @@ headers is unseen; the check's `yes` mode on a guest; either workflow; and
 the first push to the new repository, which has to exist or be creatable
 with the token the clean image is pushed with.
 
+**The `dmabuf3` kernel in a guest, through `quick-start`, the same day**,
+by hand on the dev host: `quick-start up` with `rocm-golden.xml`, the
+settings file and a one-guest overlay (name prefix `kdma3`,
+`<fleet-prefix>172.29`), scratch stack, key and images directories,
+`--ca-cert`, `--repo-root .`. That is the injection path
+(`derive_kernel_image`), on the published `20261202.gfa32148`, which boots
+`7.2.6-dmabuf`; it is not `--derive-from` and not the clean bake.
+
+| Step | Result |
+|---|---|
+| first `up` | exit 1 before any guest booted: `ansible-galaxy` got `Errno 104, Connection reset by peer` from galaxy.ansible.com, and `gen-vm` ended in a traceback, not a message |
+| `up` again | exit 0; the kernel-only run `ok=281 changed=51 failed=0`, the packages from `~/.cache/qemu-tool/kernels/cc74b716fec29381` |
+| the guest | `uname -r` `7.2.6-dmabuf3`, the only `vmlinuz-*` and the only `/lib/modules` tree; amdgpu 7.2.3, `ernic-p4` and `ionic-ernic` installed for it under DKMS, `sdxi_char` under `updates/`; `is-system-running` `running` |
+| the stamp | `golden_kernel_release` `7.2.6-dmabuf3`, `golden_kernel_ref` the ref with its digest, `golden_kernel_url` empty |
+| `io_uring_setup` features | `0x7ffff`, `REGBUF_TYPES True` |
+| the check's `dmabuf io_uring` block, `=yes` | exit 0: `kernel: 7.2.6-dmabuf3 has the io_uring dma-buf series (IO_REGBUF_TYPE_DMABUF) and reports IORING_FEAT_REGBUF_TYPES (features 0x7ffff)` |
+| the same block, default | exit 1: `the bake was given kernel '7.2.6-dmabuf3'; the rocm-golden image names no kernel build` |
+| `quick-start test --sdxi-test --hipfile-test` | exit 0, ok=107 failed=0: `vector_add` ran, ernic 1 moved 65,536,000 bytes, NVMe write/read 160.0/224.0 MiB/s, SDXI copy verified, hipFile read 572.9 MB/s verified, hipFile fio 528.4 MB/s |
+
+One run of each, one guest. So the four drivers build against the
+`dmabuf3` headers and bind. Still not run: the clean bake, `--derive-from`
+on a real bake, the whole guest check on either image, fio's dma-buf
+engine, and either workflow.
+
 ## The guest kernel: 7.2.6 with the io_uring dma-buf series
 
 **Superseded on 2026-12-04; see "Two images" above.** What follows is the
