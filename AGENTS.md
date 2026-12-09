@@ -7619,6 +7619,27 @@ One run of each, one guest. So the four drivers build against the
 on a real bake, the whole guest check on either image, fio's dma-buf
 engine, and either workflow.
 
+**Both images made and checked from this tree, 2026-12-08**, by hand on
+the dev host, from the branch rebased onto main (perftest fetched from
+upstream by commit). Scratch images directory, `--ca-cert`, a compiler
+cache copied from an earlier bake, so neither image is one to publish.
+
+| Step | Result |
+|---|---|
+| `gen-vm --bake --xml qemu/stacks/rocm-golden.xml --no-compact`, from the cloud image | exit 0, `ok=627 changed=213 failed=0 rescued=1`; ccache 1876 of 2288 hits |
+| that image booted with `run-vm`, no device | `7.2.6-070206-generic`; the stamp's four `golden_kernel_*` fields empty |
+| the whole guest check on it, default mode | exit 0 |
+| the same with `ROCM_GOLDEN_EXPECT_DMABUF=yes` | exit 1: the kernel headers have no `IO_REGBUF_TYPE_DMABUF` |
+| `gen-vm --bake --ansible-only --ansible-tags kernel --derive-from <that bake>` with the settings file | exit 0, `ok=281 failed=0`; the result is a standalone 2.16 GiB file, the base's size and mtime unchanged, the sidecar's `ssh_key_generated` false |
+| the derived image booted, no device | `7.2.6-dmabuf3`, the only kernel; the stamp names the release and the ref with its digest |
+| the whole guest check on it, `=yes` | exit 0: `kernel: 7.2.6-dmabuf3 has the io_uring dma-buf series (IO_REGBUF_TYPE_DMABUF) and reports IORING_FEAT_REGBUF_TYPES (features 0x7ffff)` |
+| the same in default mode | exit 1: `the bake was given kernel '7.2.6-dmabuf3'; the rocm-golden image names no kernel build` |
+
+One run of each. That settles the clean bake, `--derive-from` on a real
+bake, and the whole check in both modes on both images. Still not run:
+either image with its devices attached, fio's dma-buf engine, either
+workflow, and the first push to the new repository.
+
 ## The guest kernel: 7.2.6 with the io_uring dma-buf series
 
 **Superseded on 2026-12-04; see "Two images" above.** What follows is the
