@@ -2583,7 +2583,7 @@
   <h1>Storage Stack</h1>
 
 <p><code>quick-start --flavor storage</code>: a GPU client and a storage server, and a write, read-back and compare over every storage path between them.</p>
-<p>From the <code>qemu-minimal - Report for storage</code> lane, <a href="https://github.com/sbates130272/qemu-minimal/actions/runs/48366476271">run 48366476271</a>, commit <a href="https://github.com/sbates130272/qemu-minimal/commit/715e4647de5743a4c2d074f0074a95fe4d9dcbf6"><code>715e464</code></a>, 2026-12-09 18:16 UTC.</p>
+<p>From the <code>qemu-minimal - Report for storage</code> lane, <a href="https://github.com/sbates130272/qemu-minimal/actions/runs/48383538100">run 48383538100</a>, commit <a href="https://github.com/sbates130272/qemu-minimal/commit/44200ca7ffea26311ba8860badf51067d09e1995"><code>44200ca</code></a>, 2026-12-09 19:43 UTC.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Summary</label><label for="__tabbed_1_2">storage-client-1</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -2602,15 +2602,15 @@
 <td><code>storage-client-1</code></td>
 <td><code>local-nvme</code></td>
 <td>pass</td>
-<td>72.5 MB/s</td>
-<td>16 MiB written to /dev/nvme1n1 and read back identical, 69.1 MiB/s</td>
+<td>73.6 MB/s</td>
+<td>16 MiB written to /dev/nvme0n1 and read back identical, 70.2 MiB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
 <td><code>nic-nvmeof-lba</code></td>
 <td>pass</td>
-<td>109 MB/s</td>
-<td>16 MiB written to /dev/nvme2n1 and read back identical, 103.5 MiB/s</td>
+<td>146 MB/s</td>
+<td>16 MiB written to /dev/nvme2n1 and read back identical, 138.8 MiB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
@@ -2624,28 +2624,28 @@
 <td><code>pcie-spdk-kv</code></td>
 <td>pass</td>
 <td></td>
-<td>65536 bytes stored under a key in /dev/ng0n1 nsid 1, retrieved identical and deleted</td>
+<td>65536 bytes stored under a key in /dev/ng1n1 nsid 1, retrieved identical and deleted</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
 <td><code>server-nvmeof-first</code></td>
 <td>pass</td>
-<td>52.2 MB/s</td>
-<td>16 MiB written to /dev/nvme3n3 and read back identical, 49.8 MiB/s</td>
+<td>64.2 MB/s</td>
+<td>16 MiB written to /dev/nvme3n2 and read back identical, 61.2 MiB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
 <td><code>server-nvmeof-last</code></td>
 <td>pass</td>
-<td>58 MB/s</td>
-<td>16 MiB written to /dev/nvme3n8 and read back identical, 55.3 MiB/s</td>
+<td>41.8 MB/s</td>
+<td>16 MiB written to /dev/nvme3n6 and read back identical, 39.9 MiB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
 <td><code>nfs-rdma</code></td>
 <td>pass</td>
-<td>40.2 MB/s</td>
-<td>32 MiB written to /mnt/storage-nfs (nfs4) and read back identical, 38.3 MiB/s</td>
+<td>38.8 MB/s</td>
+<td>32 MiB written to /mnt/storage-nfs (nfs4) and read back identical, 37.0 MiB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
@@ -2672,22 +2672,22 @@
 <td><code>storage-client-1</code></td>
 <td><code>hipfile-local-nvme</code></td>
 <td>pass</td>
-<td>226 MB/s</td>
-<td>33554432 bytes read from /mnt/storage-hipfile-local (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 226.5 MB/s</td>
+<td>369 MB/s</td>
+<td>33554432 bytes read from /mnt/storage-hipfile-local (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 369.3 MB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
 <td><code>hipfile-server-nvmeof</code></td>
 <td>pass</td>
-<td>81.2 MB/s</td>
-<td>33554432 bytes read from /mnt/storage-hipfile-nvmeof (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 81.2 MB/s</td>
+<td>104 MB/s</td>
+<td>33554432 bytes read from /mnt/storage-hipfile-nvmeof (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 104.4 MB/s</td>
 </tr>
 <tr>
 <td><code>storage-client-1</code></td>
 <td><code>hipfile-nfs-rdma</code></td>
 <td>pass</td>
-<td>131 MB/s</td>
-<td>33554432 bytes read from /mnt/storage-nfs/hipfile (nfs4) into GPU memory through hipFile's direct path (fallback refused) and verified, 131.1 MB/s</td>
+<td>85.8 MB/s</td>
+<td>33554432 bytes read from /mnt/storage-nfs/hipfile (nfs4) into GPU memory through hipFile's direct path (fallback refused) and verified, 85.8 MB/s</td>
 </tr>
 </tbody>
 </table>
@@ -2696,19 +2696,19 @@
 <div class="tabbed-block">
 <h3 id="storage-tests-storage-client-1-to-storage-server-1">Storage Tests, storage-client-1 to storage-server-1<a class="headerlink" href="#storage-tests-storage-client-1-to-storage-server-1" title="Permanent link">&para;</a></h3>
 <p>Server: 24 drives; nvmet: nqn=nqn.2026-11.io.qemu-tool:storage addr=192.168.100.14 port=4420 namespaces=8; nfs: 192.168.100.14:/srv/storage-nfs on /dev/nvme8n1, rdma port 20049</p>
-<div class="highlight"><pre><span></span><code>storage local-nvme: ok, 16 MiB written to /dev/nvme1n1 and read back identical, 69.1 MiB/s
-storage nic-nvmeof-lba: ok, 16 MiB written to /dev/nvme2n1 and read back identical, 103.5 MiB/s
+<div class="highlight"><pre><span></span><code>storage local-nvme: ok, 16 MiB written to /dev/nvme0n1 and read back identical, 70.2 MiB/s
+storage nic-nvmeof-lba: ok, 16 MiB written to /dev/nvme2n1 and read back identical, 138.8 MiB/s
 storage nic-nvmeof-kv: ok, 65536 bytes stored under a key in /dev/ng2n2 nsid 2, retrieved identical and deleted
-storage pcie-spdk-kv: ok, 65536 bytes stored under a key in /dev/ng0n1 nsid 1, retrieved identical and deleted
-storage server-nvmeof-first: ok, 16 MiB written to /dev/nvme3n3 and read back identical, 49.8 MiB/s
-storage server-nvmeof-last: ok, 16 MiB written to /dev/nvme3n8 and read back identical, 55.3 MiB/s
-storage nfs-rdma: ok, 32 MiB written to /mnt/storage-nfs (nfs4) and read back identical, 38.3 MiB/s
+storage pcie-spdk-kv: ok, 65536 bytes stored under a key in /dev/ng1n1 nsid 1, retrieved identical and deleted
+storage server-nvmeof-first: ok, 16 MiB written to /dev/nvme3n2 and read back identical, 61.2 MiB/s
+storage server-nvmeof-last: ok, 16 MiB written to /dev/nvme3n6 and read back identical, 39.9 MiB/s
+storage nfs-rdma: ok, 32 MiB written to /mnt/storage-nfs (nfs4) and read back identical, 37.0 MiB/s
 storage s3-http: ok, http://192.168.201.1:9000/hipobj-test/ lists the bucket
 storage hipobject-s3-host: ok, 1048576 bytes put and got over RDMA on rocm-rdma-ernic1 (nogpu buffer), verified; hipobj-stats: rdma_put=1 rdma_get=1 http_put=0 http_get=0 rdma_bytes=2097152 http_bytes=0
 storage hipobject-s3-gpu: ok, 1048576 bytes put and got over RDMA on rocm-rdma-ernic1 (gpu buffer), verified; hipobj-stats: rdma_put=1 rdma_get=1 http_put=0 http_get=0 rdma_bytes=2097152 http_bytes=0
-storage hipfile-local-nvme: ok, 33554432 bytes read from /mnt/storage-hipfile-local (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 226.5 MB/s
-storage hipfile-server-nvmeof: ok, 33554432 bytes read from /mnt/storage-hipfile-nvmeof (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 81.2 MB/s
-storage hipfile-nfs-rdma: ok, 33554432 bytes read from /mnt/storage-nfs/hipfile (nfs4) into GPU memory through hipFile's direct path (fallback refused) and verified, 131.1 MB/s
+storage hipfile-local-nvme: ok, 33554432 bytes read from /mnt/storage-hipfile-local (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 369.3 MB/s
+storage hipfile-server-nvmeof: ok, 33554432 bytes read from /mnt/storage-hipfile-nvmeof (ext4) into GPU memory through hipFile's direct path (fallback refused) and verified, 104.4 MB/s
+storage hipfile-nfs-rdma: ok, 33554432 bytes read from /mnt/storage-nfs/hipfile (nfs4) into GPU memory through hipFile's direct path (fallback refused) and verified, 85.8 MB/s
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>storage: pass, 13 of 13 tests passed, storage-client-1 to storage-server-1
 </code></pre></div>
