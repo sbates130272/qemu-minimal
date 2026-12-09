@@ -114,6 +114,11 @@ class SpdkImage(unittest.TestCase):
 # the day and the qemu-minimal commit. Spelled out here rather than imported,
 # so that a change to the shape the tool accepts has to be made twice.
 DATED_TAG_RE = re.compile(r"[0-9]{8}\.g[0-9a-f]{7}")
+# The fleets' guest, by name, in the repository of several images, where a
+# tag begins with the image it is of; and the repository that held this one
+# image alone before, where a tag is the dated one and nothing else.
+GUEST_IMAGE = "rocm-golden"
+LEGACY_GUEST_REPO = "docker.io/sbates130272/qemu-tool-rocm-golden"
 BACKING_RE = re.compile(r"<backing-ref>([^<]*)</backing-ref>")
 PUBLISH_RE = re.compile(r"<publish-ref>([^<]+)</publish-ref>")
 
@@ -185,9 +190,16 @@ def _backing_ref_problem(ref: str, publish_ref: str) -> str | None:
     repo, sep, tag = ref.rpartition(":")
     if not sep or "/" in tag:
         return f"{ref!r} has no tag, which is \"latest\""
-    if repo != publish_ref:
+    if repo == publish_ref:
+        front = f"{GUEST_IMAGE}-"
+        if not tag.startswith(front):
+            return (f"{ref!r} is not a tag of the {GUEST_IMAGE} image: in "
+                    f"{publish_ref} a tag begins with the image's name")
+        tag = tag[len(front):]
+    elif repo != LEGACY_GUEST_REPO:
         return (f"{ref!r} is not in {publish_ref}, the repository "
-                "rocm-golden.xml publishes the guest to")
+                "rocm-golden.xml publishes the guest to, nor in "
+                f"{LEGACY_GUEST_REPO}, where it was published before")
     if not DATED_TAG_RE.fullmatch(tag):
         return (f"{ref!r} is not pinned by a dated tag, <YYYYMMDD>.g<sha7>; "
                 "\"latest\" and qm.<sha7> move")
@@ -418,13 +430,23 @@ class GuestImage(unittest.TestCase):
                         path.read_text(errors="replace"))
 
     def test_a_ref_that_moves_or_is_elsewhere_is_a_problem(self):
-        repo = "docker.io/sbates130272/qemu-tool-rocm-golden"
-        self.assertIsNone(_backing_ref_problem(f"{repo}:20261117.g80c17f8", repo))
+        repo = "docker.io/sbates130272/qemu-tool-qcow-images"
+        old = LEGACY_GUEST_REPO
+        self.assertIsNone(_backing_ref_problem(
+            f"{repo}:rocm-golden-20261117.g80c17f8", repo))
+        self.assertIsNone(_backing_ref_problem(f"{old}:20261117.g80c17f8", repo))
         for ref in (f"{repo}:latest",
+                    f"{repo}:rocm-golden-latest",
+                    f"{repo}:rocm-golden-qm.80c17f8",
                     f"{repo}:qm.80c17f8",
                     repo,
-                    f"{repo}:20261117.g80c17f8-dirty",
-                    f"{repo}:20261117.g80c17f",
+                    # No image named, and another image's tag.
+                    f"{repo}:20261117.g80c17f8",
+                    f"{repo}:rocm-golden-dma-buf-20261117.g80c17f8",
+                    f"{repo}:rocm-golden-20261117.g80c17f8-dirty",
+                    f"{repo}:rocm-golden-20261117.g80c17f",
+                    f"{old}:latest",
+                    f"{old}:rocm-golden-20261117.g80c17f8",
                     "docker.io/sbates130272/batesste-ci-images-ubuntu-qcow2-"
                     "gen-ernic-rocjitsu:20261112.gdca6903-vm.resolute-qcow2",
                     "docker.io/someone/qemu-tool-rocm-golden:20261117.g80c17f8"):

@@ -276,13 +276,19 @@ class DryRun(unittest.TestCase):
         self._generated(name="rocm-golden")
         workflow = (REPO / ".github" / "workflows"
                     / "qemu-minimal-publish-qcow-rocm-golden.yml").read_text()
-        self.assertNotIn("--key ", workflow)
+        # The clean image is published with the key gen-vm generated for
+        # it. The image built on it, after this marker, is given that key
+        # by name: tests/test_golden_dma_buf.py.
+        clean, second = workflow.split("# ── The second image", 1)
+        self.assertNotIn("--key ", clean)
+        self.assertIn('--key "$GUEST_KEY"', second)
         self.assertNotIn("--ssh-key-file", workflow)
         args = _parse(
             "--xml", str(REPO / "qemu" / "stacks" / "rocm-golden.xml"),
             "--image", str(base),
-            "--tag", "20261116.gabc1234", "--tag", "latest",
-            "--tag", "qm.abc1234",
+            "--tag", "rocm-golden-20261116.gabc1234",
+            "--tag", "rocm-golden-latest",
+            "--tag", "rocm-golden-qm.abc1234",
             "--guest-stamp", str(self.tmp / "stamp.json"),
             "--commit", "abc1234",
             "--source", "https://github.com/sbates130272/qemu-minimal",
@@ -293,16 +299,17 @@ class DryRun(unittest.TestCase):
             publish_qcow.run(args)
         # Three names for one manifest, the dated one first: it is the one
         # the referrer attaches to and the image's recorded version.
-        ref = "docker.io/sbates130272/qemu-tool-rocm-golden"
+        ref = "docker.io/sbates130272/qemu-tool-qcow-images"
         self.assertEqual(
             [line for line in said.getvalue().splitlines()
              if line.startswith("Would push")],
-            [f"Would push {ref}:20261116.gabc1234",
-             f"Would push {ref}:latest", f"Would push {ref}:qm.abc1234"])
-        self.assertIn("org.opencontainers.image.version = 20261116.gabc1234",
-                      said.getvalue())
+            [f"Would push {ref}:rocm-golden-20261116.gabc1234",
+             f"Would push {ref}:rocm-golden-latest",
+             f"Would push {ref}:rocm-golden-qm.abc1234"])
+        self.assertIn("org.opencontainers.image.version = "
+                      "rocm-golden-20261116.gabc1234", said.getvalue())
         self.assertEqual(
-            args.ref, "docker.io/sbates130272/qemu-tool-rocm-golden")
+            args.ref, "docker.io/sbates130272/qemu-tool-qcow-images")
         info = json.loads((self.tmp / "out" / "vm-info.json").read_text())
         self.assertTrue((self.tmp / "out" / "rocm-golden.qcow2.zst").is_file())
         self.assertEqual(

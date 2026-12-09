@@ -140,6 +140,8 @@ def bake_overrides(fleet: FleetConfig) -> dict[str, Any]:
         out["kernel_sha256"] = fleet.bake_kernel_sha256
     if fleet.bake_kernel_debs:
         out["kernel_debs"] = Path(fleet.bake_kernel_debs).expanduser()
+    if fleet.bake_kernel_ref:
+        out["kernel_ref"] = fleet.bake_kernel_ref
     if fleet.bake_kernel_release:
         out["kernel_release"] = fleet.bake_kernel_release
     return out

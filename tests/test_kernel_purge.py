@@ -90,7 +90,8 @@ class Playbook(unittest.TestCase):
             guard["ansible.builtin.assert"]["that"],
             ["ansible_kernel.split('-')[0] == ionic_kernel_pin "
              "| regex_replace('^v', '')",
-             "ansible_kernel == golden_kernel_release"])
+             "golden_kernel_release | length == 0 "
+         "or ansible_kernel == golden_kernel_release"])
         self.assertIs(self.slim["gather_facts"], True)
         # The pin through its anchor, not a second copy of the version.
         text = GOLDEN.read_text()

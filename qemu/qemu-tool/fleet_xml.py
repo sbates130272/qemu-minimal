@@ -640,12 +640,14 @@ class FleetConfig:
     # from one bake to the next. Empty, the default, is a bake from source.
     bake_cache_dir: str = ""
     # The kernel a bake installs in place of the playbook's own. A tar file
-    # of linux-image and linux-headers packages by URL and sha256, or a
-    # directory of them on the controller, and the `uname -r` they give.
-    # All empty, the default, is the kernel the playbook pins.
+    # of linux-image and linux-headers packages by URL and sha256, a
+    # directory of them on the controller, or an OCI artifact of them named
+    # by digest, and the `uname -r` they give. All empty, the default, is
+    # the kernel the playbook installs.
     bake_kernel_url: str = ""
     bake_kernel_sha256: str = ""
     bake_kernel_debs: str = ""
+    bake_kernel_ref: str = ""
     bake_kernel_release: str = ""
     # Registry repository, without a tag.
     publish_ref: str = ""
@@ -1268,11 +1270,22 @@ _SECTIONS: tuple[_Section, ...] = (
                  "<bake-kernel-release>; not together with <bake-kernel-url>. "
                  "Per host: set it in a local overlay"),
         _Setting(
+            "bake-kernel-ref", "bake_kernel_ref", _STR, sparse=True,
+            help="OCI artifact of kernel packages a bake installs in place "
+                 "of its playbook's kernel; --kernel-ref wins",
+            form="registry/repository[:tag]@sha256:<64 hex digits>, pulled "
+                 "with oras on this host: the "
+                 "digest is required and is what is pulled, the tag is for "
+                 "the reader. The artifact holds linux-image and "
+                 "linux-headers .deb packages. Needs <bake-kernel-release>; "
+                 "not together with <bake-kernel-url> or <bake-kernel-debs>"),
+        _Setting(
             "bake-kernel-release", "bake_kernel_release", _STR, sparse=True,
             help="The uname -r the bake's kernel has to boot as; "
                  "--kernel-release wins",
             form="A kernel release, e.g. 7.2.6-dmabuf, of the kernel "
-                 "<bake-kernel-url> or <bake-kernel-debs> installs. The bake's "
+                 "<bake-kernel-url>, <bake-kernel-debs> or <bake-kernel-ref> "
+                 "installs. The bake's "
                  "drivers are "
                  "built from sources pinned to one kernel version, so its "
                  "major.minor has to be the playbook's"),
@@ -1281,9 +1294,10 @@ _SECTIONS: tuple[_Section, ...] = (
             help="Repository publish-qcow pushes to and publish-qcow-prune "
                  "prunes; tells gen-compose whose repo backing-ref is in",
             form="Image repository with no tag, e.g. "
-                 "docker.io/sbates130272/qemu-tool-rocm-golden; publish-qcow "
-                 "appends :<tag> from each --tag. Read by the two publish "
-                 "commands only from an explicit --xml"),
+                 "docker.io/sbates130272/qemu-tool-qcow-images; publish-qcow "
+                 "appends :<tag> from each --tag. One repository may hold "
+                 "several images, each named in front of its tags. Read by "
+                 "the two publish commands only from an explicit --xml"),
         _Setting(
             "publish-flavour", "publish_flavour", _STR, sparse=True,
             help="Label publish-qcow records in the published artifact for what "

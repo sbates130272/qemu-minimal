@@ -1229,7 +1229,7 @@ separated; it is
 With
 .B \-\-bake \-\-ansible\-only
 and
-.BR \-\-kernel\-url " or " \-\-kernel\-debs ,
+.BR \-\-kernel\-url ", " \-\-kernel\-debs " or " \-\-kernel\-ref ,
 the tag
 .B kernel
 makes a kernel\-only run of
@@ -1292,13 +1292,64 @@ and it replaces a
 a settings file names. Default:
 .BR <bake\-kernel\-debs> .
 .TP
+.BI \-\-kernel\-ref " OCI_REF"
+With
+.BR \-\-bake :
+an OCI artifact of
+.B linux\-image
+and
+.B linux\-headers
+packages to install in place of the playbook's kernel. It is named by its
+digest,
+.IR registry/repository[:tag]@sha256:HEX ;
+the digest is what is pulled, with
+.B oras
+on this host, and the tag is for the reader. A tag with no digest is
+refused, since a tag can be moved. The packages are kept under
+.I ~/.cache/qemu\-tool/kernels
+and copied into the guest as a directory of packages is (the extra variables
+.B bake_kernel_debs_dir
+and
+.BR bake_kernel_ref ).
+Needs
+.BR \-\-kernel\-release ;
+not together with
+.B \-\-kernel\-url
+or
+.BR \-\-kernel\-debs ,
+and it replaces either that a settings file names. Default:
+.BR <bake\-kernel\-ref> .
+.TP
+.BI \-\-derive\-from " FILE"
+With
+.BR "\-\-bake \-\-ansible\-only" :
+run the playbook in a copy\-on\-write image of the baked image
+.IR FILE ,
+which is read and not written, in place of an image already under this
+guest's name. Compaction, which is the default, then copies both into one
+standalone image; with
+.B \-\-no\-compact
+the result stays an overlay on
+.IR FILE .
+The guest is logged in to with the key
+.IR FILE 's
+record names, and that key is not recorded as generated for the new image:
+.B publish\-qcow
+has to be given it with
+.BR \-\-key .
+With
+.B \-\-ansible\-tags kernel
+and a kernel, this is how the rocm\-golden\-dma\-buf image is made from the
+rocm\-golden bake.
+.TP
 .BI \-\-kernel\-release " RELEASE"
 The
 .B uname \-r
 the kernel named by
-.B \-\-kernel\-url
-or
+.BR \-\-kernel\-url ,
 .B \-\-kernel\-debs
+or
+.B \-\-kernel\-ref
 boots as, such as
 .BR 7.2.6\-dmabuf .
 The bake fails unless the guest comes back on it. The image's drivers are
@@ -2460,10 +2511,13 @@ which consumers pin;
 .BR latest ;
 and
 .BI qm. <sha7>\fR,
-the qemu\-minimal commit alone. Only tags of exactly the dated form are ever
+the qemu\-minimal commit alone. A repository may hold several images; each
+of the three tags then begins with the image's name and a hyphen
+.RB ( rocm\-golden\-latest ).
+Only tags of exactly the dated form are ever
 deleted. The newest
 .B \-\-keep
-of them stay, by push time, and so does any pushed within
+of each image stay, by push time, and so does any pushed within
 .B \-\-days
 days.
 .BR latest ,
@@ -2928,7 +2982,8 @@ names the guest by a tag that does not move: the dated tag
 .B publish\-qcow
 pushes,
 .IR YYYYMMDD .g sha7 ,
-or a digest.
+with the image's name in front in a repository of several images, or a
+digest.
 .B gen\-compose
 refuses
 .BR latest ,
@@ -3071,15 +3126,17 @@ A
 .B \-\-cache\-dir
 flag wins.
 .TP
-.BR <bake\-kernel\-url> ", " <bake\-kernel\-sha256> ", " <bake\-kernel\-debs> ", " <bake\-kernel\-release>
-The kernel a bake installs in place of the one its playbook pins: the
+.BR <bake\-kernel\-url> ", " <bake\-kernel\-sha256> ", " <bake\-kernel\-debs> ", " <bake\-kernel\-ref> ", " <bake\-kernel\-release>
+The kernel a bake installs in place of the one its playbook installs: the
 .BR \-\-kernel\-url ,
 .BR \-\-kernel\-sha256 ,
-.B \-\-kernel\-debs
+.BR \-\-kernel\-debs ,
+.B \-\-kernel\-ref
 and
 .B \-\-kernel\-release
-of the bake. A kernel comes from one place, a tar file by URL and checksum
-or a directory of packages on this host, and its release is always named.
+of the bake. A kernel comes from one place, a tar file by URL and checksum,
+a directory of packages on this host, or an OCI artifact of packages named
+by its digest, and its release is always named.
 All unset, which is what
 .I rocm\-golden.xml
 leaves them, the bake installs the playbook's kernel; set them in an overlay

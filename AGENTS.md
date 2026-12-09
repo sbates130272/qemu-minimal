@@ -15,6 +15,7 @@ file up to date as infrastructure changes.
   - `mi355x-server/` — MI355X-shaped PCIe topology: one EPYC socket, 8 GPUs, 8 NICs and 8 PCIe switches per VM, one NIC + one GPU below each switch. 8 ernics per VM means 8 *mesh nodes* per VM, so the fleet caps at 4 VMs, not 40 — see its README. Nothing in CI boots it: `Gen Compose Check` renders it and checks the switch topology, and `quick-start --flavor mi355x` is the way to run it
   - `storage/` — two guests that are not alike: a GPU client with a GPU, SDXI, one NVMe and three ernics (the mesh, an S3-over-RDMA store, an NVMe-oF target with a block and a KV namespace), and a storage server with one ernic, SDXI, no GPU and 24 NVMe drives of 8 TiB. The stack behind `quick-start --flavor storage`, and the only shipped fleet whose `<devices>` entries carry a `vm` attribute. See "The storage stack"
   - `xio/` — the rocm-xio development guest: one VM with 2 GPUs, two ernics (one on the loopback backend, one serving NVMe-oF with a block and a KV namespace), an NVMe behind `pci-mmio-bridge` and an SPDK NVMe-KV controller. The stack behind `quick-start --flavor xio`, and the only shipped fleet with a `<devices>` block. See "The xio stack"
+- `qemu/bake/` — settings for published images that are not fleets, one overlay each on `qemu/stacks/rocm-golden.xml`. Today `rocm-golden-dma-buf.xml`: the second published image's name, repository and kernel, the kernel named by digest. No stack is rendered from it and nothing under it ships in the wheel or the `.deb`. See "Two images: rocm-golden and rocm-golden-dma-buf"
 - `qemu/qemu-tool/settings.py` — the one loader: fleet XML layers in, a `FleetConfig` (or `VMConfig` overrides) out. See "Settings" below
 - `qemu/schema/fleet.rng`, `qemu/schema/fleet.xsd` and `docs/fleet-xml.md` — the RELAX NG schema for fleet XML, the XSD 1.0 one and their reference page. All three are **generated** by `qemu-tool fleet-schema` (`qemu/qemu-tool/fleet_schema.py`) from the parser's tables; do not hand-edit any. See "The schema and the reference page"
 - `docs/api/` + `.mkdocs/`: the Python API pages of the site. `docs/api/*.md` name the modules; mkdocstrings builds the text from the docstrings under `qemu/qemu-tool/` when the site is built, and none of it is committed. `.mkdocs/qemu_tool` is a symlink to `../qemu/qemu-tool`, which is how the build finds a package whose directory has a hyphen, `.mkdocs/griffe_qemu_tool.py` is the griffe extension the build loads, and `.mkdocs/templates/` holds two mkdocstrings templates that keep source out of the site search. See "The published site"
@@ -711,7 +712,7 @@ the XSD has a bullet of its own.
   with one repeated (267 documents, all three answers), every decimal
   digit Python knows in a single integer, an integer one digit past
   `int()`'s limit, and 400 generated addresses. **Every flat setting is
-  held to its kind, whether or not a document sets it**: 25 of the 83 are
+  held to its kind, whether or not a document sets it**: 26 of the 84 are
   in no listed document and no shipped file, and typing one of those as
   another kind, in either renderer, used to pass the suite. One test reads
   each setting's declaration in both rendered schemas (`kind.<kind>` and
@@ -7457,7 +7458,240 @@ so a cloud image whose kernel packages differ from that day's, or a
 `grub.cfg` laid out differently, is still first met in a bake — where the
 guard fails loudly if apt wants anything the purge list does not expect.
 
+## Two images: rocm-golden and rocm-golden-dma-buf
+
+**Since 2026-12-04 this repository publishes two guest images, by the
+owner's decision, and `rocm-golden` is the clean one.** It boots the
+mainline build of `ionic_kernel_pin` from kernel.ubuntu.com
+(`7.2.6-070206-generic`). `rocm-golden-dma-buf` is that same bake with the
+io_uring dma-buf kernel put into it. The section after this one, "The guest
+kernel", is the state between 2026-11-30 and this change, when the playbook
+pinned the dma-buf kernel for the one image; read it for the kernel itself
+and for what was measured, not for where the pin is.
+
+| | `rocm-golden` | `rocm-golden-dma-buf` |
+|---|---|---|
+| repository | `docker.io/sbates130272/qemu-tool-qcow-images`, tags `rocm-golden-...` | the same repository, tags `rocm-golden-dma-buf-...` |
+| settings | `qemu/stacks/rocm-golden.xml` | that, then `qemu/bake/rocm-golden-dma-buf.xml` |
+| kernel | the mainline build; the playbook's three `golden_kernel_*` anchors are empty strings | `<bake-kernel-ref>`, kernel-tools' Docker Hub artifact by digest, now `7.2.6-dmabuf3-b1`; `<bake-kernel-release>7.2.6-dmabuf3` |
+| made by | `gen-vm --bake`, from the cloud image | `gen-vm --bake --ansible-only --ansible-tags kernel --derive-from <the clean bake>` |
+| guest check | the default, `ROCM_GOLDEN_EXPECT_DMABUF` unset or `no` | `ROCM_GOLDEN_EXPECT_DMABUF=yes` |
+| key published | the one `gen-vm` generated for the bake, no `--key` | the same pair, named with `--key` |
+| what the fleets pull | this one, all five | nothing pulls it |
+
+**The pieces, and what each has to keep true:**
+
+- **The playbook pins no kernel build.** `golden_kernel_release`, `_url`
+  and `_sha256` are still anchors every later play reads, each `""`:
+  `rocm_ernic_setup`'s `kernel.yml` takes the mainline mirror when the URL
+  and the directory are empty, and with an empty release "already on the
+  pinned kernel" is the version alone. The slim play's assert is `release
+  empty or equal to the running kernel`. A given kernel still arrives as
+  facts through the first play, which also takes `bake_kernel_ref` into
+  `golden_kernel_ref` for the stamp. `CleanImage` in
+  `tests/test_golden_dma_buf.py` fails an anchor that is not empty.
+- **The compiler-cache key still reads the two kernel anchors**, which are
+  now two lines that never change. It was left alone so the count of eight
+  holds; the mainline kernel is in the key through `ionic_kernel_pin`.
+- **`<bake-kernel-ref>` and `gen-vm --kernel-ref`** are a third kernel
+  source beside the URL and the directory. The form is
+  `registry/repository[:tag]@sha256:<64 hex>` (`config.KERNEL_REF_FORM`):
+  the digest is required, and `config.kernel_problem` refuses a tag alone,
+  since a tag can be moved. `gen_vm.fetch_kernel_ref` drops the tag and
+  runs `oras pull <repository>@<digest>` into
+  `$XDG_CACHE_HOME/qemu-tool/kernels/<first 16 of the digest>`, made by a
+  rename and reused when it holds a `linux-image` package; the playbook
+  gets that directory as `bake_kernel_debs_dir` and the ref as
+  `bake_kernel_ref`. So the roles did not change: to them it is a
+  directory. The artifact's `.deb` files are at its top level, with a
+  config, its diff and a patches tar file beside them, which the role's
+  `linux-*.deb` pattern leaves out. `quick_start._kernel_identity` names a
+  derived image by the digest alone.
+- **The schema patterns do not check the ref.** The element is kind `str`;
+  the form is checked where the kernel is used, as the URL's is.
+- **`gen-vm --derive-from FILE`**, with `--bake --ansible-only`
+  (`VMConfig.derive_from`, `gen_vm._derive_backing`): removes any earlier
+  `<name>-backing.qcow2`, its `.image-ref`, overlay and sidecar, makes the
+  backing file a copy-on-write image of FILE, and takes FILE's key from
+  its sidecar. It reports the key as **not generated**, on purpose:
+  `publish-qcow` publishes a key without being told only with the image it
+  was generated for, so the dma-buf image is published with `--key`.
+  `_compact_backing`'s `qemu-img convert` then copies both layers into one
+  file, which is what makes it publishable (`publish-qcow` refuses an
+  overlay). Compaction never fails a run by design, so a derived image
+  that is still an overlay afterwards is an error here, with the
+  `qemu-img convert` to run by hand. FILE is read and not written; gen-vm
+  puts its mtime back from a float, so compare whole seconds.
+- **`quick_start.derive_kernel_image` was not moved onto `--derive-from`.**
+  It makes its overlay itself and keeps it an overlay (`compact=False`),
+  since its guests want the pulled image underneath.
+- **`qemu/bake/` is new, and holds settings for images, not fleets.** It is
+  not `qemu/stacks/` (no compose stack is rendered from it, and
+  `tests/test_bake_kernel.py` fails a file there that names a kernel) and
+  not `qemu/overlays/` (that directory ships in the wheel and the `.deb`
+  from exact lists). Nothing under it ships: a bake is a from-a-checkout
+  operation. `Settings` in the test file parses the one file there, alone
+  and layered, and holds the artifact's tag to `<release>-b<N>` and the
+  release to `ionic_kernel_pin`'s version.
+- **The same two files given to `quick-start` inject the kernel locally**,
+  on top of the published `rocm-golden`, through `derive_kernel_image`. No
+  fleet file pulls the published dma-buf image: there is none to name
+  until the first publish, and a `<backing-ref>` in the bake settings file
+  would also be read by the bake's own layers. A consumer overlay that
+  pulls it is a change for after that publish.
+- **The guest check's `dmabuf io_uring` block is a switch** on
+  `ROCM_GOLDEN_EXPECT_DMABUF`. `no`, the default: the stamp names no kernel
+  and the running kernel has no `bdev_init_dma_buf_io_ctx`. `yes`: the
+  uapi constant, the symbol, the stamp's release equal to `uname -r`, and
+  `IORING_FEAT_REGBUF_TYPES`, bit 18 of the features `io_uring_setup`
+  (x86-64 syscall 425) fills in, which fio's dma-buf path requires and the
+  `7.2.6-dmabuf` and `-dmabuf2` builds did not report. Any other word is
+  an error. batesste-ci-images, which runs the check on the published
+  `rocm-golden`, wants the default. **Every image published before this
+  fails the default**, having the series and a named kernel.
+- **The publish workflow publishes the clean image first**, then:
+  derive (and require a standalone file and an untouched bake), boot with
+  no device, the guest check with `=yes` and `uname -r` against
+  `<bake-kernel-release>`, the stamp, `publish-qcow` with both `--xml`
+  layers and `--key "$GUEST_KEY"`, and the prune for the second
+  repository. A failure there leaves the clean image published and the
+  run red. **No with-device stage runs on the dma-buf image** and its
+  derivation uses no compiler cache. `PublishWorkflow` in the test file
+  holds the order and the flags. `qemu/bake/**` is a trigger path.
+- **The kernel inject lane's default kernel is the dma-buf image's**:
+  `scripts/kernel-inject-overlay.py` takes the settings file where it took
+  the playbook and writes `<bake-kernel-ref>`. `WEAK_FORM` is always `no`
+  now. With the three inputs it still writes a URL and checksum.
+- **The README's badge is "Golden DMA-buf Kernel"**, held to the settings
+  file by `tests/test_readme_badges.py`; the release link is
+  `linux-<the artifact's tag>`.
+
+**The kernel, read on 2026-12-04.** kernel-tools publishes each build
+twice: a tar file on a GitHub release (`linux-7.2.6-dmabuf3-b1`, sha256
+`19999503...c8169`) and an OCI artifact at
+`docker.io/sbates130272/batesste-ci-images-linux-golden-kernel`, pushed by
+its `golden-kernel.yml` workflow and `scripts/publish-golden-kernel.sh`.
+The Hub has `7.2.6-dmabuf1-b1`, `-dmabuf2-b1` and `-dmabuf3-b1`; the last
+is manifest `sha256:cc74b716...ade8e7`, 25 patches on `v7.2.6`. `dmabuf3`
+adds two mainline fixes the earlier builds missed (`21662435a5ee`,
+`801bddbf1e41`). oras 1.3.6 takes both `repo@digest` and
+`repo:tag@digest`.
+
+**Run, on the dev host, the same day, and nothing more**: the unit suite;
+`tests/test_golden_dma_buf.py`, which pulls with a stand-in `oras`, derives
+and compacts real qcow2 files with `qemu-img` (the result is standalone,
+both layers' data reads back, the base's size and mtime second are
+unchanged), and runs the check's block in both modes against stand-ins;
+the `io_uring_setup` probe on the host's 6.18 kernel, which answers
+`0x3ffff`, no bit 18; and `gen_vm.fetch_kernel_ref` on the real ref, which
+pulled the five files into `~/.cache/qemu-tool/kernels/cc74b716fec29381`
+(a 131,827,638-byte image package and an 11,336,512-byte headers package)
+and found it again on a second call. **Not run**: a bake of the clean image on the
+mainline kernel from this tree (it was the bake's kernel until 2026-11-30,
+and the 4.1.0 collection was baked on it once on 2026-12-01); the
+derivation on a real bake; those packages installed by the playbook; the
+`dmabuf3` kernel in any guest, so the four drivers building against its
+headers is unseen; the check's `yes` mode on a guest; either workflow; and
+the first push to the new repository, which has to exist or be creatable
+with the token the clean image is pushed with.
+
+**The `dmabuf3` kernel in a guest, through `quick-start`, the same day**,
+by hand on the dev host: `quick-start up` with `rocm-golden.xml`, the
+settings file and a one-guest overlay (name prefix `kdma3`,
+`<fleet-prefix>172.29`), scratch stack, key and images directories,
+`--ca-cert`, `--repo-root .`. That is the injection path
+(`derive_kernel_image`), on the published `20261202.gfa32148`, which boots
+`7.2.6-dmabuf`; it is not `--derive-from` and not the clean bake.
+
+| Step | Result |
+|---|---|
+| first `up` | exit 1 before any guest booted: `ansible-galaxy` got `Errno 104, Connection reset by peer` from galaxy.ansible.com, and `gen-vm` ended in a traceback, not a message |
+| `up` again | exit 0; the kernel-only run `ok=281 changed=51 failed=0`, the packages from `~/.cache/qemu-tool/kernels/cc74b716fec29381` |
+| the guest | `uname -r` `7.2.6-dmabuf3`, the only `vmlinuz-*` and the only `/lib/modules` tree; amdgpu 7.2.3, `ernic-p4` and `ionic-ernic` installed for it under DKMS, `sdxi_char` under `updates/`; `is-system-running` `running` |
+| the stamp | `golden_kernel_release` `7.2.6-dmabuf3`, `golden_kernel_ref` the ref with its digest, `golden_kernel_url` empty |
+| `io_uring_setup` features | `0x7ffff`, `REGBUF_TYPES True` |
+| the check's `dmabuf io_uring` block, `=yes` | exit 0: `kernel: 7.2.6-dmabuf3 has the io_uring dma-buf series (IO_REGBUF_TYPE_DMABUF) and reports IORING_FEAT_REGBUF_TYPES (features 0x7ffff)` |
+| the same block, default | exit 1: `the bake was given kernel '7.2.6-dmabuf3'; the rocm-golden image names no kernel build` |
+| `quick-start test --sdxi-test --hipfile-test` | exit 0, ok=107 failed=0: `vector_add` ran, ernic 1 moved 65,536,000 bytes, NVMe write/read 160.0/224.0 MiB/s, SDXI copy verified, hipFile read 572.9 MB/s verified, hipFile fio 528.4 MB/s |
+
+One run of each, one guest. So the four drivers build against the
+`dmabuf3` headers and bind. Still not run: the clean bake, `--derive-from`
+on a real bake, the whole guest check on either image, fio's dma-buf
+engine, and either workflow.
+
+**Both images made and checked from this tree, 2026-12-08**, by hand on
+the dev host, from the branch rebased onto main (perftest fetched from
+upstream by commit). Scratch images directory, `--ca-cert`, a compiler
+cache copied from an earlier bake, so neither image is one to publish.
+
+| Step | Result |
+|---|---|
+| `gen-vm --bake --xml qemu/stacks/rocm-golden.xml --no-compact`, from the cloud image | exit 0, `ok=627 changed=213 failed=0 rescued=1`; ccache 1876 of 2288 hits |
+| that image booted with `run-vm`, no device | `7.2.6-070206-generic`; the stamp's four `golden_kernel_*` fields empty |
+| the whole guest check on it, default mode | exit 0 |
+| the same with `ROCM_GOLDEN_EXPECT_DMABUF=yes` | exit 1: the kernel headers have no `IO_REGBUF_TYPE_DMABUF` |
+| `gen-vm --bake --ansible-only --ansible-tags kernel --derive-from <that bake>` with the settings file | exit 0, `ok=281 failed=0`; the result is a standalone 2.16 GiB file, the base's size and mtime unchanged, the sidecar's `ssh_key_generated` false |
+| the derived image booted, no device | `7.2.6-dmabuf3`, the only kernel; the stamp names the release and the ref with its digest |
+| the whole guest check on it, `=yes` | exit 0: `kernel: 7.2.6-dmabuf3 has the io_uring dma-buf series (IO_REGBUF_TYPE_DMABUF) and reports IORING_FEAT_REGBUF_TYPES (features 0x7ffff)` |
+| the same in default mode | exit 1: `the bake was given kernel '7.2.6-dmabuf3'; the rocm-golden image names no kernel build` |
+
+One run of each. That settles the clean bake, `--derive-from` on a real
+bake, and the whole check in both modes on both images. Still not run:
+either image with its devices attached, fio's dma-buf engine, either
+workflow, and the first push to the new repository.
+
+**One repository for every image, and the kernel is `dmabuf5`, since
+2026-12-09**, both by the owner's decision, made before the first publish
+of the second image. Where this section and "The published guest image"
+name `qemu-tool-rocm-golden-dma-buf`, or tags with no image name, or
+`7.2.6-dmabuf3`, that is how the branch stood before.
+
+- **The repository is `docker.io/sbates130272/qemu-tool-qcow-images`**,
+  `<publish-ref>` in `rocm-golden.xml`; the bake settings file names none
+  and inherits it. The owner created it, public.
+- **Every tag begins with the image's name**: `<image>-<YYYYMMDD>.g<sha7>`,
+  `<image>-latest`, `<image>-qm.<sha7>`, where `<image>` is `<bake-name>`
+  (`rocm-golden`, `rocm-golden-dma-buf`). The publish workflow writes them
+  from `VM_NAME` and `DMABUF_NAME`.
+- **The shapes are in `vm_artifact.py`**: `VM_DATED_TAG`, `VM_COMMIT_TAG`
+  and the new `VM_LATEST_TAG` each take an optional name in front, group
+  `image`; `tag_image()` and `image_tags()` beside them. A name is
+  lower-case letters, digits and single hyphens. A tag with no name is
+  still valid: it is the form of a repository of one image.
+- **`gen-compose`'s pin rule follows**: a named dated tag is `published`,
+  a named `latest` or `qm.` tag is `rolling` and refused, and the near
+  misses are `malformed` with or without a name. A batesste-ci-images
+  qcow2 tag has a dot before its `-qm.`, which no image name has, so it is
+  still `other`; the first version of the rule caught it and failed 179
+  tests.
+- **The prune keeps the newest N of each image**, grouped by the name in
+  front (`publish_prune.plan`). Counted together, an image published
+  often would push another's only tags out.
+- **The fleets still pull `qemu-tool-rocm-golden:20261202.gfa32148`**, in
+  the old repository, which stays as it is. The tests that hold a fleet's
+  guest (`GuestImage` in `tests/test_image_tag_consistency.py`, its
+  workflow twin, `test_fleet_xml`, `test_quick_start`) accept two forms:
+  `<publish-ref>:rocm-golden-<dated>`, or the old repository with the
+  dated tag alone. The next `<backing-ref>` move is to the first.
+  `PulledGuest` reads the commit from either.
+- **Consumers have to follow**: batesste-ci-images pulls
+  `qemu-tool-rocm-golden` by name, and qemu-tool-action's docs name it.
+- **The kernel pin is `7.2.6-dmabuf5-b1`**, manifest
+  `sha256:24bac936...843e1e`, 36 patches: `dmabuf4` added upstream
+  filesystem and RDMA dma-buf work and `dmabuf5` dma-buf I/O on ublk, by
+  kernel-tools' commit subjects. Derived from the 2026-12-08 clean bake on
+  the dev host: `ok=281 failed=0`, a standalone file, the base untouched;
+  the guest boots `7.2.6-dmabuf5` as its only kernel with amdgpu,
+  `ionic-ernic` and `ernic-p4` installed for it under DKMS; the whole
+  guest check with `ROCM_GOLDEN_EXPECT_DMABUF=yes` exits 0 and reports
+  features `0x7ffff`. One run. `dmabuf4` was not installed.
+- **Not run**: a push to the new repository, the prune against it, and
+  the publish workflow.
+
 ## The guest kernel: 7.2.6 with the io_uring dma-buf series
+
+**Superseded on 2026-12-04; see "Two images" above.** What follows is the
+one-image state it replaced.
 
 **The golden bake installs `7.2.6-dmabuf`, not the stock mainline 7.2.6**,
 on this branch since 2026-11-30: `v7.2.6` plus the io_uring dma-buf storage
@@ -9009,6 +9243,7 @@ publish" section, each with a `gen-vm` flag that wins:
 | `<bake-kernel-url>` | `--kernel-url` | a tar file of `linux-image` and `linux-headers` packages, downloaded in the guest |
 | `<bake-kernel-sha256>` | `--kernel-sha256` | its sha256, required with the URL |
 | `<bake-kernel-debs>` | `--kernel-debs` | in place of the two: a directory of those packages on the controller |
+| `<bake-kernel-ref>` | `--kernel-ref` | in place of either, since 2026-12-04: an OCI artifact of those packages by digest, pulled with oras on the controller. See "Two images" |
 | `<bake-kernel-release>` | `--kernel-release` | the `uname -r` they boot as; always required |
 
 No shipped fleet file sets one, and `tests/test_bake_kernel.py` fails one
@@ -9237,6 +9472,11 @@ reports the release from `uname -r`. Its unit tests pass; it has run
 against no runner. It needs a qemu-tool release that has the elements.
 
 ## The published guest image
+
+**Two images since 2026-12-04**: this section is `rocm-golden`'s, which
+now boots the mainline kernel; the same workflow then publishes
+`rocm-golden-dma-buf` from that bake. "Two images: rocm-golden and
+rocm-golden-dma-buf" has the second one.
 
 **This repo bakes, qualifies and publishes the rocm-golden qcow2**, to
 `docker.io/sbates130272/qemu-tool-rocm-golden` with the
@@ -9671,11 +9911,11 @@ interfaces.
   private names off (`filters: ["!^_"]`); members in source order;
   signatures separate, with annotations; source on.
   `show_if_no_docstring: true`, so a public function with no docstring is
-  listed with its signature and source: 48 of the 155 public top-level
+  listed with its signature and source: 48 of the 159 public top-level
   functions and classes have none, and `caps`, `cli`, `list_vms`, `qcow`
   and `shutdown` would otherwise show no member at all. Module constants and
   dataclass fields are listed for the same reason, which is what makes
-  `FleetConfig` 84 entries long. `tests/test_api_docs.py` holds those
+  `FleetConfig` 85 entries long. `tests/test_api_docs.py` holds those
   three numbers, and the count of pages, to the tree.
 - **Nothing is silenced.** The build is `--strict` and logs no warning;
   no griffe or mkdocs message is filtered.

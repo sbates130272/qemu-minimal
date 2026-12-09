@@ -15,14 +15,13 @@ name: qemu-minimal - Kernel inject test
 # and quick_start.derive_kernel_image and with nothing else. Run it before a
 # release and after a change to either.
 #
-# WHICH KERNEL. The three inputs, or with none of them the kernel
-# vm-rocm-golden.yml pins. That default is the WEAK form of the test: the
-# published image already runs the pinned kernel, so the install finds
-# nothing to do and what the run exercises is the pull, the derived image,
-# the driver plays, the slim pass and the guest booting from the result.
-# The strong form is a kernel the image does not have: one of the pinned
-# kernel VERSION (the drivers' sources are tied to it), packaged the way
-# the kernel tree's own `bindeb-pkg` does it.
+# WHICH KERNEL. The three inputs, or with none of them the kernel of the
+# rocm-golden-dma-buf image, read out of qemu/bake/rocm-golden-dma-buf.xml:
+# an OCI artifact named by digest, which quick-start pulls with oras. The
+# published rocm-golden image boots the mainline build, so either is a
+# kernel the image does not have and the install has work to do. It has to
+# be one of the pinned kernel VERSION (the drivers' sources are tied to
+# it), packaged the way the kernel tree's own `bindeb-pkg` does it.
 #
 # It publishes nothing and uploads nothing.
 
@@ -32,7 +31,7 @@ on:
       kernel-url:
         description: >-
           A tar file of linux-image and linux-headers packages. Empty: the
-          kernel vm-rocm-golden.yml pins.
+          kernel qemu/bake/rocm-golden-dma-buf.xml names.
         required: false
         default: ''
       kernel-sha256:
@@ -98,13 +97,14 @@ jobs:
 
     # The overlay is written by a program and not a heredoc, so the three
     # values are checked as they are read and the pin has no second copy
-    # here: with no input the kernel is read out of the playbook.
+    # here: with no input the kernel is read out of the dma-buf image's
+    # settings file.
     - name: Write the overlay naming the kernel
       run: |
         set -eu
         mkdir -p "$(dirname "$OVERLAY")"
         python3 -I scripts/kernel-inject-overlay.py \
-          ansible/playbooks/vm-rocm-golden.yml "$OVERLAY" >> "$GITHUB_ENV"
+          qemu/bake/rocm-golden-dma-buf.xml "$OVERLAY" >> "$GITHUB_ENV"
         cat "$OVERLAY"
 
     # The checkout is the ansible controller's source: the playbook is not

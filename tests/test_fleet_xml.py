@@ -62,10 +62,13 @@ class ParseDefault(unittest.TestCase):
         self.assertIn("rocm-ernic-sbates-fork:", self.cfg.ernic_ref)
         self.assertIn("rocjitsu", self.cfg.rocjitsu_ref)
         # The guest this repo publishes, by the dated tag of one publish.
+        # In the repository of several images its tag names the image; in
+        # qemu-tool-rocm-golden, where it was published before, it does not.
         self.assertRegex(
             self.cfg.backing_ref,
-            r"^" + re.escape(self.cfg.publish_ref)
-            + r":[0-9]{8}\.g[0-9a-f]{7}$")
+            r"^(?:" + re.escape(self.cfg.publish_ref) + r":rocm-golden-"
+            r"|docker\.io/sbates130272/qemu-tool-rocm-golden:)"
+            r"[0-9]{8}\.g[0-9a-f]{7}$")
         self.assertIn("rocm-sdxi", self.cfg.sdxi_ref)
 
     def test_devices(self) -> None:
@@ -113,7 +116,7 @@ class ParseDefault(unittest.TestCase):
             self.cfg.bake_playbook, "ansible/playbooks/vm-rocm-golden.yml")
         self.assertEqual(
             self.cfg.publish_ref,
-            "docker.io/sbates130272/qemu-tool-rocm-golden")
+            "docker.io/sbates130272/qemu-tool-qcow-images")
         self.assertEqual(self.cfg.publish_flavour, "rocm-golden")
 
     def test_the_bake_paths_exist_in_a_checkout(self) -> None:

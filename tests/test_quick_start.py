@@ -204,8 +204,14 @@ class SettingsFileTest(unittest.TestCase):
         # the disk and the keypair by the text of the ref, so a tag that
         # moves would leave a host on whatever it pulled first.
         repo, _, tag = self.fleet.backing_ref.rpartition(":")
-        self.assertEqual(repo, self.fleet.publish_ref)
-        self.assertRegex(tag, r"^[0-9]{8}\.g[0-9a-f]{7}$")
+        if repo == self.fleet.publish_ref:
+            # A repository of several images: the tag names this one.
+            self.assertRegex(tag, r"^rocm-golden-[0-9]{8}\.g[0-9a-f]{7}$")
+        else:
+            # Where the image was published before that.
+            self.assertEqual(
+                repo, "docker.io/sbates130272/qemu-tool-rocm-golden")
+            self.assertRegex(tag, r"^[0-9]{8}\.g[0-9a-f]{7}$")
 
     def test_grafana_is_on(self):
         # --metrics selects the profile; this decides whether the service is

@@ -28,7 +28,7 @@ from qemu_tool import config  # noqa: E402
 from qemu_tool.fleet_xml import FleetXml  # noqa: E402
 
 SCRIPT = REPO / "scripts" / "kernel-inject-overlay.py"
-PLAYBOOK = REPO / "ansible" / "playbooks" / "vm-rocm-golden.yml"
+PINNED = REPO / "qemu" / "bake" / "rocm-golden-dma-buf.xml"
 WORKFLOW = REPO / ".github/workflows/qemu-minimal-kernel-inject-test.yml"
 SHA = "ab" * 32  # pre-commit: ignore
 
@@ -47,43 +47,44 @@ class Overlay(unittest.TestCase):
         clean = {k: v for k, v in os.environ.items()
                  if not k.startswith("KERNEL_")}
         done = subprocess.run(
-            [sys.executable, "-I", str(SCRIPT), str(PLAYBOOK), str(out)],
+            [sys.executable, "-I", str(SCRIPT), str(PINNED), str(out)],
             env={**clean, **env}, capture_output=True, text=True)
         return done, out
 
-    def _pin(self) -> dict:
-        (play,) = [p for p in _yaml(PLAYBOOK)
-                   if "golden_kernel_release" in (p.get("vars") or {})
-                   and "golden_kernel_url" in p["vars"]][:1]
-        return {n: play["vars"][f"golden_kernel_{n}"]
-                for n in ("release", "url", "sha256")}
-
-    def test_with_no_input_the_kernel_is_the_playbooks_pin(self):
+    def test_with_no_input_the_kernel_is_the_dma_buf_images(self):
+        """Read out of the image's settings file, so the pin has one copy:
+        an artifact by digest, which the published image does not have."""
         done, out = self._run()
         self.assertEqual(done.returncode, 0, done.stderr)
-        pin = self._pin()
+        pin = FleetXml.parse(PINNED)
         fleet = FleetXml.parse(out)
-        self.assertEqual(fleet.bake_kernel_release, pin["release"])
-        self.assertEqual(fleet.bake_kernel_url, pin["url"])
-        self.assertEqual(fleet.bake_kernel_sha256, pin["sha256"])
+        self.assertEqual(fleet.bake_kernel_release, pin.bake_kernel_release)
+        self.assertEqual(fleet.bake_kernel_ref, pin.bake_kernel_ref)
+        self.assertRegex(fleet.bake_kernel_ref, r"@sha256:[0-9a-f]{64}$")
+        self.assertEqual(fleet.bake_kernel_url, "")
+        self.assertEqual(fleet.bake_kernel_sha256, "")
         self.assertEqual(fleet.count, 1)
-        self.assertIn(f"WANT_RELEASE={pin['release']}\n", done.stdout)
-        self.assertIn("WEAK_FORM=yes\n", done.stdout)
+        self.assertIn(f"WANT_RELEASE={pin.bake_kernel_release}\n",
+                      done.stdout)
+        self.assertIn("WEAK_FORM=no\n", done.stdout)
 
     def test_the_overlay_names_a_kernel_the_tool_accepts(self):
         done, out = self._run()
         fleet = FleetXml.parse(out)
         self.assertIsNone(config.kernel_problem(
             fleet.bake_kernel_url, fleet.bake_kernel_sha256,
-            fleet.bake_kernel_debs, fleet.bake_kernel_release))
+            fleet.bake_kernel_debs, fleet.bake_kernel_release,
+            fleet.bake_kernel_ref))
 
     def test_three_inputs_name_another_kernel(self):
         done, out = self._run(KERNEL_URL="https://example.org/k.tar",
                               KERNEL_SHA256=SHA,
                               KERNEL_RELEASE="7.2.6-other")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(FleetXml.parse(out).bake_kernel_release,
-                         "7.2.6-other")
+        fleet = FleetXml.parse(out)
+        self.assertEqual(fleet.bake_kernel_release, "7.2.6-other")
+        self.assertEqual(fleet.bake_kernel_url, "https://example.org/k.tar")
+        self.assertEqual(fleet.bake_kernel_ref, "")
         self.assertIn("WEAK_FORM=no\n", done.stdout)
 
     def test_some_inputs_and_not_all_are_refused(self):
@@ -117,9 +118,11 @@ class Lane(unittest.TestCase):
         self.assertEqual(list(triggers), ["workflow_dispatch"])
 
     def test_it_names_no_kernel_itself(self):
-        """The pin is the playbook's; the lane reads it."""
+        """The pin is the dma-buf image's settings file; the lane reads it."""
         self.assertNotIn("golden-kernel-", self.text)
-        self.assertIn("scripts/kernel-inject-overlay.py", self.text)
+        self.assertNotIn("@sha256:", self.text)
+        self.assertIn("scripts/kernel-inject-overlay.py \\\n"
+                      "          qemu/bake/rocm-golden-dma-buf.xml", self.text)
 
     def test_quick_start_is_given_the_checkout(self):
         """The playbook is not in an installed qemu-tool."""

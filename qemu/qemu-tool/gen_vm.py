@@ -28,7 +28,7 @@ from pathlib import Path
 
 from .vm_artifact import VM_INFO_ARTIFACT_TYPE, VM_PUB_NAME
 from .caps import qemu_binary
-from .config import VMConfig
+from .config import VMConfig, kernel_ref_parts
 from .identity import guest_name_args, identity_args
 from .ports import AUTO_SSH_PORT_ATTEMPTS, ssh_hostfwd_refused
 from .run_vm import (
@@ -72,11 +72,22 @@ def run(cfg: VMConfig) -> None:
         if cfg.ansible_playbook is None:
             sys.exit("Error: --ansible-only requires --ansible-playbook")
         backing = images / f"{cfg.vm_name}-backing.qcow2"
-        if not backing.exists():
+        if cfg.derive_from is not None:
+            generated = _derive_backing(cfg, images, backing)
+        elif not backing.exists():
             sys.exit(f"Error: --ansible-only requires an existing backing image at {backing}")
-        generated = _inherit_key(cfg, images / f"{cfg.vm_name}.json")
+        else:
+            generated = _inherit_key(cfg, images / f"{cfg.vm_name}.json")
         _run_ansible(cfg, images, backing)
         _compact_backing(cfg, backing)
+        if cfg.derive_from is not None and cfg.compact and _has_backing(backing):
+            # _compact_backing never fails a run; here its convert is also
+            # what makes the image standalone, and that was asked for.
+            sys.exit(f"Error: {backing} is still an overlay on "
+                     f"{cfg.derive_from}: the compaction that makes it "
+                     "standalone did not happen (see above). The playbook's "
+                     "work is in it; free some space and run "
+                     f"'qemu-img convert -O qcow2 -c {backing} <new file>'.")
         overlay = images / f"{cfg.vm_name}.qcow2"
         if cfg.no_backing:
             backing.rename(overlay)
@@ -457,6 +468,41 @@ def _fetch_backing_keypair(cfg: VMConfig, images: Path) -> Path | None:
 def _pulled_public_key(keys_dir: Path) -> Path | None:
     pub = keys_dir / VM_PUB_NAME
     return pub if pub.is_file() else None
+
+
+def _has_backing(image: Path) -> bool:
+    out = subprocess.run(
+        ["qemu-img", "info", "--output=json", str(image)],
+        capture_output=True, text=True, check=True)
+    return bool(json.loads(out.stdout).get("backing-filename"))
+
+
+def _derive_backing(cfg: VMConfig, images: Path, backing: Path) -> bool:
+    """Make *backing* a copy-on-write image of cfg.derive_from; never generated.
+
+    The base is a baked image and is not written to: the playbook runs in
+    the new image, and compaction then copies both into one standalone
+    file. The key is the base's, taken from its record, and is never
+    reported as generated for this image: publish-qcow has to be told which
+    key to publish with an image it was not generated for.
+    """
+    base = Path(cfg.derive_from).expanduser().resolve()
+    if not base.is_file():
+        sys.exit(f"Error: --derive-from {base} does not exist.")
+    if base == backing.resolve():
+        sys.exit(f"Error: --derive-from names {base}, which is the image "
+                 f"--vm-name {cfg.vm_name} would be written to. Give the "
+                 "derived image another name.")
+    for stale in (backing, backing.with_suffix(".qcow2.image-ref"),
+                  images / f"{cfg.vm_name}.qcow2",
+                  images / f"{cfg.vm_name}.json"):
+        stale.unlink(missing_ok=True)
+    _create_overlay(backing, base)
+    for sidecar in image_sidecars(base):
+        if sidecar.is_file():
+            _inherit_key(cfg, sidecar)
+            break
+    return False
 
 
 def _create_overlay(overlay: Path, backing: Path) -> None:
@@ -1252,19 +1298,65 @@ def kernel_debs_problem(path: Path) -> str | None:
     return None
 
 
+def _kernel_cache() -> Path:
+    cache = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(cache) / "qemu-tool" / "kernels"
+
+
+def fetch_kernel_ref(ref: str) -> Path:
+    """The directory of kernel packages the artifact *ref* holds, pulled once.
+
+    *ref* carries its digest (config.kernel_problem checks the form), and
+    the digest is what is pulled: the tag is dropped, so a tag that moved
+    since the ref was written changes nothing. The directory is named for
+    the digest and made by a rename, so one that exists is whole.
+    """
+    repository, _tag, digest = kernel_ref_parts(ref)
+    kept = _kernel_cache() / digest.removeprefix("sha256:")[:16]
+    if kept.is_dir() and kernel_debs_problem(kept) is None:
+        print(f"Kernel packages of {ref}: {kept} (already pulled)")
+        return kept
+    if not _which("oras"):
+        sys.exit("Error: a kernel named by --kernel-ref (<bake-kernel-ref>) "
+                 "is pulled with 'oras', which is not on PATH.")
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(dir=kept.parent, prefix="pull-"))
+    try:
+        print(f"Pulling the kernel packages of {ref}...")
+        subprocess.run(["oras", "pull", f"{repository}@{digest}",
+                        "-o", str(tmp)], check=True)
+        problem = kernel_debs_problem(tmp)
+        if problem:
+            sys.exit(f"Error: {ref} is not an artifact of kernel packages: "
+                     f"{problem}")
+        if kept.exists():
+            shutil.rmtree(kept)
+        tmp.rename(kept)
+    except subprocess.CalledProcessError:
+        sys.exit(f"Error: could not pull {ref} (--kernel-ref, "
+                 "<bake-kernel-ref>).")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return kept
+
+
 def _kernel_extra_vars(cfg: VMConfig) -> list[str]:
     """The ansible-playbook -e argument that names the bake's kernel.
 
     Nothing without one, so that a bake given none installs the kernel its
-    playbook pins. A playbook reads bake_kernel_release and one of
+    playbook installs. A playbook reads bake_kernel_release and one of
     bake_kernel_url with bake_kernel_sha256 or bake_kernel_debs_dir, or
     ignores them. The other source is passed empty, not left out, so that a
-    playbook cannot fall back to a pinned URL beside a directory.
+    playbook cannot fall back to a pinned URL beside a directory. An
+    artifact (kernel_ref) is pulled here and handed over as a directory,
+    with the ref beside it for the record.
     """
-    if not (cfg.kernel_url or cfg.kernel_debs):
+    if not (cfg.kernel_url or cfg.kernel_debs or cfg.kernel_ref):
         return []
     debs = ""
-    if cfg.kernel_debs is not None:
+    if cfg.kernel_ref:
+        debs = str(fetch_kernel_ref(cfg.kernel_ref))
+    elif cfg.kernel_debs is not None:
         problem = kernel_debs_problem(cfg.kernel_debs)
         if problem:
             sys.exit(f"Error: {problem}")
@@ -1276,6 +1368,7 @@ def _kernel_extra_vars(cfg: VMConfig) -> list[str]:
         "bake_kernel_url": cfg.kernel_url or "",
         "bake_kernel_sha256": cfg.kernel_sha256 or "",
         "bake_kernel_debs_dir": debs,
+        "bake_kernel_ref": cfg.kernel_ref or "",
     })]
 
 

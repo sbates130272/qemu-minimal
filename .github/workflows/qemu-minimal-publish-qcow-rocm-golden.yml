@@ -22,6 +22,12 @@ name: qemu-minimal - Publish - qcow-rocm-golden
 # runs on an overlay gen-vm creates, and the base underneath is what is
 # pushed. The base's mtime is compared across the two boots to prove it.
 #
+# Then a second image, rocm-golden-dma-buf, to the <publish-ref> of
+# qemu/bake/rocm-golden-dma-buf.xml: the same bake with the kernel that file
+# names put into a copy of it, checked on a boot with no device, and
+# published after the clean image. rocm-golden itself boots the mainline
+# build of the pinned kernel version.
+#
 # Never from a pull request: this writes to a registry.
 on:
   workflow_dispatch:
@@ -38,6 +44,8 @@ on:
       - 'qemu/checks/**'
       - 'qemu/packages.d/**'
       - 'qemu/stacks/rocm-golden.xml'
+      # The second image's settings: its kernel, name and repository.
+      - 'qemu/bake/**'
       # The compiler cache of the bake: how it is named, restored and saved.
       # A change to the key or the directory leaves main with no entry a
       # pull request can find until a publish has saved one.
@@ -59,6 +67,8 @@ env:
   QEMU_IMAGE: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698-vfu.3719c3a
   VM_IMAGES_DIR: /var/lib/qemu-tool/images
   VM_NAME: rocm-golden
+  # The second image, <bake-name> in qemu/bake/rocm-golden-dma-buf.xml.
+  DMABUF_NAME: rocm-golden-dma-buf
   # The with-device gate's stack. Under the shared mount, like the images;
   # the compose project is this directory's basename, publish-gate.
   STACK_DIR: /var/lib/qemu-tool/stacks/publish-gate
@@ -509,11 +519,12 @@ jobs:
         #
         # The dated tag FIRST: the keypair referrer attaches to the first
         # tag and --digest-file reports it. latest and qm.<sha7> are the
-        # same manifest under two more names.
+        # same manifest under two more names. Every tag carries the image's
+        # name in front: the repository holds more than one image.
         qemu-tool publish-qcow \
           --xml qemu/stacks/rocm-golden.xml \
           --image "$VM_IMAGES_DIR/${VM_NAME}-backing.qcow2" \
-          --tag "$tag" --tag latest --tag "qm.$sha" \
+          --tag "${VM_NAME}-$tag" --tag "${VM_NAME}-latest" --tag "${VM_NAME}-qm.$sha" \
           --guest-stamp guest-stamp.json \
           --commit "$GITHUB_SHA" \
           --source "$SOURCE_URL" \
@@ -558,4 +569,150 @@ jobs:
             echo "**The registry was not pruned.** See the step"
             echo "\"Prune old tags from the registry\"."
           } >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    # ── The second image: rocm-golden-dma-buf ─────────────────────────────
+    # The clean image above is published by now, and a failure from here on
+    # fails the run without taking it back. This image is that bake with
+    # another kernel in it, the one qemu/bake/rocm-golden-dma-buf.xml names
+    # by digest: gen-vm pulls the kernel's packages with oras, runs the
+    # kernel plays of the golden playbook in a copy-on-write image of the
+    # bake (the kernel, then amdgpu, the RDMA NIC with SRQ and P4, and SDXI
+    # built for it, then the old kernel purged), and compacts the result
+    # into one standalone file. The bake itself is not written to. The
+    # guest logs in with the bake's key, which is this image's key too.
+    #
+    # No compiler cache: the cache step above has saved already, and these
+    # modules are compiled against other headers than the bake's.
+    - name: Derive the dma-buf image from the bake
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        qemu-tool gen-vm --bake --ansible-only --ansible-tags kernel \
+          --xml qemu/stacks/rocm-golden.xml \
+          --xml qemu/bake/rocm-golden-dma-buf.xml \
+          --images "$VM_IMAGES_DIR" \
+          --derive-from "$VM_IMAGES_DIR/${VM_NAME}-backing.qcow2"
+        derived="$VM_IMAGES_DIR/${DMABUF_NAME}-backing.qcow2"
+        qemu-img info "$derived"
+        if qemu-img info "$derived" | grep -q 'backing file:'; then
+          echo "$derived is still an overlay on the bake; not publishing it" >&2
+          exit 1
+        fi
+        # The bake under it was read and not written.
+        base="$VM_IMAGES_DIR/${VM_NAME}-backing.qcow2"
+        now=$(stat -c '%Y %s' "$base")
+        if [ "$now" != "$(cat /tmp/base.stat)" ]; then
+          echo "the baked base changed while the dma-buf image was derived" \
+               "from it (was $(cat /tmp/base.stat), now $now)" >&2
+          exit 1
+        fi
+        stat -c '%Y %s' "$derived" > /tmp/dmabuf.stat
+
+    - name: Boot the dma-buf image with no device attached
+      run: |
+        qemu-tool run-vm --vm-name "$DMABUF_NAME" --vcpus 4 > run-vm-dmabuf.log 2>&1 &
+        elapsed=0
+        while [ $elapsed -lt 240 ]; do
+          if ssh $SSH_OPTS -p 2222 ubuntu@localhost true 2>/dev/null; then
+            echo "guest up after ${elapsed}s"
+            exit 0
+          fi
+          sleep 3; elapsed=$((elapsed + 3))
+        done
+        cat run-vm-dmabuf.log
+        echo "guest did not come up" >&2
+        exit 1
+
+    # The same check as the clean image's, told which image this is: the
+    # kernel has to carry the series and report IORING_FEAT_REGBUF_TYPES,
+    # and every driver has to be built for it and for no other kernel. Ahead
+    # of the push, and fatal.
+    - name: Run the rocm-golden guest check on the dma-buf image
+      run: |
+        { echo 'set -eu'; cat qemu/checks/rocm-golden.sh; } |
+          ssh $SSH_OPTS -p 2222 ubuntu@localhost \
+            "ROCM_GOLDEN_EXPECT_DMABUF=yes bash -s"
+        want=$(sed -n 's|.*<bake-kernel-release>\(.*\)</bake-kernel-release>.*|\1|p' \
+                 qemu/bake/rocm-golden-dma-buf.xml)
+        got=$(ssh $SSH_OPTS -p 2222 ubuntu@localhost "uname -r")
+        if [ -z "$want" ] || [ "$got" != "$want" ]; then
+          echo "the dma-buf image runs '$got', not '$want'" >&2
+          exit 1
+        fi
+
+    - name: Fetch the dma-buf guest stamp
+      run: |
+        ssh $SSH_OPTS -p 2222 ubuntu@localhost "cat /etc/rocm-golden-guest.json" \
+          > guest-stamp-dmabuf.json
+        python3 -m json.tool guest-stamp-dmabuf.json
+
+    - name: Power the dma-buf guest off
+      if: always()
+      run: |
+        ssh $SSH_OPTS -p 2222 ubuntu@localhost "sudo poweroff" || true
+        for _ in $(seq 60); do
+          pgrep -f "qemu-system.*${DMABUF_NAME}" > /dev/null || exit 0
+          sleep 2
+        done
+        echo "guest did not power off; killing it" >&2
+        pkill -f "qemu-system.*${DMABUF_NAME}" || true
+
+    # --key, where the clean image has none: gen-vm generated this key for
+    # the bake, and publish-qcow publishes a key without being told only
+    # with the image it was generated for. It is the key this image
+    # authorises, which publish-qcow checks against the image's record.
+    - name: Publish the dma-buf qcow2
+      env:
+        SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+        DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+      run: |
+        derived="$VM_IMAGES_DIR/${DMABUF_NAME}-backing.qcow2"
+        now=$(stat -c '%Y %s' "$derived")
+        if [ "$now" != "$(cat /tmp/dmabuf.stat)" ]; then
+          echo "the dma-buf image changed while it was being tested" \
+               "(was $(cat /tmp/dmabuf.stat), now $now); not publishing it" >&2
+          exit 1
+        fi
+        sha=$(printf '%s' "$GITHUB_SHA" | cut -c1-7)
+        tag="$(date -u +%Y%m%d).g$sha"
+        qemu-tool publish-qcow \
+          --xml qemu/stacks/rocm-golden.xml \
+          --xml qemu/bake/rocm-golden-dma-buf.xml \
+          --image "$derived" \
+          --key "$GUEST_KEY" \
+          --tag "${DMABUF_NAME}-$tag" --tag "${DMABUF_NAME}-latest" --tag "${DMABUF_NAME}-qm.$sha" \
+          --guest-stamp guest-stamp-dmabuf.json \
+          --commit "$GITHUB_SHA" \
+          --source "$SOURCE_URL" \
+          --digest-file published-ref-dmabuf.txt $DRY_RUN
+
+    - name: Report what was published of the dma-buf image
+      if: ${{ !inputs.dry-run }}
+      run: |
+        {
+          echo "### Published rocm-golden-dma-buf qcow2"
+          echo
+          echo '```'
+          cat published-ref-dmabuf.txt
+          echo '```'
+          echo
+          echo "The rocm-golden bake of this run with the kernel"
+          echo "\`$(sed -n 's|.*<bake-kernel-ref>\(.*\)</bake-kernel-ref>.*|\1|p' qemu/bake/rocm-golden-dma-buf.xml)\`."
+          echo "Device-less check passed; no with-device stage ran on it."
+        } >> "$GITHUB_STEP_SUMMARY"
+        oras manifest fetch "$(cat published-ref-dmabuf.txt)" | python3 -m json.tool
+
+    - name: Prune old dma-buf tags from the registry
+      if: ${{ !inputs.dry-run }}
+      env:
+        DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      run: |
+        if ! qemu-tool publish-qcow-prune \
+            --xml qemu/stacks/rocm-golden.xml \
+            --xml qemu/bake/rocm-golden-dma-buf.xml --yes; then
+          echo "::warning title=Registry not pruned::publish-qcow-prune" \
+            "failed for the dma-buf image; it was published and no tag" \
+            "policy was applied."
         fi

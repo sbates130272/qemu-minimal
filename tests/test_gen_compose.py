@@ -341,6 +341,18 @@ class TestImageCoherence(unittest.TestCase):
             kind("r/g:20261112.gdca6903-vm.resolute-qm.096ddfe-qcow2"), "other")
         self.assertEqual(kind("r/g:latest"), "rolling")
         self.assertEqual(kind("r/g:qm.80c17f8"), "rolling")
+        # A repository of several images names the image in front of each.
+        self.assertEqual(kind("r/q:rocm-golden-20261210.g80c17f8"),
+                         "published")
+        self.assertEqual(kind("r/q:rocm-golden-dma-buf-20261210.g80c17f8",
+                              "r/q"), "published")
+        self.assertEqual(kind("r/q:rocm-golden-latest"), "rolling")
+        self.assertEqual(kind("r/q:rocm-golden-qm.80c17f8"), "rolling")
+        self.assertEqual(kind("r/q:rocm-golden-2026121.g80c17f8"), "malformed")
+        self.assertEqual(kind("r/q:rocm-golden-LATEST"), "malformed")
+        self.assertEqual(kind("r/q:rocm-golden-qm.80c17f8a"), "malformed")
+        self.assertEqual(kind("r/q:rocm-golden-20261210.g80c17f8-dirty", "r/q"),
+                         "malformed")
         self.assertEqual(kind("host:5000/r/g"), "rolling")
         self.assertEqual(kind("r/g@sha256:" + "0" * 64), "digest")
 

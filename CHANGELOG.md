@@ -4,7 +4,38 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **A second published image, `rocm-golden-dma-buf`**: the `rocm-golden`
+  bake with the io_uring dma-buf kernel in it, `7.2.6-dmabuf5`, which
+  reports `IORING_FEAT_REGBUF_TYPES` as fio's dma-buf path requires. The
+  publish workflow makes it from the clean bake of the same run and
+  publishes it after `rocm-golden`. Its settings are
+  `qemu/bake/rocm-golden-dma-buf.xml`; given to `quick-start` with the
+  default fleet, the same file puts that kernel into a local stack's
+  guests.
+
+- **A kernel from an OCI artifact.** `<bake-kernel-ref>` and `gen-vm
+  --kernel-ref` name an artifact of kernel packages by digest
+  (`registry/repository[:tag]@sha256:...`); qemu-tool pulls it with `oras`
+  and installs it as it does a directory of packages. A tag with no digest
+  is refused.
+
+- **`gen-vm --bake --ansible-only --derive-from FILE`** runs the playbook
+  in a copy-on-write image of a baked image, which is left as it was, and
+  makes the result a standalone image.
+
 ### Changed
+
+- **Published images go to one repository,
+  `docker.io/sbates130272/qemu-tool-qcow-images`**, and each tag begins
+  with the image's name: `rocm-golden-<YYYYMMDD>.g<sha7>`,
+  `rocm-golden-latest`, `rocm-golden-qm.<sha7>`, and the same for
+  `rocm-golden-dma-buf`. `gen-compose` accepts a named dated tag as a pin
+  and refuses the named rolling ones, and `publish-qcow-prune` keeps the
+  newest tags of each image by itself. Images published before this stay
+  in `docker.io/sbates130272/qemu-tool-rocm-golden`, under tags with no
+  name in front, and the fleet files still pin one of them.
 
 - **A stack's containers install nothing.** Each qemu container, and the
   stats exporter, used to build qemu-tool from a mounted checkout or, with
@@ -20,6 +51,16 @@ All notable changes to this project will be documented in this file.
   rendered by an earlier version keeps its old entrypoint until it is
   rendered again. Plain `docker compose` works unchanged in
   `qemu/compose/<stack>/` of a checkout; elsewhere export `QEMU_TOOL_PKG`.
+
+- **`rocm-golden` boots the mainline 7.2.6 kernel again.** The playbook
+  pins no kernel build; in 3.1.0 it pinned kernel-tools'
+  `7.2.6-dmabuf`. An image published from this on has no dma-buf series:
+  pull `qemu-tool-rocm-golden-dma-buf` for that.
+
+- **The guest check tells the two images apart.** By default it is
+  `rocm-golden`'s and fails a guest whose kernel carries the dma-buf
+  series; with `ROCM_GOLDEN_EXPECT_DMABUF=yes` it requires the series and
+  the feature bit.
 
 ### Fixed
 
