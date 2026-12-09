@@ -2605,7 +2605,7 @@
 </dd>
 <dt><code>--ansible-tags</code> <em>TAGS</em></dt>
 <dd>
-<p>Limit the playbook to the plays and tasks that carry one of these tags, comma separated; it is <code>ansible-playbook</code>'s <code>--tags</code>. With <code>--bake --ansible-only</code> and <code>--kernel-url</code> or <code>--kernel-debs</code>, the tag <code>kernel</code> makes a kernel-only run of <em>vm-rocm-golden.yml</em>: an image that playbook already baked is given another kernel, every driver is built for it, the image's record is rewritten and the old kernel is purged, and nothing else is built again.</p>
+<p>Limit the playbook to the plays and tasks that carry one of these tags, comma separated; it is <code>ansible-playbook</code>'s <code>--tags</code>. With <code>--bake --ansible-only</code> and <code>--kernel-url</code>, <code>--kernel-debs</code> or <code>--kernel-ref</code>, the tag <code>kernel</code> makes a kernel-only run of <em>vm-rocm-golden.yml</em>: an image that playbook already baked is given another kernel, every driver is built for it, the image's record is rewritten and the old kernel is purged, and nothing else is built again.</p>
 </dd>
 <dt><code>--kernel-url</code> <em>URL</em></dt>
 <dd>
@@ -2619,9 +2619,17 @@
 <dd>
 <p>With <code>--bake</code>: a directory on this host of <code>linux-image</code> and <code>linux-headers</code> packages to install in place of the playbook's kernel, copied into the guest (the extra variable <code>bake_kernel_debs_dir</code>). For a kernel built on this host. Needs <code>--kernel-release</code>; not together with <code>--kernel-url</code>, and it replaces a <code>&lt;bake-kernel-url&gt;</code> a settings file names. Default: <code>&lt;bake-kernel-debs&gt;</code>.</p>
 </dd>
+<dt><code>--kernel-ref</code> <em>OCI_REF</em></dt>
+<dd>
+<p>With <code>--bake</code>: an OCI artifact of <code>linux-image</code> and <code>linux-headers</code> packages to install in place of the playbook's kernel. It is named by its digest, <em>registry/repository[:tag]@sha256:HEX</em>; the digest is what is pulled, with <code>oras</code> on this host, and the tag is for the reader. A tag with no digest is refused, since a tag can be moved. The packages are kept under <em>~/.cache/qemu-tool/kernels</em> and copied into the guest as a directory of packages is (the extra variables <code>bake_kernel_debs_dir</code> and <code>bake_kernel_ref</code>). Needs <code>--kernel-release</code>; not together with <code>--kernel-url</code> or <code>--kernel-debs</code>, and it replaces either that a settings file names. Default: <code>&lt;bake-kernel-ref&gt;</code>.</p>
+</dd>
+<dt><code>--derive-from</code> <em>FILE</em></dt>
+<dd>
+<p>With <code>--bake --ansible-only</code>: run the playbook in a copy-on-write image of the baked image <em>FILE</em>, which is read and not written, in place of an image already under this guest's name. Compaction, which is the default, then copies both into one standalone image; with <code>--no-compact</code> the result stays an overlay on <em>FILE</em>. The guest is logged in to with the key <em>FILE</em>'s record names, and that key is not recorded as generated for the new image: <code>publish-qcow</code> has to be given it with <code>--key</code>. With <code>--ansible-tags kernel</code> and a kernel, this is how the rocm-golden-dma-buf image is made from the rocm-golden bake.</p>
+</dd>
 <dt><code>--kernel-release</code> <em>RELEASE</em></dt>
 <dd>
-<p>The <code>uname -r</code> the kernel named by <code>--kernel-url</code> or <code>--kernel-debs</code> boots as, such as <code>7.2.6-dmabuf</code>. The bake fails unless the guest comes back on it. The image's drivers are built from sources pinned to one kernel version, so the release has to be of the playbook's major and minor version. Default: <code>&lt;bake-kernel-release&gt;</code>.</p>
+<p>The <code>uname -r</code> the kernel named by <code>--kernel-url</code>, <code>--kernel-debs</code> or <code>--kernel-ref</code> boots as, such as <code>7.2.6-dmabuf</code>. The bake fails unless the guest comes back on it. The image's drivers are built from sources pinned to one kernel version, so the release has to be of the playbook's major and minor version. Default: <code>&lt;bake-kernel-release&gt;</code>.</p>
 </dd>
 <dt><code>--cache-replace</code></dt>
 <dd>
