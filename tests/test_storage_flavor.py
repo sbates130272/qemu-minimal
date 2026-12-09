@@ -659,7 +659,7 @@ class TheFlavor(unittest.TestCase):
 class TheRoles(unittest.TestCase):
     """hipobject_setup and storage_setup, read and not run."""
 
-    def test_hipobject_is_a_branch_and_the_commit_it_has_to_be(self):
+    def test_hipobject_is_one_commit_and_it_is_what_is_fetched(self):
         text = (HIPOBJECT_ROLE / "defaults/main.yml").read_text()
         d = yaml.safe_load(text)
         self.assertEqual(d["hipobject_setup_repo"],
@@ -667,7 +667,10 @@ class TheRoles(unittest.TestCase):
         self.assertRegex(d["hipobject_setup_commit"], r"^[0-9a-f]{40}$")
         line = next(l for l in text.splitlines()
                     if l.startswith("hipobject_setup_commit:"))
-        self.assertTrue(line.rstrip().endswith(f"# {d['hipobject_setup_ref']}"))
+        self.assertRegex(line, r"  # \S+$", line)
+        # Fetched by id: by name, every push to develop failed the lane.
+        self.assertEqual(d["hipobject_setup_ref"],
+                         "{{ hipobject_setup_commit }}")
 
     def test_its_fetch_script_is_the_one_the_other_roles_use(self):
         ours = (HIPOBJECT_ROLE / "files/hipobject-fetch.sh").read_text()

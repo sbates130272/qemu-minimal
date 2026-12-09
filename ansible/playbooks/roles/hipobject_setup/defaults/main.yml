@@ -3,13 +3,17 @@
 # the minio-getput-rdma program that moves an object to an S3 store and
 # back over RDMA and compares it.
 
-# What is fetched, and the commit it has to be. A branch is a name for
-# whatever was pushed last, so the two are pinned together: a branch that
-# has moved fails the run, naming both commits, before anything is built.
-# An empty commit turns the check off, and nothing else does.
+# What is fetched, and the commit it has to be. The default ref is the
+# commit itself, so a push upstream neither changes what is built nor
+# fails the run: fetched by name, the branch failed it on every push. The
+# commit has to stay reachable from a branch or tag of the repository; the
+# comment that ends its line names the branch it was read from. A ref given
+# by name is still held to the commit, and a branch that has moved then
+# fails the run before anything is built. An empty commit turns the check
+# off, and nothing else does; name a ref with it.
 hipobject_setup_repo: https://github.com/ROCm/hipObject.git
-hipobject_setup_ref: develop
 hipobject_setup_commit: eeb1eb938b7b6d9c3818a408d5390e4c3436a69f  # develop
+hipobject_setup_ref: "{{ hipobject_setup_commit }}"
 
 # The ROCm tree, or a path whose bin/ links into it.
 hipobject_setup_rocm_path: /opt/rocm
