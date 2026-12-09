@@ -23,6 +23,15 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **A guest's emulated NIC keeps its address when systemd-networkd
+  restarts.** networkd also claimed the NIC, through netplan's `en*` file,
+  and a restart of it dropped the address the image's boot unit had set.
+  An apt install that upgrades a library networkd uses restarts it, which
+  is how the storage flavor's client lost its mesh address and failed to
+  reach the server. The image's udev rules now mark the NIC as managed by
+  something else (`ID_NET_MANAGED_BY`), and the storage playbook puts the
+  addresses back for guests of an image published before this.
+
 - **The source builds fetch their pinned commit by its id, not a branch by
   name.** perftest, hipObject and rocm-xio were each fetched as a branch
   and then held to a commit, so a push upstream failed the build: the

@@ -644,7 +644,18 @@ if [ "$(printf '%s\n' "${_rules_live}" |
          "InfiniBand device by PCI position" >&2
     exit 1
 fi
-echo "udev: 99-rocm-ernic.rules indexes both devices by PCI position"
+# systemd-networkd restarts whenever an upgrade touches a library it links,
+# and without this it then drops the address the boot unit gave the NIC.
+case "${_rules_live}" in
+    *'ENV{ID_NET_MANAGED_BY}="io.qemu-tool.rocm-ernic-netcfg"'*) ;;
+    *)
+        echo "ERROR: ${_rules} does not keep systemd-networkd off the" \
+             "emulated NIC (ID_NET_MANAGED_BY): a restart of networkd would" \
+             "take the NIC's address away" >&2
+        exit 1
+        ;;
+esac
+echo "udev: 99-rocm-ernic.rules indexes both devices by PCI position, NIC unmanaged"
 # end: ernic naming rules
 
 # No ionic module in any initramfs, asserted against the FINISHED image.

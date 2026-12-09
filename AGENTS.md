@@ -4708,6 +4708,57 @@ Three things to know:
   fabricated sysfs with `ip` and `hostnamectl` stubbed), and
   `ansible-lint`, which does not start on the dev host.
 
+## systemd-networkd and the NIC's address (in-VM)
+
+**A restart of systemd-networkd took the emulated NIC's address away, and
+the image now keeps networkd off the NIC.** Found on 2026-12-09, when the
+storage lane failed on main at "Wait for the server to answer on the RDMA
+network": the client could not ping the server at `192.168.100.14`.
+
+- **The mechanism**, read off a guest of `20261202.gfa32148` on the dev
+  host, where the lane's failure reproduced:
+  - `rocm-ernic-netcfg` addresses each NIC once, at boot.
+  - netplan's catch-all `en*` file also matches the NIC, through the
+    kernel name that stays on it as an altname, so networkd lists it as
+    its own (this file had that under `<ernic-mtu>` as "seen and left
+    alone").
+  - hipObject's package install upgraded `libzstd1` and others (security
+    updates published after 2026-12-06), `needrestart` restarted
+    `systemd-udevd` and `systemd-networkd`, and networkd reconfigured the
+    three NICs from the netplan file. `192.168.100.11` was gone from
+    `rocm-ernic0`; the two NICs the playbook addresses afterwards were
+    fine, which is why only the mesh address was missing.
+  - A plain `systemctl restart systemd-networkd` on a guest does the same.
+- **The image's cure is one udev rule**, the first stanza of
+  `99-rocm-ernic.rules`: for a net device with the four-field identity,
+  `ENV{ID_NET_MANAGED_BY}="io.qemu-tool.rocm-ernic-netcfg"`. networkd (255
+  and later; the guest has 259) then lists the link `unmanaged` and leaves
+  its addresses alone. Seen on that guest: with the rule the address
+  survives a networkd restart, without it it does not. An
+  `Unmanaged=yes` `.network` file matched on `Driver=ionic` and the name
+  works too and was not chosen: it matches by name, and the rule matches
+  the identity the other two stanzas already use. The rule has no
+  `ACTION` match, so a `change` event applies it to a running guest.
+- **The guest check** asserts the rule's presence in its `ernic naming
+  rules` block, whose last line now ends `, NIC unmanaged`.
+- **Published images up to `20261203.g0a9f6c7` do not have the rule**, so
+  `storage_setup` restarts `rocm-ernic-netcfg.service` on the server after
+  its package install and on the client just before the ping. That is the
+  unit's own job and changes nothing on a guest that still has its
+  addresses. Drop the two tasks once the fleets pull an image with the
+  rule.
+- **Not covered**: the default flavor's playbook assigns the address
+  itself, later than its installs, and the xio flavor has no peer, so
+  neither was changed. A package upgrade in a guest outside a playbook
+  still loses the address on today's images.
+
+**Run**, 2026-12-09, the dev host, two guests of the storage flavor from
+main: `test` failed at the ping as in the lane; with the client put back
+in the broken state and this tree's playbook, `test` exit 0, 13 of 13
+storage tests, ok=80 and ok=23, failed=0. The rule itself was tried by
+hand on that guest. **Not run**: a bake with the rule, the guest check's
+new assertion on a guest, and the lane.
+
 ## `<ernic-mtu>`: the NIC's MTU, from the fleet file
 
 **`<ernic-mtu>` sets the MTU of every emulated ernic NIC in every guest,

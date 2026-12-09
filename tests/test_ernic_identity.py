@@ -100,7 +100,7 @@ class UdevRulesTest(unittest.TestCase):
 
     def test_both_renames_present(self):
         stanzas = _rule_stanzas()
-        net = [s for s in stanzas if 'SUBSYSTEM=="net"' in s]
+        net = [s for s in stanzas if 'SUBSYSTEM=="net"' in s and "NAME=" in s]
         ib = [s for s in stanzas if 'SUBSYSTEM=="infiniband"' in s]
         self.assertEqual(len(net), 1, stanzas)
         self.assertEqual(len(ib), 1, stanzas)
@@ -119,7 +119,7 @@ class UdevRulesTest(unittest.TestCase):
         Unreachable while every fleet had one NIC per guest, which is why it
         survived until <ernic-per-vm> existed.
         """
-        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s]
+        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s and "NAME=" in s]
         self.assertNotIn(
             '"rocm-ernic%n"', net,
             "%n collides at rocm-ernic0 for both NICs of a two-NIC guest")
@@ -134,7 +134,7 @@ class UdevRulesTest(unittest.TestCase):
         opposite. Walking /sys/bus/pci/devices in bus order instead makes
         rocm-ernic0 always the guest's lowest-addressed ernic.
         """
-        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s]
+        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s and "NAME=" in s]
         self.assertIn("PROGRAM=", net)
         self.assertIn('NAME="%c"', net)
         self.assertIn("/sys/bus/pci/devices/", net)
@@ -146,7 +146,7 @@ class UdevRulesTest(unittest.TestCase):
         # constrain it. 1dd8:1002 is also a real Pensando card; only the
         # subsystem pair means the emulation, and counting a real NIC would
         # shift every index after it.
-        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s]
+        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s and "NAME=" in s]
         for want in ("0x1dd8", "0x1002", "0x5400"):
             self.assertIn(want, net)
         for attr in ("vendor", "device", "subsystem_vendor", "subsystem_device"):
@@ -154,14 +154,14 @@ class UdevRulesTest(unittest.TestCase):
 
     def test_the_netdev_program_uses_no_double_quotes(self):
         # udev does not parse a nested double quote inside PROGRAM="...".
-        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s]
+        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s and "NAME=" in s]
         body = net.split("PROGRAM=", 1)[1]
         body = body[body.index("'"):body.rindex("'")]
         self.assertNotIn('"', body, "a double quote inside PROGRAM breaks parsing")
 
     def test_shell_variables_are_doubled(self):
         # A bare $ is udev's own substitution character.
-        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s]
+        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s and "NAME=" in s]
         body = net.split("PROGRAM=", 1)[1]
         stripped = body.replace("$$", "")
         self.assertNotIn("$d", stripped)
@@ -175,7 +175,7 @@ class UdevRulesTest(unittest.TestCase):
         stanza matches KERNEL!="rocm-ernic*". Without it, a re-trigger computes
         the next free index for a device that is already right.
         """
-        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s]
+        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s and "NAME=" in s]
         (ib,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="infiniband"' in s]
         self.assertIn('KERNEL!="rocm-ernic*"', net)
         self.assertIn("rocm-rdma-ernic*", ib)
@@ -183,7 +183,7 @@ class UdevRulesTest(unittest.TestCase):
     def test_netdev_rule_matches_the_whole_tuple(self):
         # ATTR{device/...} on the netdev: the four ids are plain files under
         # /sys/class/net/<if>/device/.
-        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s]
+        (net,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="net"' in s and "NAME=" in s]
         for attr, want in (
             ("vendor", VENDOR),
             ("device", DEVICE),
@@ -244,6 +244,28 @@ class UdevRulesTest(unittest.TestCase):
         (ib,) = [s for s in _rule_stanzas() if 'SUBSYSTEM=="infiniband"' in s]
         for want in (VENDOR, DEVICE, SUBSYSTEM_VENDOR, SUBSYSTEM_DEVICE):
             self.assertIn(want, ib)
+
+    def test_networkd_is_kept_off_the_nic_by_the_whole_tuple(self):
+        """A restart of systemd-networkd took the NIC's address away.
+
+        The storage lane, 2026-12-07: an apt install upgraded libzstd,
+        needrestart restarted networkd, and networkd reconfigured the link
+        it matched through netplan's en* file. ID_NET_MANAGED_BY makes
+        networkd list the link as unmanaged.
+        """
+        (rule,) = [s for s in _rule_stanzas() if "ID_NET_MANAGED_BY" in s]
+        self.assertIn('SUBSYSTEM=="net"', rule)
+        for want in (VENDOR, DEVICE, SUBSYSTEM_VENDOR, SUBSYSTEM_DEVICE):
+            self.assertIn(want, rule)
+        self.assertIn('ENV{ID_NET_MANAGED_BY}="io.qemu-tool.rocm-ernic-netcfg"',
+                      rule)
+        # Not systemd's own name for networkd, which would hand it back.
+        self.assertNotIn("io.systemd.Network", rule)
+        # No ACTION match: a change event has to apply it to a running guest.
+        self.assertNotIn("ACTION==", rule)
+        # And not a rename rule: nothing else rides on it.
+        self.assertNotIn("NAME=", rule)
+        self.assertNotIn("RUN+=", rule)
 
     def test_no_dead_device_id_is_matched(self):
         for stanza in _rule_stanzas():
@@ -677,7 +699,7 @@ class GoldenImageKeepsTheRepoRulesTest(unittest.TestCase):
         """rocm-ernic's InfiniBand rule under a fixed Ethernet one."""
         ours = RULES.read_text().replace("\\\n", " ")
         net = next(line for line in ours.splitlines()
-                   if line.startswith('SUBSYSTEM=="net"'))
+                   if line.startswith('SUBSYSTEM=="net"') and "NAME=" in line)
         theirs = ROCM_ERNIC_RULES.split("\n\n")[1]
         proc = self._check(net + "\n\n" + theirs + "\n")
         self.assertEqual(proc.returncode, 1, proc.stdout)
@@ -686,10 +708,17 @@ class GoldenImageKeepsTheRepoRulesTest(unittest.TestCase):
     def test_the_guest_check_refuses_one_stanza_without_the_pci_walk(self):
         ours = RULES.read_text().replace("\\\n", " ")
         net = next(line for line in ours.splitlines()
-                   if line.startswith('SUBSYSTEM=="net"'))
+                   if line.startswith('SUBSYSTEM=="net"') and "NAME=" in line)
         proc = self._check(net + "\n")
         self.assertEqual(proc.returncode, 1, proc.stdout)
         self.assertIn("PCI position", proc.stderr)
+
+    def test_the_guest_check_refuses_rules_that_leave_networkd_on_the_nic(self):
+        rules = "\n".join(line for line in RULES.read_text().splitlines()
+                          if "ID_NET_MANAGED_BY" not in line or line.startswith("#"))
+        proc = self._check(rules + "\n")
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("ID_NET_MANAGED_BY", proc.stderr)
 
     def test_the_guest_check_refuses_a_guest_with_no_rules(self):
         proc = self._check(None)
