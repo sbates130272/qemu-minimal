@@ -62,11 +62,14 @@
        sbates-fork).  The two travel as a pair: they are built against one
        libvfio-user, the vfu.<sha> both tags end in.
 
-       <backing-ref> is the guest, and qemu-minimal publishes it: the image
-       <publish-ref> below names, baked from this file's <bake-*> elements.
-       Its tag is that publish's own, the day and the qemu-minimal commit it
-       was baked from, not the servers' stamp, and it is always the dated
-       tag: gen-compose refuses "latest" and the qm tag, which move.  The
+       <backing-ref> is the guest, and qemu-minimal publishes it, baked from
+       this file's <bake-*> elements.  Its tag is that publish's own, the day
+       and the qemu-minimal commit it was baked from, not the servers' stamp,
+       and it is always the dated tag: gen-compose refuses "latest" and the
+       qm tag, which move.  This one is in qemu-tool-rocm-golden, where the
+       image was published until <publish-ref> below became a repository of
+       several images; a guest published from now on is
+       qemu-tool-qcow-images:rocm-golden-<YYYYMMDD>.g<sha7>.  The
        guest's drivers were built at the pins vm-rocm-golden.yml had at that
        commit, and those pins have to be the ones the servers here were
        built from; tests/test_playbook_pins.py compares them.
@@ -167,7 +170,7 @@
   <!-- Only the bake's Ansible boot forwards a host port, and it needs no
        particular one. -->
   <bake-ssh-port>auto</bake-ssh-port>
-  <publish-ref>docker.io/sbates130272/qemu-tool-rocm-golden</publish-ref>
+  <publish-ref>docker.io/sbates130272/qemu-tool-qcow-images</publish-ref>
   <publish-flavour>rocm-golden</publish-flavour>
 
 </fleet>

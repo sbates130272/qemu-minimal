@@ -2511,10 +2511,13 @@ which consumers pin;
 .BR latest ;
 and
 .BI qm. <sha7>\fR,
-the qemu\-minimal commit alone. Only tags of exactly the dated form are ever
+the qemu\-minimal commit alone. A repository may hold several images; each
+of the three tags then begins with the image's name and a hyphen
+.RB ( rocm\-golden\-latest ).
+Only tags of exactly the dated form are ever
 deleted. The newest
 .B \-\-keep
-of them stay, by push time, and so does any pushed within
+of each image stay, by push time, and so does any pushed within
 .B \-\-days
 days.
 .BR latest ,
@@ -2979,7 +2982,8 @@ names the guest by a tag that does not move: the dated tag
 .B publish\-qcow
 pushes,
 .IR YYYYMMDD .g sha7 ,
-or a digest.
+with the image's name in front in a repository of several images, or a
+digest.
 .B gen\-compose
 refuses
 .BR latest ,

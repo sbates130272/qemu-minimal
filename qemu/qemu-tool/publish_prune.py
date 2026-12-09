@@ -46,7 +46,7 @@ import urllib.request
 from collections.abc import Callable, Iterable
 
 from .fleet_xml import FleetXml
-from .vm_artifact import VM_COMMIT_TAG, VM_DATED_TAG
+from .vm_artifact import VM_COMMIT_TAG, VM_DATED_TAG, VM_LATEST_TAG
 
 HUB = "https://hub.docker.com"
 HUB_REGISTRIES = ("docker.io", "index.docker.io", "registry-1.docker.io")
@@ -156,10 +156,15 @@ def plan(tags: Iterable[Tag], *, keep: int, days: int,
          now: datetime.datetime) -> Plan:
     """Which tags the policy keeps and which it deletes.
 
-    Kept: the *keep* newest dated tags, every dated tag pushed within *days*
-    days of *now*, and every tag that is not a dated one. A dated tag whose
-    push time the listing did not give is kept, and is not one of the
-    *keep*: its age is unknown.
+    Kept: the *keep* newest dated tags of each image, every dated tag pushed
+    within *days* days of *now*, and every tag that is not a dated one. A
+    dated tag whose push time the listing did not give is kept, and is not
+    one of the *keep*: its age is unknown.
+
+    A repository may hold several images, each named in front of its tags
+    (rocm-golden-20261210.gabc1234). The *keep* newest are counted for each
+    image by itself: counted together, an image published often would push
+    another's only tags out. Tags with no name in front are one image.
     """
     if keep < 1:
         raise PruneError("--keep must be at least 1: the newest published "
@@ -174,19 +179,27 @@ def plan(tags: Iterable[Tag], *, keep: int, days: int,
 
     cutoff = now - datetime.timedelta(days=days)
     dated = [tag for tag in tags if DATED.fullmatch(tag.name)]
-    timed = sorted((tag for tag in dated if tag.pushed is not None),
-                   key=lambda tag: (tag.pushed, tag.name), reverse=True)
+    images: dict[str, list[Tag]] = {}
+    for tag in dated:
+        if tag.pushed is not None:
+            image = DATED.fullmatch(tag.name).group("image") or ""
+            images.setdefault(image, []).append(tag)
     kept: list[tuple[Tag, str]] = []
     doomed: list[tuple[Tag, str]] = []
-    for rank, tag in enumerate(timed, start=1):
-        age = (now - tag.pushed).days
-        if rank <= keep:
-            kept.append((tag, f"dated, newest {rank} of {keep} kept"))
-        elif tag.pushed >= cutoff:
-            kept.append((tag, f"dated, pushed {age} days ago, within {days}"))
-        else:
-            doomed.append((tag, f"dated, pushed {age} days ago, "
-                                f"not among the {keep} newest"))
+    for image in sorted(images):
+        timed = sorted(images[image],
+                       key=lambda tag: (tag.pushed, tag.name), reverse=True)
+        of = f" of {image}" if image else ""
+        for rank, tag in enumerate(timed, start=1):
+            age = (now - tag.pushed).days
+            if rank <= keep:
+                kept.append((tag, f"dated, newest {rank} of {keep}{of} kept"))
+            elif tag.pushed >= cutoff:
+                kept.append((tag, f"dated, pushed {age} days ago, "
+                                  f"within {days}"))
+            else:
+                doomed.append((tag, f"dated, pushed {age} days ago, "
+                                    f"not among the {keep} newest{of}"))
     for tag in dated:
         if tag.pushed is None:
             kept.append((tag, "dated, but the listing gives no push time"))
@@ -194,7 +207,7 @@ def plan(tags: Iterable[Tag], *, keep: int, days: int,
     for tag in tags:
         if DATED.fullmatch(tag.name):
             continue
-        if tag.name == "latest":
+        if VM_LATEST_TAG.fullmatch(tag.name):
             kept.append((tag, "latest, always kept"))
         elif ROLLING.fullmatch(tag.name):
             kept.append((tag, "qm.<sha7>, always kept"))
@@ -356,12 +369,12 @@ def _when(tag: Tag) -> str:
 
 
 def render(ref: str, result: Plan, *, keep: int, days: int) -> str:
-    lines = [f"{ref}: keep the {keep} newest dated tags and any pushed "
-             f"within {days} days; latest and qm.* always."]
+    lines = [f"{ref}: keep the {keep} newest dated tags of each image and "
+             f"any pushed within {days} days; latest and qm.* always."]
     width = max((len(tag.name) for tag, _ in result.keep + result.delete),
                 default=0)
     # A tag may be 128 characters; do not let one set the column.
-    width = min(width, 24)
+    width = min(width, 40)
     for verb, group in (("keep  ", result.keep), ("DELETE", result.delete)):
         for tag, why in group:
             lines.append(f"  {verb} {tag.name:<{width}}  {_when(tag)}  {why}")

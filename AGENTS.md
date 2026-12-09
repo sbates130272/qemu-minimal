@@ -7471,7 +7471,7 @@ and for what was measured, not for where the pin is.
 
 | | `rocm-golden` | `rocm-golden-dma-buf` |
 |---|---|---|
-| repository | `docker.io/sbates130272/qemu-tool-rocm-golden` | `docker.io/sbates130272/qemu-tool-rocm-golden-dma-buf` |
+| repository | `docker.io/sbates130272/qemu-tool-qcow-images`, tags `rocm-golden-...` | the same repository, tags `rocm-golden-dma-buf-...` |
 | settings | `qemu/stacks/rocm-golden.xml` | that, then `qemu/bake/rocm-golden-dma-buf.xml` |
 | kernel | the mainline build; the playbook's three `golden_kernel_*` anchors are empty strings | `<bake-kernel-ref>`, kernel-tools' Docker Hub artifact by digest, now `7.2.6-dmabuf3-b1`; `<bake-kernel-release>7.2.6-dmabuf3` |
 | made by | `gen-vm --bake`, from the cloud image | `gen-vm --bake --ansible-only --ansible-tags kernel --derive-from <the clean bake>` |
@@ -7639,6 +7639,54 @@ One run of each. That settles the clean bake, `--derive-from` on a real
 bake, and the whole check in both modes on both images. Still not run:
 either image with its devices attached, fio's dma-buf engine, either
 workflow, and the first push to the new repository.
+
+**One repository for every image, and the kernel is `dmabuf5`, since
+2026-12-09**, both by the owner's decision, made before the first publish
+of the second image. Where this section and "The published guest image"
+name `qemu-tool-rocm-golden-dma-buf`, or tags with no image name, or
+`7.2.6-dmabuf3`, that is how the branch stood before.
+
+- **The repository is `docker.io/sbates130272/qemu-tool-qcow-images`**,
+  `<publish-ref>` in `rocm-golden.xml`; the bake settings file names none
+  and inherits it. The owner created it, public.
+- **Every tag begins with the image's name**: `<image>-<YYYYMMDD>.g<sha7>`,
+  `<image>-latest`, `<image>-qm.<sha7>`, where `<image>` is `<bake-name>`
+  (`rocm-golden`, `rocm-golden-dma-buf`). The publish workflow writes them
+  from `VM_NAME` and `DMABUF_NAME`.
+- **The shapes are in `vm_artifact.py`**: `VM_DATED_TAG`, `VM_COMMIT_TAG`
+  and the new `VM_LATEST_TAG` each take an optional name in front, group
+  `image`; `tag_image()` and `image_tags()` beside them. A name is
+  lower-case letters, digits and single hyphens. A tag with no name is
+  still valid: it is the form of a repository of one image.
+- **`gen-compose`'s pin rule follows**: a named dated tag is `published`,
+  a named `latest` or `qm.` tag is `rolling` and refused, and the near
+  misses are `malformed` with or without a name. A batesste-ci-images
+  qcow2 tag has a dot before its `-qm.`, which no image name has, so it is
+  still `other`; the first version of the rule caught it and failed 179
+  tests.
+- **The prune keeps the newest N of each image**, grouped by the name in
+  front (`publish_prune.plan`). Counted together, an image published
+  often would push another's only tags out.
+- **The fleets still pull `qemu-tool-rocm-golden:20261202.gfa32148`**, in
+  the old repository, which stays as it is. The tests that hold a fleet's
+  guest (`GuestImage` in `tests/test_image_tag_consistency.py`, its
+  workflow twin, `test_fleet_xml`, `test_quick_start`) accept two forms:
+  `<publish-ref>:rocm-golden-<dated>`, or the old repository with the
+  dated tag alone. The next `<backing-ref>` move is to the first.
+  `PulledGuest` reads the commit from either.
+- **Consumers have to follow**: batesste-ci-images pulls
+  `qemu-tool-rocm-golden` by name, and qemu-tool-action's docs name it.
+- **The kernel pin is `7.2.6-dmabuf5-b1`**, manifest
+  `sha256:24bac936...843e1e`, 36 patches: `dmabuf4` added upstream
+  filesystem and RDMA dma-buf work and `dmabuf5` dma-buf I/O on ublk, by
+  kernel-tools' commit subjects. Derived from the 2026-12-08 clean bake on
+  the dev host: `ok=281 failed=0`, a standalone file, the base untouched;
+  the guest boots `7.2.6-dmabuf5` as its only kernel with amdgpu,
+  `ionic-ernic` and `ernic-p4` installed for it under DKMS; the whole
+  guest check with `ROCM_GOLDEN_EXPECT_DMABUF=yes` exits 0 and reports
+  features `0x7ffff`. One run. `dmabuf4` was not installed.
+- **Not run**: a push to the new repository, the prune against it, and
+  the publish workflow.
 
 ## The guest kernel: 7.2.6 with the io_uring dma-buf series
 
@@ -9863,7 +9911,7 @@ interfaces.
   private names off (`filters: ["!^_"]`); members in source order;
   signatures separate, with annotations; source on.
   `show_if_no_docstring: true`, so a public function with no docstring is
-  listed with its signature and source: 48 of the 157 public top-level
+  listed with its signature and source: 48 of the 159 public top-level
   functions and classes have none, and `caps`, `cli`, `list_vms`, `qcow`
   and `shutdown` would otherwise show no member at all. Module constants and
   dataclass fields are listed for the same reason, which is what makes

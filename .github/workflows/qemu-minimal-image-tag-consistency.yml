@@ -157,10 +157,19 @@ jobs:
               continue
             fi
             guest_refs="$guest_refs$refs"$'\n'
+            # In <publish-ref>, a repository of several images, a tag begins
+            # with the image's name. In qemu-tool-rocm-golden, where this one
+            # image was published before, a tag is the dated one alone.
+            legacy_ref=docker.io/sbates130272/qemu-tool-rocm-golden
             case "$refs" in
-              "$publish_ref":*) tag="${refs#"$publish_ref":}" ;;
+              "$publish_ref":rocm-golden-*) tag="${refs#"$publish_ref":rocm-golden-}" ;;
+              "$publish_ref":*)
+                echo "::error file=$fleet::<backing-ref> $refs is not a tag of the rocm-golden image (rocm-golden-<YYYYMMDD>.g<sha7>)"
+                fail=1
+                continue ;;
+              "$legacy_ref":*) tag="${refs#"$legacy_ref":}" ;;
               *)
-                echo "::error file=$fleet::<backing-ref> $refs is not a tag of $publish_ref"
+                echo "::error file=$fleet::<backing-ref> $refs is not a tag of $publish_ref or of $legacy_ref"
                 fail=1
                 continue ;;
             esac

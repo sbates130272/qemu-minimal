@@ -42,7 +42,7 @@ from .config import (
 from .identity import AMD_CPU_VENDOR, cpu_vendor_note
 from .ports import publish_address, publish_mapping, reach_address
 from .resources import stack_fleet
-from .vm_artifact import VM_COMMIT_TAG, VM_DATED_TAG
+from .vm_artifact import VM_COMMIT_TAG, VM_DATED_TAG, VM_LATEST_TAG
 
 # An element present but empty means "the default", not "the empty string".
 _FIELD_DEFAULTS = {f.name: f.default for f in dataclasses.fields(FleetConfig)}
@@ -711,7 +711,14 @@ def _warn_if_gpu_without_root_port(cfg: FleetConfig) -> None:
 
 # A tag somebody meant as publish-qcow's dated one: digits, ".g", hex. The
 # exact shape is VM_DATED_TAG; this is every near miss of it.
-_NEAR_DATED_TAG = re.compile(r"[0-9]+\.g[0-9a-f]+", re.IGNORECASE)
+# With or without an image's name in front, which a repository of several
+# images puts there.
+_NEAR_DATED_TAG = re.compile(r"(?:[a-z0-9-]+-)?[0-9]+\.g[0-9a-f]+",
+                             re.IGNORECASE)
+# qm. and anything, after nothing or after an image's name. A name holds no
+# dot, so a batesste-ci-images qcow2 tag, <stamp>-vm.<release>-qm.<sha>-qcow2,
+# is not one.
+_NEAR_COMMIT_TAG = re.compile(r"(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?qm\..*")
 
 
 def _image_repository(ref: str) -> str:
@@ -732,6 +739,11 @@ def _backing_ref_kind(ref: str, publish_ref: str = "") -> str:
     "digest"     name@sha256:..., which cannot move.
     "rolling"    no tag, "latest" or qm.<sha7>: a name publish-qcow moves.
     "published"  exactly <YYYYMMDD>.g<sha7>, publish-qcow's dated tag.
+
+    Each of those three tags may carry an image's name in front
+    (rocm-golden-20261210.gabc1234, rocm-golden-latest): one repository can
+    hold several images, and vm_artifact has the shapes.
+
     "malformed"  a tag that can only be a mistake for one of those: a near
                  miss of the dated tag (a digit short, a hex digit over,
                  upper case), "latest" in another case, qm. followed by
@@ -755,12 +767,13 @@ def _backing_ref_kind(ref: str, publish_ref: str = "") -> str:
     if ":" not in name:
         return "rolling"
     tag = name.rsplit(":", 1)[1]
-    if tag == "latest" or VM_COMMIT_TAG.fullmatch(tag):
+    if VM_LATEST_TAG.fullmatch(tag) or VM_COMMIT_TAG.fullmatch(tag):
         return "rolling"
     if VM_DATED_TAG.fullmatch(tag):
         return "published"
     low = tag.lower()
-    if low == "latest" or low.startswith("qm.") or _NEAR_DATED_TAG.fullmatch(tag):
+    if (VM_LATEST_TAG.fullmatch(low) or _NEAR_COMMIT_TAG.fullmatch(low)
+            or _NEAR_DATED_TAG.fullmatch(tag)):
         return "malformed"
     if publish_ref and _image_repository(ref) == _image_repository(publish_ref):
         return "malformed"

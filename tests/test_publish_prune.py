@@ -47,7 +47,7 @@ NOW = datetime.datetime(2026, 11, 16, 12, 0, tzinfo=UTC)
 FLEET = REPO / "qemu" / "stacks" / "rocm-golden.xml"
 WORKFLOW = (REPO / ".github" / "workflows"
             / "qemu-minimal-publish-qcow-rocm-golden.yml")
-REF = "docker.io/sbates130272/qemu-tool-rocm-golden"
+REF = "docker.io/sbates130272/qemu-tool-qcow-images"
 CREDS = {"DOCKERHUB_USERNAME": "someone", "DOCKERHUB_TOKEN": "dckr_pat_SECRET"}
 
 
@@ -147,6 +147,86 @@ class Policy(unittest.TestCase):
             decide([tag, tag])
 
 
+def named(image: str, n: int, age_days: float) -> Tag:
+    """A dated tag of *image* in a repository of several images."""
+    tag = dated(n, age_days)
+    return Tag(f"{image}-{tag.name}", tag.pushed, tag.digest)
+
+
+class SeveralImages(unittest.TestCase):
+    """One repository, each image named in front of its tags."""
+
+    def test_the_newest_are_counted_for_each_image_by_itself(self):
+        """Counted together, the image published often takes every slot."""
+        often = [named("rocm-golden", n, 100 + n) for n in range(15)]
+        seldom = [named("rocm-golden-dma-buf", 100 + n, 500 + n)
+                  for n in range(3)]
+        result = decide(often + seldom)
+        self.assertEqual(sorted(names(result.delete)),
+                         sorted(t.name for t in often[10:]))
+        for tag in seldom:
+            self.assertIn(tag.name, names(result.keep))
+
+    def test_each_image_loses_only_its_own_oldest(self):
+        a = [named("rocm-golden", n, 100 + n) for n in range(12)]
+        b = [named("rocm-golden-dma-buf", 100 + n, 100 + n) for n in range(12)]
+        result = decide(a + b, keep=10, days=30)
+        self.assertEqual(sorted(names(result.delete)),
+                         sorted(t.name for t in a[10:] + b[10:]))
+
+    def test_tags_with_no_name_are_one_image_beside_the_named(self):
+        bare = [dated(n, 100 + n) for n in range(11)]
+        other = [named("rocm-golden", 100 + n, 100 + n) for n in range(11)]
+        result = decide(bare + other)
+        self.assertEqual(sorted(names(result.delete)),
+                         sorted([bare[10].name, other[10].name]))
+
+    def test_a_longer_name_is_not_counted_with_a_shorter_one(self):
+        """rocm-golden-dma-buf-<date> is not a tag of rocm-golden."""
+        self.assertEqual(
+            publish_prune.DATED.fullmatch(
+                "rocm-golden-dma-buf-20261210.gabc1234").group("image"),
+            "rocm-golden-dma-buf")
+        self.assertEqual(
+            publish_prune.DATED.fullmatch(
+                "rocm-golden-20261210.gabc1234").group("image"),
+            "rocm-golden")
+
+    def test_every_named_latest_and_commit_tag_is_kept(self):
+        old = NOW - datetime.timedelta(days=900)
+        rolling = [Tag(name, old, digest(700 + i)) for i, name in enumerate(
+            ("rocm-golden-latest", "rocm-golden-dma-buf-latest",
+             "rocm-golden-qm.096ddfe", "rocm-golden-dma-buf-qm.096ddfe"))]
+        filler = [named("rocm-golden", n, n) for n in range(12)]
+        result = decide(filler + rolling, keep=1, days=0)
+        for tag in rolling:
+            self.assertIn(tag.name, names(result.keep))
+            self.assertNotIn(tag.name, names(result.delete))
+
+    def test_the_three_tags_of_a_publish(self):
+        from qemu_tool import vm_artifact
+        self.assertEqual(
+            vm_artifact.image_tags("rocm-golden", "20261210", "abc1234"),
+            ["rocm-golden-20261210.gabc1234", "rocm-golden-latest",
+             "rocm-golden-qm.abc1234"])
+        self.assertEqual(
+            vm_artifact.image_tags("", "20261210", "abc1234"),
+            ["20261210.gabc1234", "latest", "qm.abc1234"])
+        for bad in (("Rocm", "20261210", "abc1234"),
+                    ("rocm_golden", "20261210", "abc1234"),
+                    ("rocm-golden", "2026121", "abc1234"),
+                    ("rocm-golden", "20261210", "abc123")):
+            with self.assertRaises(ValueError):
+                vm_artifact.image_tags(*bad)
+        self.assertEqual(vm_artifact.tag_image("rocm-golden-latest"),
+                         "rocm-golden")
+        self.assertEqual(vm_artifact.tag_image("latest"), "")
+        self.assertEqual(vm_artifact.tag_image("20261210.gabc1234"), "")
+        self.assertIsNone(vm_artifact.tag_image("stable"))
+        self.assertIsNone(vm_artifact.tag_image(
+            "20261112.gdca6903-vm.resolute-qm.096ddfe-qcow2"))
+
+
 class NeverCandidates(unittest.TestCase):
     """Only <YYYYMMDD>.g<sha7>, exactly, is ever deleted."""
 
@@ -209,7 +289,7 @@ class Reference(unittest.TestCase):
 
     def test_a_docker_hub_repository_is_split(self):
         self.assertEqual(publish_prune.split_ref(REF),
-                         ("sbates130272", "qemu-tool-rocm-golden"))
+                         ("sbates130272", "qemu-tool-qcow-images"))
         self.assertEqual(
             publish_prune.split_ref("index.docker.io/me/my.repo_x"),
             ("me", "my.repo_x"))
@@ -222,7 +302,7 @@ class Reference(unittest.TestCase):
                 publish_prune.split_ref(ref)
 
     def test_the_registry_is_never_guessed(self):
-        for ref in ("sbates130272/qemu-tool-rocm-golden", "ubuntu",
+        for ref in ("sbates130272/qemu-tool-qcow-images", "ubuntu",
                     "docker.io/ubuntu", "docker.io/a/b/c"):
             with self.assertRaisesRegex(PruneError, "not a Docker Hub"):
                 publish_prune.split_ref(ref)
@@ -425,11 +505,11 @@ class Command(unittest.TestCase):
             self.assertTrue(url.startswith("https://hub.docker.com/v2/"), url)
             if method != "POST":
                 self.assertIn("sbates130272", url)
-                self.assertIn("/qemu-tool-rocm-golden/tags", url)
+                self.assertIn("/qemu-tool-qcow-images/tags", url)
         for url in self.hub.did("DELETE"):
             self.assertRegex(
                 url, r"^https://hub\.docker\.com/v2/repositories/"
-                     r"sbates130272/qemu-tool-rocm-golden/tags/[^/?#]+/$")
+                     r"sbates130272/qemu-tool-qcow-images/tags/[^/?#]+/$")
 
     def test_yes_without_credentials_stops_before_anything(self):
         for env in ({}, {"DOCKERHUB_USERNAME": "someone"},
@@ -722,7 +802,8 @@ class Workflow(unittest.TestCase):
         """The referrer attaches to the first, and --digest-file reports it."""
         run = self._step("Publish the qcow2")["run"]
         flat = " ".join(run.replace("\\\n", " ").split())
-        self.assertIn('--tag "$tag" --tag latest --tag "qm.$sha"', flat)
+        self.assertIn('--tag "${VM_NAME}-$tag" --tag "${VM_NAME}-latest" '
+                      '--tag "${VM_NAME}-qm.$sha"', flat)
         self.assertEqual(flat.count("--tag "), 3)
         self.assertIn("sha=$(printf '%s' \"$GITHUB_SHA\" | cut -c1-7)", run)
         self.assertIn('tag="$(date -u +%Y%m%d).g$sha"', run)

@@ -18,8 +18,45 @@ import re
 # publish. publish-qcow-prune deletes only the dated shape, and gen-compose
 # accepts only that shape from a published <backing-ref>, so both read it
 # from here. [0-9], not \d, which also matches other scripts' digits.
-VM_DATED_TAG = re.compile(r"[0-9]{8}\.g[0-9a-f]{7}")
-VM_COMMIT_TAG = re.compile(r"qm\.[0-9a-f]{7}")
+#
+# One repository may hold several images, so each of the three may carry the
+# image's name in front: rocm-golden-20261210.gabc1234, rocm-golden-latest,
+# rocm-golden-dma-buf-qm.abc1234. A tag with no name is the form of a
+# repository that holds one image, which is what qemu-tool-rocm-golden was.
+VM_IMAGE_NAME = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+_NAMED = rf"(?:(?P<image>{VM_IMAGE_NAME})-)?"
+VM_DATED_TAG = re.compile(_NAMED + r"[0-9]{8}\.g(?P<sha>[0-9a-f]{7})")
+VM_COMMIT_TAG = re.compile(_NAMED + r"qm\.[0-9a-f]{7}")
+VM_LATEST_TAG = re.compile(_NAMED + r"latest")
+
+
+def tag_image(tag: str) -> str | None:
+    """The image a published tag names: "" for a tag with no name in front.
+
+    None for a tag that is none of the three published shapes.
+    """
+    for shape in (VM_DATED_TAG, VM_COMMIT_TAG, VM_LATEST_TAG):
+        found = shape.fullmatch(tag)
+        if found:
+            return found.group("image") or ""
+    return None
+
+
+def image_tags(image: str, date: str, sha7: str) -> list[str]:
+    """The three tags of one publish of *image*, the dated one first.
+
+    The order matters to publish-qcow: the keypair referrer attaches to the
+    first tag. An empty *image* gives the tags with no name in front.
+    """
+    front = f"{image}-" if image else ""
+    tags = [f"{front}{date}.g{sha7}", f"{front}latest", f"{front}qm.{sha7}"]
+    for tag, shape in zip(tags, (VM_DATED_TAG, VM_LATEST_TAG, VM_COMMIT_TAG)):
+        if not shape.fullmatch(tag):
+            raise ValueError(f"{tag!r} is not a tag publish-qcow pushes: the "
+                             "image name is lower-case letters, digits and "
+                             "single hyphens, the date eight digits and the "
+                             "commit seven hex digits")
+    return tags
 
 VM_ARTIFACT_TYPE = "application/vnd.batesste.vm-image.v1"
 VM_LAYER_MEDIA_TYPE = "application/vnd.batesste.vm-image.layer.v1+zstd"

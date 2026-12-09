@@ -265,10 +265,11 @@ class Settings(unittest.TestCase):
                         GOLDEN.read_text()).group(1)
         self.assertEqual(self.fleet.bake_kernel_release.split("-")[0], pin)
 
-    def test_it_is_another_image_in_another_repository(self):
+    def test_it_is_another_image_in_the_same_repository(self):
+        """One repository of several images; the tags name the image."""
         self.assertEqual(self.fleet.bake_name, "rocm-golden-dma-buf")
-        self.assertEqual(self.fleet.publish_ref,
-                         self.clean.publish_ref + "-dma-buf")
+        self.assertEqual(self.fleet.publish_ref, self.clean.publish_ref)
+        self.assertNotIn("<publish-ref>", DMABUF.read_text().split("-->")[-1])
         self.assertEqual(self.fleet.publish_flavour, "rocm-golden-dma-buf")
         self.assertNotEqual(self.fleet.bake_name, self.clean.bake_name)
 
@@ -458,13 +459,14 @@ class PublishWorkflow(unittest.TestCase):
         self.assertNotIn("continue-on-error", check)
         self.assertNotIn("\n      if:", check)
 
-    def test_it_is_published_to_its_own_repository_with_the_bakes_key(self):
+    def test_it_is_published_under_its_own_name_with_the_bakes_key(self):
         publish = self._step("Publish the dma-buf qcow2")
         for word in ("--xml qemu/stacks/rocm-golden.xml",
                      "--xml qemu/bake/rocm-golden-dma-buf.xml",
                      '--key "$GUEST_KEY"',
                      "--guest-stamp guest-stamp-dmabuf.json",
-                     '--tag "$tag" --tag latest --tag "qm.$sha"',
+                     '--tag "${DMABUF_NAME}-$tag" --tag "${DMABUF_NAME}-latest" '
+                     '--tag "${DMABUF_NAME}-qm.$sha"',
                      "/tmp/dmabuf.stat", "$DRY_RUN"):
             self.assertIn(word, publish)
         self.assertNotIn("\n      if:", publish)

@@ -48,7 +48,7 @@
 
 <!-- What the rocm-golden guest is baked with: pins in ansible/playbooks/vm-rocm-golden.yml and <bake-release> in qemu/stacks/rocm-golden.xml -->
 [![Golden Guest OS](https://img.shields.io/badge/rocm--golden-Ubuntu%20resolute-blueviolet?style=flat-square&logo=ubuntu)](qemu/stacks/rocm-golden.xml)
-[![Golden DMA-buf Kernel](https://img.shields.io/badge/dma--buf%20kernel-7.2.6--dmabuf3-blueviolet?style=flat-square&logo=linux)](https://github.com/sbates130272/kernel-tools/releases/tag/linux-7.2.6-dmabuf3-b1)
+[![Golden DMA-buf Kernel](https://img.shields.io/badge/dma--buf%20kernel-7.2.6--dmabuf5-blueviolet?style=flat-square&logo=linux)](https://github.com/sbates130272/kernel-tools/releases/tag/linux-7.2.6-dmabuf5-b1)
 [![Golden ROCm](https://img.shields.io/badge/ROCm-10.2-blueviolet?style=flat-square)](ansible/playbooks/vm-rocm-golden.yml)
 [![Golden amdgpu](https://img.shields.io/badge/amdgpu--dkms-31.70-blueviolet?style=flat-square)](ansible/playbooks/vm-rocm-golden.yml)
 [![Golden ernic driver](https://img.shields.io/badge/ionic%20%2B%20SRQ%20%2B%20P4-90434a2-blueviolet?style=flat-square)](https://github.com/ROCm/rocm-ernic/commit/90434a237232275fc8002cb3a6b5121ba836c594)
@@ -1438,18 +1438,26 @@ and a pull request's lane run starting from the entry `main` held baked in
 265 of its 2053 cacheable compiler calls, and a bake does not save the cache
 again for that few.
 
-**What the publish workflow pushes, and what it later deletes.** Each publish
-is one manifest under three tags, in this order:
+**What the publish workflow pushes, and what it later deletes.** Every
+image goes to one repository,
+`docker.io/sbates130272/qemu-tool-qcow-images`, and each tag begins with
+the image's name: `rocm-golden`, or `rocm-golden-dma-buf`. Each publish of
+an image is one manifest under three tags, in this order:
 
 | Tag | What it is |
 |---|---|
-| `<YYYYMMDD>.g<sha7>` | The dated tag consumers pin. First, because the keypair referrer attaches to the first tag. |
-| `latest` | Rolls to every publish. |
-| `qm.<sha7>` | The qemu-minimal commit alone; rolls when the same commit is published again. |
+| `<image>-<YYYYMMDD>.g<sha7>` | The dated tag consumers pin. First, because the keypair referrer attaches to the first tag. |
+| `<image>-latest` | Rolls to every publish of that image. |
+| `<image>-qm.<sha7>` | The qemu-minimal commit alone; rolls when the same commit is published again. |
+
+Images published before 2026-12-10 are in
+`docker.io/sbates130272/qemu-tool-rocm-golden`, which held `rocm-golden`
+alone, under the same three tags with no name in front. They stay there,
+and the fleet files pin one of them until `<backing-ref>` next moves.
 
 After a push the workflow runs `qemu-tool publish-qcow-prune --yes`, which
-keeps the 10 newest dated tags and any dated tag pushed within the last 30
-days, and deletes the other dated tags. `latest`, every `qm.*` and any tag
+keeps the 10 newest dated tags of each image and any dated tag pushed
+within the last 30 days, and deletes the other dated tags. `latest`, every `qm.*` and any tag
 that is not exactly of the dated form are never deleted. A tag name is all
 that goes: the image it named, and the `vm-info.json` and keypair attached
 to that image, stay in the registry, still reachable by `qm.<sha7>`. Run
@@ -1505,8 +1513,8 @@ can be moved. Each has a flag on `gen-vm` that wins: `--kernel-url`,
 
 #### The dma-buf image
 
-A second image is published beside `rocm-golden`:
-`docker.io/sbates130272/qemu-tool-rocm-golden-dma-buf`. It is the same bake
+A second image is published beside `rocm-golden`, in the same repository
+under tags that begin `rocm-golden-dma-buf-`. It is the same bake
 with one difference, its kernel: v7.2.6 plus the io_uring dma-buf storage
 series, built by [kernel-tools](https://github.com/sbates130272/kernel-tools)
 and published to Docker Hub as an artifact. Its settings are

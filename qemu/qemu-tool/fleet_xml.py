@@ -1294,9 +1294,10 @@ _SECTIONS: tuple[_Section, ...] = (
             help="Repository publish-qcow pushes to and publish-qcow-prune "
                  "prunes; tells gen-compose whose repo backing-ref is in",
             form="Image repository with no tag, e.g. "
-                 "docker.io/sbates130272/qemu-tool-rocm-golden; publish-qcow "
-                 "appends :<tag> from each --tag. Read by the two publish "
-                 "commands only from an explicit --xml"),
+                 "docker.io/sbates130272/qemu-tool-qcow-images; publish-qcow "
+                 "appends :<tag> from each --tag. One repository may hold "
+                 "several images, each named in front of its tags. Read by "
+                 "the two publish commands only from an explicit --xml"),
         _Setting(
             "publish-flavour", "publish_flavour", _STR, sparse=True,
             help="Label publish-qcow records in the published artifact for what "

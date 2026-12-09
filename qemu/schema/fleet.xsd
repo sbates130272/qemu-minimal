@@ -383,7 +383,7 @@
         </xs:element>
         <xs:element name="publish-ref" type="f:kind.str" minOccurs="0">
           <xs:annotation>
-            <xs:documentation>Repository publish-qcow pushes to and publish-qcow-prune prunes; tells gen-compose whose repo backing-ref is in. Image repository with no tag, e.g. docker.io/sbates130272/qemu-tool-rocm-golden; publish-qcow appends :&lt;tag&gt; from each --tag. Read by the two publish commands only from an explicit --xml.</xs:documentation>
+            <xs:documentation>Repository publish-qcow pushes to and publish-qcow-prune prunes; tells gen-compose whose repo backing-ref is in. Image repository with no tag, e.g. docker.io/sbates130272/qemu-tool-qcow-images; publish-qcow appends :&lt;tag&gt; from each --tag. One repository may hold several images, each named in front of its tags. Read by the two publish commands only from an explicit --xml.</xs:documentation>
           </xs:annotation>
         </xs:element>
         <xs:element name="publish-flavour" type="f:kind.str" minOccurs="0">

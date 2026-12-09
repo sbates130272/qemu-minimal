@@ -424,7 +424,7 @@
           </optional>
           <optional>
             <element name="publish-ref">
-              <a:documentation>Repository publish-qcow pushes to and publish-qcow-prune prunes; tells gen-compose whose repo backing-ref is in. Image repository with no tag, e.g. docker.io/sbates130272/qemu-tool-rocm-golden; publish-qcow appends :&lt;tag&gt; from each --tag. Read by the two publish commands only from an explicit --xml.</a:documentation>
+              <a:documentation>Repository publish-qcow pushes to and publish-qcow-prune prunes; tells gen-compose whose repo backing-ref is in. Image repository with no tag, e.g. docker.io/sbates130272/qemu-tool-qcow-images; publish-qcow appends :&lt;tag&gt; from each --tag. One repository may hold several images, each named in front of its tags. Read by the two publish commands only from an explicit --xml.</a:documentation>
               <ref name="kind.str"/>
             </element>
           </optional>

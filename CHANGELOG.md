@@ -6,9 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- **A second published image, `rocm-golden-dma-buf`**, at
-  `docker.io/sbates130272/qemu-tool-rocm-golden-dma-buf`: the `rocm-golden`
-  bake with the io_uring dma-buf kernel in it, `7.2.6-dmabuf3`, which
+- **A second published image, `rocm-golden-dma-buf`**: the `rocm-golden`
+  bake with the io_uring dma-buf kernel in it, `7.2.6-dmabuf5`, which
   reports `IORING_FEAT_REGBUF_TYPES` as fio's dma-buf path requires. The
   publish workflow makes it from the clean bake of the same run and
   publishes it after `rocm-golden`. Its settings are
@@ -27,6 +26,16 @@ All notable changes to this project will be documented in this file.
   makes the result a standalone image.
 
 ### Changed
+
+- **Published images go to one repository,
+  `docker.io/sbates130272/qemu-tool-qcow-images`**, and each tag begins
+  with the image's name: `rocm-golden-<YYYYMMDD>.g<sha7>`,
+  `rocm-golden-latest`, `rocm-golden-qm.<sha7>`, and the same for
+  `rocm-golden-dma-buf`. `gen-compose` accepts a named dated tag as a pin
+  and refuses the named rolling ones, and `publish-qcow-prune` keeps the
+  newest tags of each image by itself. Images published before this stay
+  in `docker.io/sbates130272/qemu-tool-rocm-golden`, under tags with no
+  name in front, and the fleet files still pin one of them.
 
 - **A stack's containers install nothing.** Each qemu container, and the
   stats exporter, used to build qemu-tool from a mounted checkout or, with

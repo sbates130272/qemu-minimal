@@ -519,11 +519,12 @@ jobs:
         #
         # The dated tag FIRST: the keypair referrer attaches to the first
         # tag and --digest-file reports it. latest and qm.<sha7> are the
-        # same manifest under two more names.
+        # same manifest under two more names. Every tag carries the image's
+        # name in front: the repository holds more than one image.
         qemu-tool publish-qcow \
           --xml qemu/stacks/rocm-golden.xml \
           --image "$VM_IMAGES_DIR/${VM_NAME}-backing.qcow2" \
-          --tag "$tag" --tag latest --tag "qm.$sha" \
+          --tag "${VM_NAME}-$tag" --tag "${VM_NAME}-latest" --tag "${VM_NAME}-qm.$sha" \
           --guest-stamp guest-stamp.json \
           --commit "$GITHUB_SHA" \
           --source "$SOURCE_URL" \
@@ -680,7 +681,7 @@ jobs:
           --xml qemu/bake/rocm-golden-dma-buf.xml \
           --image "$derived" \
           --key "$GUEST_KEY" \
-          --tag "$tag" --tag latest --tag "qm.$sha" \
+          --tag "${DMABUF_NAME}-$tag" --tag "${DMABUF_NAME}-latest" --tag "${DMABUF_NAME}-qm.$sha" \
           --guest-stamp guest-stamp-dmabuf.json \
           --commit "$GITHUB_SHA" \
           --source "$SOURCE_URL" \

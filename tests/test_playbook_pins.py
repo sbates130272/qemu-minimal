@@ -576,7 +576,9 @@ class PulledGuest(unittest.TestCase):
             with self.subTest(fleet=path.name):
                 ref = re.search(r"<backing-ref>([^<]+)</backing-ref>", text)
                 self.assertIsNotNone(ref, "no <backing-ref>")
-                tag = re.search(r":[0-9]{8}\.g([0-9a-f]{7})$", ref.group(1))
+                tag = re.search(
+                    r":(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[0-9]{8}\.g([0-9a-f]{7})$",
+                    ref.group(1))
                 self.assertIsNotNone(
                     tag, f"{ref.group(1)} is not pinned by a dated tag, so "
                     "nothing says which commit that guest was baked from")
