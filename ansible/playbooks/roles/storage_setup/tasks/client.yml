@@ -72,6 +72,17 @@
 
 # ---- the storage server, across the mesh -------------------------------
 
+# The image's boot unit addressed the mesh NIC, and a published image up to
+# 20261203 lets systemd-networkd take that address away when it restarts,
+# which an apt install above can cause (needrestart, after a library
+# upgrade). Putting the addresses back is the unit's own job and changes
+# nothing on a guest that still has them.
+- name: Give the NICs their boot-time addresses again
+  ansible.builtin.systemd:
+    name: rocm-ernic-netcfg.service
+    state: restarted
+  changed_when: false
+
 - name: Wait for the server to answer on the RDMA network
   ansible.builtin.command:
     cmd: "ping -c 1 -W 2 {{ storage_setup_server_ip }}"

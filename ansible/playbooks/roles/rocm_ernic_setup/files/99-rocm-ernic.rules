@@ -35,6 +35,33 @@
 #   sudo udevadm control --reload-rules
 #   sudo udevadm trigger
 
+# ---- Keep systemd-networkd off the emulated NIC ----------------------------
+#
+# The image addresses these NICs itself, at boot, from rocm-ernic-netcfg.
+# systemd-networkd also claims them: netplan's catch-all "en*" file matches
+# the name the kernel gave the device, which stays on it as an altname after
+# the rename. Left like that, any restart of systemd-networkd reconfigures
+# the link for DHCP and drops the address netcfg set. That is not rare: an
+# apt install that upgrades a library networkd links restarts it through
+# needrestart. A libzstd security update did exactly that on 2026-12-07, in
+# the middle of the storage flavor's setup, and the client could no longer
+# reach the server.
+#
+# ID_NET_MANAGED_BY names another manager, and networkd (255 and later) then
+# lists the link as unmanaged and leaves its addresses alone. Seen on a guest
+# with systemd 259: the address survives a networkd restart with this rule
+# and is gone without it.
+#
+# No ACTION match, so a "change" event applies it to a device that is already
+# there; that is how a running guest picks it up without a reboot.
+SUBSYSTEM=="net", \
+  ATTR{device/vendor}=="0x1dd8", \
+  ATTR{device/device}=="0x1002", \
+  ATTR{device/subsystem_vendor}=="0x1dd8", \
+  ATTR{device/subsystem_device}=="0x5400", \
+  ENV{ID_NET_MANAGED_BY}="io.qemu-tool.rocm-ernic-netcfg"
+
+
 # --- Network interface naming ---
 #
 # The four ids are plain files under /sys/class/net/<if>/device/, so they are

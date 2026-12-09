@@ -11,6 +11,15 @@
     update_cache: true
     cache_valid_time: 3600
 
+# See the same task in client.yml: the install above can restart
+# systemd-networkd, which on an image up to 20261203 drops the address the
+# target and the export are served on.
+- name: Give the NIC its boot-time address again
+  ansible.builtin.systemd:
+    name: rocm-ernic-netcfg.service
+    state: restarted
+  changed_when: false
+
 - name: List the guest's own NVMe drives
   ansible.builtin.script:
     cmd: storage-drives.sh
