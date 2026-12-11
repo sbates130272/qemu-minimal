@@ -6,6 +6,16 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **`quick-start --flavor xio test --xio-test` runs rocm-xio's tests**, and
+  a new lane, `qemu-minimal-test-xio.yml`, runs it on main every day:
+  `xio-tester test-ep` in six forms, on both GPUs, and rocm-xio's own
+  `ctest` tests that need no hardware. Each prints `xio test <name>: ok` or
+  `FAIL` into the stack's `artifacts/xio.md`, and a failure fails the run.
+  The tests that have the GPU drive an NVMe queue are left out: on the
+  emulated GPU they fault and never exit. The role's rocm-xio pin moved to
+  `edb4ab6` (`feat/vfu-doorbell`), the commit the vfu-doorbell server image
+  is built from.
+
 - **`<vm-peer-mmio>` and `run-vm --peer-mmio`** start every vfio-user
   device of a guest with QEMU's `x-peer-mmio` property, so one device's
   server can read and write another's memory: the NIC reaching a GPU

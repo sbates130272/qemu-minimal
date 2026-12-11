@@ -532,7 +532,11 @@ require two GPUs,
 .IR /dev/rocm\-xio ,
 .IR /dev/xio\-kv ,
 .I /dev/xio\-blk
-and the NVMe\-oF controller's block and KV namespaces. Off by default:
+and the NVMe\-oF controller's block and KV namespaces. It then runs
+.B xio\-tester test\-ep
+in six forms and rocm\-xio's own ctest tests that need no hardware; a failed
+test fails the run. The tests that have the GPU drive an NVMe queue are not
+run. Off by default:
 without it the xio flavor's
 .B test
 verb stages the GPU firmware and probes amdgpu, and builds nothing. Refused

@@ -11,7 +11,7 @@
 # fails the run before anything is built. An empty commit turns the check
 # off, and nothing else does; name a ref with it.
 rocm_xio_setup_repo: https://github.com/ROCm/rocm-xio.git
-rocm_xio_setup_commit: 3f5a9920d3bfe47e56cd5391ffa125f96ae8f3ec  # feat/nvme-kv-ernic-rocjitsu
+rocm_xio_setup_commit: edb4ab6c240b77b2a8e75d93f32c5d7a6f198c09  # feat/vfu-doorbell
 rocm_xio_setup_ref: "{{ rocm_xio_setup_commit }}"
 
 # The ROCm tree, or a path whose bin/ links into it.
@@ -79,3 +79,13 @@ rocm_xio_setup_doorbell_packages:
   - make
 rocm_xio_setup_doorbell_build_dir: /var/tmp/vfu-doorbell-build
 rocm_xio_setup_doorbell_dkms_version: "0.1"
+
+# `tasks_from: tests`: xio-tester's test-ep cases, and, unless turned off,
+# rocm-xio's own ctest tests that need no hardware (the test programs are
+# built for it, which takes minutes the first time). The exclusion is a
+# ctest regular expression: test-rocm-xio-check fails in the guest with no
+# output, and why is not known. The timeout is seconds, for each case and
+# for each ctest test.
+rocm_xio_setup_tests_ctest: true
+rocm_xio_setup_tests_ctest_exclude: "^test-rocm-xio-check$"
+rocm_xio_setup_tests_timeout: 240

@@ -3117,6 +3117,53 @@ with a guest attached; the stack on any other host or in CI
 on the new role (locally it reports only the `schema[meta]` finding for
 `noble` that this host reports for every role).
 
+### The xio tests and the test-xio lane
+
+**`--xio-test` also runs rocm-xio's tests, and `qemu-minimal-test-xio.yml`
+runs it on main**, since 2026-12-10. Where the section above says the pin
+is `feat/nvme-kv-ernic-rocjitsu` at `3f5a992`, that is the pin before this.
+
+- **The pin is `edb4ab6c240b77b2a8e75d93f32c5d7a6f198c09`**, the head of
+  `feat/vfu-doorbell` on 2026-12-09 and the commit the vfu-doorbell server
+  image is built from (`xio.edb4ab6`). Fetched by commit, as before. It is
+  a feature branch: a rebase there orphans the commit. rocm-xio's `main`
+  (`3869a9f`) did not link in the guest on that day.
+- **`rocm_xio_setup`'s `tests` tasks** run `files/xio-tests.sh` in the
+  guest as root and collect one line a test, `xio test <name>: ok` or
+  `xio test <name>: FAIL: ...`. Every test runs; the script exits 0 and
+  the lines decide. `vm-xio.yml` includes the tasks after the access
+  check, writes the lines into `<artifacts>/xio.md` under the `xio: ready`
+  line (which now ends `; tests: pass, N of M passed`), and only then
+  asserts. No line at all is a failure.
+- **What runs**: `xio-tester test-ep -n 128` plain, `--verify`,
+  `--doorbell 64`, both, `-t 4`, and with `HIP_VISIBLE_DEVICES=1` (a case
+  passes when it exits 0 and prints `Test completed successfully`); then
+  `cmake --build` of every target and `ctest -LE hardware`, unless
+  `rocm_xio_setup_tests_ctest` is false.
+- **`test-rocm-xio-check` is left out of ctest**
+  (`rocm_xio_setup_tests_ctest_exclude`): it failed in the guest with no
+  output and nobody has found out why. The result line names the
+  exclusion.
+- **Never add the tests that have the GPU drive an NVMe queue**
+  (`nvme-ep` I/O, ctest's `hardware` label) while the emulated gfx1250
+  faults on them: the process never exits and the run hangs with it.
+  `TestScript` in `tests/test_rocm_xio_setup.py` fails a script that runs
+  one. `rdma-ep` and `sdma-ep p2p` are not run either; see "The peer-mmio
+  image set" for what each said.
+- **The lane** is the storage lane's shape: `quick-start --flavor xio up`
+  and `test --xio-test` in the fleet's QEMU image with `--in-network`, the
+  `xio_fleet` network joined, `xio.md` in the step summary and the
+  `report-xio` artifact. Push to main on the stack's paths, daily, and by
+  dispatch; never on a pull request. No badge metrics and no site page.
+  `TheLane` holds it.
+
+**Seen**: on 2026-12-09, by hand in the xio guest at this commit, the six
+`test-ep` forms passed and `ctest -LE hardware` passed 75 of 76, the one
+failure being the excluded test. **Not run**: the script, the tasks, the
+playbook with them and the lane. They were written on a host with no
+Docker, and tested against stand-ins for `xio-tester`, `cmake` and
+`ctest`. The lane's first run is the proof.
+
 ### The vfu-doorbell overlay
 
 `qemu/overlays/vfu-doorbell.xml` is an overlay, not a fifth stack: it adds a

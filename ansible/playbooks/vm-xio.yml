@@ -131,6 +131,13 @@
       register: xio_access
       changed_when: false
 
+    # The cases that pass on an emulated guest. Not the ones that have the
+    # GPU drive an NVMe queue: see the role's xio-tests.sh.
+    - name: Run the rocm-xio tests
+      ansible.builtin.include_role:
+        name: rocm_xio_setup
+        tasks_from: tests
+
     - name: Make the artifacts directory on the controller
       become: false
       ansible.builtin.file:
@@ -139,6 +146,8 @@
         mode: "0755"
       delegate_to: localhost
 
+    # Written before the tests are judged, so a failed run leaves what each
+    # test said.
     - name: Record the result on the controller
       become: false
       ansible.builtin.copy:
@@ -146,11 +155,27 @@
           ## rocm-xio on {{ inventory_hostname }}
 
           ```
-          xio: ready on {{ inventory_hostname }}: {{ rocm_xio_setup_seen.stdout_lines | join(', ') }}, {{ rocm_xio_setup_nvmeof_seen.stdout | trim }}, /dev/rocm-xio {{ xio_access.stdout | trim }}
+          xio: ready on {{ inventory_hostname }}: {{ rocm_xio_setup_seen.stdout_lines | join(', ') }}, {{ rocm_xio_setup_nvmeof_seen.stdout | trim }}, /dev/rocm-xio {{ xio_access.stdout | trim }}; tests: {{ 'FAIL' if rocm_xio_setup_tests_failed | bool else 'pass' }}, {{ rocm_xio_setup_tests_passed }} of {{ rocm_xio_setup_test_lines | length }} passed
+          {% for line in rocm_xio_setup_test_lines %}
+          {{ line }}
+          {% endfor %}
           ```
         dest: "{{ quickstart_artifacts_dir }}/xio.md"
         mode: "0644"
       delegate_to: localhost
+
+    - name: Fail when a rocm-xio test failed
+      ansible.builtin.assert:
+        that: not (rocm_xio_setup_tests_failed | bool)
+        fail_msg: >-
+          {{ rocm_xio_setup_tests_passed }} of
+          {{ rocm_xio_setup_test_lines | length }} rocm-xio tests passed on
+          {{ inventory_hostname }}:
+          {{ rocm_xio_setup_test_lines | join('; ')
+             | default('the test script printed no result', true) }}
+        success_msg: >-
+          {{ rocm_xio_setup_tests_passed }} of
+          {{ rocm_xio_setup_test_lines | length }} rocm-xio tests passed
 
 # Off unless asked for: `quick-start --flavor xio test --vfu-doorbell` passes
 # quickstart_vfu_doorbell=true, and also --xio-test, since the tools build from

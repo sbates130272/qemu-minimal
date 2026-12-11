@@ -1,0 +1,47 @@
+---
+# Run the rocm-xio tests that pass on an emulated xio guest: xio-tester's
+# test-ep cases, and rocm-xio's own ctest tests that need no hardware.
+# After main.yml and load.yml. The script module takes no async, so the
+# run is bounded inside the script: each case, the build and each ctest test.
+#
+# No line of the folded cmd may be indented more than the others: YAML keeps
+# the line break after one, and the shell then runs the rest as a second
+# command, which here would be `yes`. Every test runs; the caller records
+# rocm_xio_setup_test_lines and then fails on rocm_xio_setup_tests_failed.
+
+- name: Run the rocm-xio tests
+  ansible.builtin.script:
+    cmd: >-
+      xio-tests.sh
+      {{ rocm_xio_setup_source_dir | quote }}
+      {{ rocm_xio_setup_tests_jobs }}
+      {{ 'yes' if rocm_xio_setup_tests_ctest | bool else 'no' }}
+      {{ rocm_xio_setup_tests_ctest_exclude | quote }}
+      {{ rocm_xio_setup_tests_timeout | int }}
+  vars:
+    rocm_xio_setup_tests_jobs: >-
+      {{ rocm_xio_setup_jobs if rocm_xio_setup_jobs | int > 0
+         else [ansible_facts['processor_nproc'], 8] | min }}
+  register: rocm_xio_setup_tests_run
+  changed_when: false
+  failed_when: false
+
+# The script module runs on a terminal, so a line can arrive in either
+# stream; both are read.
+- name: Collect what each test said
+  ansible.builtin.set_fact:
+    rocm_xio_setup_test_lines: >-
+      {{ ((rocm_xio_setup_tests_run.stdout | default(''))
+          ~ "\n" ~ (rocm_xio_setup_tests_run.stderr | default('')))
+         | regex_findall('(?m)^xio test [^\r\n]*') | map('trim') | list }}
+
+- name: Count them
+  ansible.builtin.set_fact:
+    rocm_xio_setup_tests_passed: >-
+      {{ rocm_xio_setup_test_lines
+         | select('match', 'xio test [^:]+: ok') | list | length }}
+    rocm_xio_setup_tests_failed: >-
+      {{ (rocm_xio_setup_tests_run.rc | default(1)) != 0
+         or rocm_xio_setup_test_lines | length == 0
+         or (rocm_xio_setup_test_lines
+             | reject('match', 'xio test [^:]+: ok') | list | length > 0) }}
