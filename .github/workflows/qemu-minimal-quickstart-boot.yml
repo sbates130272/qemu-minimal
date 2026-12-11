@@ -72,7 +72,7 @@ jobs:
     # should cost a coffee, not an afternoon -- this gates merges.
     timeout-minutes: 45
     container:
-      image: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698-vfu.3719c3a
+      image: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c
       # Same three as report-for-vm-rocm-golden, for the same reasons:
       # /var/lib/qemu-tool bind-mounted at the same path so the qcow2 pulled
       # in here is the file the sibling qemu container opens (compose bind
@@ -102,12 +102,12 @@ jobs:
     - name: Install qemu-tool
       run: |
         set -eu
-        # --force and PIPX_BIN_DIR: the CI image ships a qemu-tool at
+        # --force and UV_TOOL_BIN_DIR: the CI image ships a qemu-tool at
         # /usr/local/bin that wins on PATH, so a plain install succeeds and
         # every command below still runs the IMAGE's copy. The image's copy
         # predates this subcommand, so asserting it resolves is also what
         # catches the shadowing.
-        PIPX_BIN_DIR=/usr/local/bin pipx install --force ./qemu
+        UV_TOOL_BIN_DIR=/usr/local/bin uv tool install --force ./qemu
         RESOLVED=$(readlink -f "$(command -v qemu-tool)")
         echo "qemu-tool resolves to: $RESOLVED"
         case "$RESOLVED" in
@@ -146,7 +146,7 @@ jobs:
     # --yes makes every prompt take its default (which is also what happens
     # with no terminal -- passed anyway so the choice is visible).
     # setpriv, not su: it keeps the environment this job already set up
-    # (GITHUB_ENV exports, PATH to the pipx install) without a login shell
+    # (GITHUB_ENV exports, PATH to the uv tool install) without a login shell
     # re-reading profile scripts. --init-groups is what puts ciuser in the
     # docker-socket group it was just added to.
     - name: Boot one guest, as a non-root user

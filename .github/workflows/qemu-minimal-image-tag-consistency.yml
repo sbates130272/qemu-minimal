@@ -10,13 +10,13 @@ name: qemu-minimal - Image Tag Consistency Check
 # stamp, so a ref whose tag carries -sdxi.<sha> is left out of the comparison
 # and checked only for naming one tag everywhere.
 #
-# QEMU and the ernic server are the fork images (sbates-fork) everywhere:
+# QEMU is the peer-mmio image everywhere, and the ernic server its build's:
 # every fleet file, every generated stack, every workflow's QEMU_IMAGE and
-# ERNIC_IMAGE and every job container. The fork QEMU is what lets one
-# vfio-user device DMA into another's BAR. They are in the fleet files beside
-# rocjitsu, which gen-compose holds to one stamp with them, so there is one
-# stamp to check and not a second for the fork. A ref to the stock QEMU or
-# ernic image (the same repository names without -sbates-fork) is an error:
+# ERNIC_IMAGE and every job container. The peer-mmio QEMU is what lets one
+# vfio-user device reach another's memory. They are in the fleet files beside
+# rocjitsu, which gen-compose holds to one stamp with them. A ref to the
+# stock QEMU image (the same repository name without -peer-mmio), or to an
+# image of the fork the peer-mmio QEMU replaced (-sbates-fork), is an error:
 # a lane left on it tests a QEMU no stack runs.
 #
 # The guest image, <backing-ref>, is not a batesste-ci-images ref and is in
@@ -98,29 +98,30 @@ jobs:
             echo "OK: all refs on stamp $stamps"
           fi
 
-          # --- QEMU and the ernic server are the fork's ---
-          # The name is the repository's whole last component, so the fork's
-          # own name, which continues with -sbates-fork, does not match.
-          STOCK_RE='batesste-ci-images-ubuntu-(qemu-libvfio-user|rocm-ernic):'
-          FORK_RE='batesste-ci-images-ubuntu-(qemu-libvfio-user|rocm-ernic)-sbates-fork:'
+          # --- QEMU is the peer-mmio image, the ernic server its build's ---
+          # The stock QEMU's name is the peer-mmio one's without its last
+          # word, so it is matched as the repository's whole last component.
+          # An image of the fork the peer-mmio QEMU replaced is refused too.
+          STOCK_RE='batesste-ci-images-ubuntu-(qemu-libvfio-user:|[a-z0-9-]+-sbates-fork:)'
+          FORK_RE='batesste-ci-images-ubuntu-(qemu-libvfio-user-peer-mmio|rocm-ernic):'
           if grep -rEn "$STOCK_RE" $SEARCH_DIRS; then
-            echo "::error::A stock QEMU or ernic image is named above; every stack, workflow and job container uses the sbates-fork pair"
+            echo "::error::A stock QEMU image or an sbates-fork image is named above; every stack, workflow and job container uses the peer-mmio QEMU"
             fail=1
           fi
           fork_refs=$(grep -rEoh "${FORK_RE}[A-Za-z0-9._-]+" $SEARCH_DIRS | sort -u)
           fork_count=$(echo "$fork_refs" | grep -c . || true)
           if [ "$fork_count" -ne 2 ]; then
-            echo "::error::Expected one fork QEMU tag and one fork ernic tag everywhere, found $fork_count:" >&2
+            echo "::error::Expected one peer-mmio QEMU tag and one ernic tag everywhere, found $fork_count:" >&2
             echo "$fork_refs" | sed 's/^/    /' >&2
             fail=1
           else
-            echo "OK: QEMU and the ernic server are the fork pair everywhere:"
+            echo "OK: QEMU is the peer-mmio image and the ernic server its build's, everywhere:"
             echo "$fork_refs" | sed 's/^/    /'
           fi
           for fleet in qemu/stacks/*.xml; do
             for element in qemu-ref ernic-ref; do
               if ! grep -qE "<$element>[^<]*${FORK_RE}[^<]+</$element>" "$fleet"; then
-                echo "::error file=$fleet::<$element> does not name the sbates-fork image"
+                echo "::error file=$fleet::<$element> does not name the peer-mmio QEMU or the ernic server"
                 fail=1
               fi
             done

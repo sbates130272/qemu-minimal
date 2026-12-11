@@ -216,6 +216,11 @@
             <xs:documentation>Logical and physical block size of each guest's emulated NVMe namespaces: the LBA format the guest sees in use. 512 or 4096, in bytes; default 512, QEMU's own, which renders nothing. Anything else is a parse error. Refused at 4096 with vm-nvme of 0. QEMU's emulated NVMe only: an SPDK controller and an nvmeof backend set their own. Nothing on the scratch disk is converted: a partition table made at one size is not found at the other, and XFS or ext4 with blocks under 4096 made at 512 does not mount at 4096.</xs:documentation>
           </xs:annotation>
         </xs:element>
+        <xs:element name="vm-peer-mmio" type="f:kind.bool" minOccurs="0">
+          <xs:annotation>
+            <xs:documentation>Let each guest's vfio-user devices reach one another's memory, as a NIC reading GPU memory needs. true or false; default false; sets x-peer-mmio=on on every vfio-user device and needs a QEMU that has the property, the peer-mmio image; on another QEMU run-vm leaves it off with a note.</xs:documentation>
+          </xs:annotation>
+        </xs:element>
         <xs:element name="vm-pci-mmio-bridge" type="f:kind.bool" minOccurs="0">
           <xs:annotation>
             <xs:documentation>Give every guest the fork QEMU's pci-mmio-bridge device for its emulated NVMe, which rocm-xio uses. true or false; default false; refused with vm-nvme of 0 or less; needs the fork QEMU; generated stacks only, run-vm --xml does not get it.</xs:documentation>

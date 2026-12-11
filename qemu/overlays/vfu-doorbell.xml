@@ -39,7 +39,7 @@
        image that carries vfu_mmio_write, vfu.3719c3a, the revision the QEMU
        in xio.xml is built against. The tag names no vfu.<sha>, so unlike
        <spdk-image> render time cannot hold it to QEMU's. -->
-  <doorbell-image>ghcr.io/rocm/rocm-xio-vfu-doorbell:feat-vfu-doorbell</doorbell-image>
+  <doorbell-image>docker.io/sbates130272/batesste-ci-images-ubuntu-vfu-doorbell:20261209.gf1eefd7-xio.edb4ab6-vfu.9d0916c</doorbell-image>
 
   <!-- The rocm-xio the guest installs: the branch that carries
        tools/vfu-doorbell and kernel/vfu-dma, in place of the role's own pin.

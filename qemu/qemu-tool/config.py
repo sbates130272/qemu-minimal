@@ -243,6 +243,8 @@ class VMConfig:
     # Devices placed on plain CPU root ports regardless of switch_width.
     # Uses chassis 100+ to avoid colliding with switched-device chassis ids.
     pci_mmio_bridge: bool = False
+    # x-peer-mmio=on on every vfio-user device, where the QEMU has it.
+    peer_mmio: bool = False
     data_nic_queues: int = 0
     mcast_group: str | None = None
     # qmp_socket: None=off, "true"=auto path, else literal socket path

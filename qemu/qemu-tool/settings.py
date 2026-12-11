@@ -63,6 +63,8 @@ def vm_overrides(fleet: FleetConfig) -> dict[str, Any]:
         out["nvme_size"] = fleet.vm_nvme_size
     if fleet.vm_nvme_block_size != DEFAULT_NVME_BLOCK_SIZE:
         out["nvme_block_size"] = fleet.vm_nvme_block_size
+    if fleet.vm_peer_mmio:
+        out["peer_mmio"] = True
     if fleet.vm_username:
         out["username"] = fleet.vm_username
     if fleet.vm_password:

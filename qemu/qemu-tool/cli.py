@@ -976,6 +976,16 @@ def _add_run_vm(
         "--pci-mmio-bridge", action="store_true", default=_UNSET,
         help="Add a PCI-to-PCI bridge for an extended MMIO window.",
     )
+    g.add_argument(
+        "--peer-mmio", action="store_true", default=_UNSET,
+        help=(
+            "Let each vfio-user device reach the others' memory: "
+            "x-peer-mmio=on on every vfio-user-pci device. It is what lets "
+            "an emulated NIC read and write an emulated GPU's memory. Needs "
+            "a QEMU that has the property; on one that does not it is left "
+            "off, with a note."
+        ),
+    )
 
     g = p.add_argument_group("devices")
     g.add_argument(
@@ -2206,6 +2216,7 @@ def _extract_cli_overrides(
         _take("vram_dev_index", "vram_dev_index")
         _take("vram_bar", "vram_bar")
         _take("pci_mmio_bridge", "pci_mmio_bridge")
+        _take("peer_mmio", "peer_mmio")
         _take("data_nic_queues", "data_nic_queues")
         _take("mcast_group", "mcast_group")
         _take("qmp_socket", "qmp_socket")

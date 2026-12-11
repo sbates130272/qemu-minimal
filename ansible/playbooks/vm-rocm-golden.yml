@@ -148,7 +148,7 @@
     # collection supplies itself is the base series and the two scripts
     # ernic_guest_setup stages for the first play's build, which the SRQ + P4
     # play then replaces.
-    ernic_source_pin: &ernic_source_pin 90434a237232275fc8002cb3a6b5121ba836c594
+    ernic_source_pin: &ernic_source_pin 2bf1d1926404d0d9b5131db5a0b02e8a791f2c39
     # No GPU passthrough: the GDA patches are neither wanted nor usable.
     ernic_gpu_passthrough: false
     # The collection assumes a build toolchain; rocm_ernic_setup installs it.
@@ -915,7 +915,7 @@
     # MSI-X that a server older than it never raises. That image is tied to
     # this pin rather than to the fleet's build stamp, and
     # tests/test_playbook_pins.py fails when they differ, so move both.
-    sdxi_source_pin: &sdxi_source_pin "dfd76f23f6f10561333fc0a9a9f23e9f3b255c04"
+    sdxi_source_pin: &sdxi_source_pin "fc99487b8e7a46e58624b6e4a2d94c639763b680"
     sdxi_setup_source_ref: "{{ sdxi_source_pin }}"
     sdxi_setup_user: "{{ vm_username | default('ubuntu') }}"
   # The role ends by exporting the device's counters through node_exporter,

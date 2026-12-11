@@ -58,8 +58,9 @@ class ParseDefault(unittest.TestCase):
     def test_images(self) -> None:
         # The fork pair: QEMU that hands a vfio-user server the other
         # devices' memory, and the NIC server built against its libvfio-user.
-        self.assertIn("qemu-libvfio-user-sbates-fork:", self.cfg.qemu_ref)
-        self.assertIn("rocm-ernic-sbates-fork:", self.cfg.ernic_ref)
+        self.assertIn("qemu-libvfio-user-peer-mmio:", self.cfg.qemu_ref)
+        self.assertIn("-rocm-ernic:", self.cfg.ernic_ref)
+        self.assertTrue(self.cfg.vm_peer_mmio)
         self.assertIn("rocjitsu", self.cfg.rocjitsu_ref)
         # The guest this repo publishes, by the dated tag of one publish.
         # In the repository of several images its tag names the image; in

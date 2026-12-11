@@ -73,7 +73,7 @@ jobs:
     container:
       # The one image ref that cannot come from the XML: GitHub resolves it
       # before any step can read a file. Keep it on the fleet's qemu-ref.
-      image: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698-vfu.3719c3a
+      image: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c
       # /var/lib/qemu-tool is bind-mounted from the host at the same path so
       # the qcow2 pulled in here is the file the sibling qemu containers open:
       # compose bind mounts are resolved by the host docker daemon.
@@ -105,12 +105,12 @@ jobs:
         docker image prune -af || true
         df -h /
 
-    # --force and PIPX_BIN_DIR, because the CI image already ships a qemu-tool
+    # --force and UV_TOOL_BIN_DIR, because the CI image already ships a qemu-tool
     # at /usr/local/bin that wins on PATH. Assert it rather than trust it.
     - name: Install qemu-tool
       run: |
         set -eu
-        PIPX_BIN_DIR=/usr/local/bin pipx install --force ./qemu
+        UV_TOOL_BIN_DIR=/usr/local/bin uv tool install --force ./qemu
         RESOLVED=$(readlink -f "$(command -v qemu-tool)")
         echo "qemu-tool resolves to: $RESOLVED"
         case "$RESOLVED" in

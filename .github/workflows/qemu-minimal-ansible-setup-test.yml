@@ -50,7 +50,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
-    container: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698-vfu.3719c3a
+    container: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c
     # A duplicate key in a task is a WARNING by default and `--syntax-check`
     # still exits 0, so this job read "Found duplicate mapping key 'when'" out
     # loud and passed anyway. Ansible keeps the last value, which means the
@@ -136,14 +136,14 @@ jobs:
 
     # Every repo-local role, at the `production` profile. The playbooks
     # beside them are not clean at that profile yet, so they are not listed.
-    # pipx, not pip: the CI image's interpreter is externally managed (PEP
+    # uv tool, not pip: the CI image's interpreter is externally managed (PEP
     # 668), so a plain `pip install` exits 1 with "This environment is
-    # externally managed" before ansible-lint ever runs. PIPX_BIN_DIR puts
+    # externally managed" before ansible-lint ever runs. UV_TOOL_BIN_DIR puts
     # the entry point somewhere already on PATH, as the compose lanes do.
     - name: Lint the roles
       run: |
         command -v ansible-lint >/dev/null 2>&1 \
-          || PIPX_BIN_DIR=/usr/local/bin pipx install ansible-lint
+          || UV_TOOL_BIN_DIR=/usr/local/bin uv tool install ansible-lint
         # Run from the roles directory so ansible-lint's project-level
         # auto-discovery finds only roles, not the sibling playbooks/*.yml
         # files (which are not yet clean at the production profile).
@@ -158,7 +158,7 @@ jobs:
     needs: syntax-check
     runs-on: ubuntu-latest
     container:
-      image: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698-vfu.3719c3a
+      image: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c
       # Supplies qemu-system-x86_64, qemu-img and cloud-localds.
       options: --device /dev/kvm
     timeout-minutes: 90

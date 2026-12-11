@@ -53,7 +53,8 @@ class ImageRow(unittest.TestCase):
         ref = re.search(r"<backing-ref>([^<]+)</backing-ref>", FLEET).group(1)
         repo, _, tag = ref.rpartition(":")
         badge = _badge("Guest Qcow2")
-        self.assertIn(f"/badge/guest-{tag}-", badge)
+        # shields.io writes a hyphen in a badge's text as two.
+        self.assertIn(f"/badge/guest-{tag.replace('-', '--')}-blue", badge)
         self.assertIn(
             "hub.docker.com/r/" + repo.removeprefix("docker.io/") + "/tags",
             badge)

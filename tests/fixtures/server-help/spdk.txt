@@ -1,4 +1,4 @@
-# docker.io/sbates130272/batesste-ci-images-ubuntu-spdk-libvfio-user-sbates-fork:20261119.gc3dd883-spdk.18d1d8d-vfu.3719c3a
+# docker.io/sbates130272/batesste-ci-images-ubuntu-spdk-libvfio-user:20261209.gf1eefd7-spdk.5e718ba
 #!/bin/bash
 #
 # entrypoint.sh
@@ -97,7 +97,7 @@ while IFS= read -r arg; do
 done < <(huge_args)
 
 # A caller who brings their own SPDK JSON config wants the RPC generation below
-# skipped: the config already names its transports, bdevs, kvdevs, subsystems
+# skipped: the config already names its transports, bdevs, subsystems
 # and listeners, and generating a second set on top of it would only conflict.
 # The hugepage flags still apply -- they are DPDK EAL arguments, which an SPDK
 # JSON config has no way to express, so omitting them here would fail at EAL
@@ -223,20 +223,31 @@ for spec in "${ns_specs[@]}"; do
             log "nsid ${nsid}: LBA namespace ${name}, file ${a1}, ${a2:-4096}B blocks"
             ;;
         kv:mem)
-            # kv:mem[:<max_value_len>[:<max_num_keys>]]
+            # kv:mem[:<max_value_size>[:<max_key_size>]], both in bytes.
+            #
+            # The second field used to be max_num_keys, which the fork's kvdev
+            # took and upstream's kvmalloc does not: its RB tree has no key
+            # count limit, and the KV Identify page reports mnks=0, "no maximum
+            # indicated". A key *size* is the limit upstream does enforce
+            # (kvmalloc rejects max_key_size above 16), so that is what the
+            # field means now. See README.md.
             name="KvMem${kv_count}"
             kv_args=()
-            [ -n "${a1:-}" ] && kv_args+=(--max-value-len "${a1}")
-            [ -n "${a2:-}" ] && kv_args+=(--max-num-keys "${a2}")
-            rpc kvdev_mem_create "${name}" ${kv_args[@]+"${kv_args[@]}"}
-            rpc nvmf_subsystem_add_kv_ns "${NQN}" "${name}" -n "${nsid}"
+            [ -n "${a1:-}" ] && kv_args+=(--max-value-size "${a1}")
+            [ -n "${a2:-}" ] && kv_args+=(--max-key-size "${a2}")
+            # No add_kv_ns: upstream takes the command set off the bdev, so a
+            # kvmalloc bdev added with the ordinary RPC lands as a CSI_KV
+            # namespace (lib/nvmf/subsystem.c).
+            rpc bdev_kvmalloc_create -b "${name}" ${kv_args[@]+"${kv_args[@]}"}
+            rpc nvmf_subsystem_add_ns "${NQN}" "${name}" -n "${nsid}"
             kv_count=$((kv_count + 1))
             log "nsid ${nsid}: KV namespace ${name}, memory backed"
             ;;
         kv:*)
-            # kvdev_rados is the only other backend the fork has, and it needs a
-            # Ceph cluster this image deliberately cannot reach -- see README.md.
-            die "unsupported KV backing '${backing}': this image builds without --with-rbd, so kv:mem is the only KV namespace it can serve"
+            # kvmalloc is the only KV bdev upstream has, and it is memory
+            # backed. The fork's rados backend went with the fork -- see
+            # README.md.
+            die "unsupported KV backing '${backing}': kvmalloc is the only KV bdev upstream SPDK has, so kv:mem is the only KV namespace this image can serve"
             ;;
         *)
             die "unrecognised namespace spec '${spec}'"
@@ -259,20 +270,33 @@ log "nsid map:   ${ns_map}"
 
 if [ "${PROBE}" -eq 1 ]; then
     # Assert the target agrees with what we asked for, rather than trusting that
-    # the RPCs returned success: a fork whose add_kv_ns silently no-ops would
-    # otherwise pass. The NSID of each namespace is checked too, not just the
-    # counts, because a host addressing a KV command at an LBA namespace gets a
-    # block write rather than an error -- so the mapping README.md publishes has
-    # to be the one the target actually built.
+    # the RPCs returned success: an RPC that silently no-ops would otherwise
+    # pass. The NSID of each namespace is checked too, not just the counts,
+    # because a host addressing a KV command at an LBA namespace gets a block
+    # write rather than an error -- so the mapping README.md publishes has to be
+    # the one the target actually built.
+    #
+    # The kind comes from the backing bdev's product name, because
+    # nvmf_get_subsystems does not report a namespace's command set: it emits
+    # nsid, bdev_name, name and uuid, and nothing else. Under the fork a KV
+    # namespace was recognisable by its kvdev_name key; upstream there is no
+    # such key, and the discriminator the target itself uses is
+    # spdk_bdev_get_nvme_csi() on the bdev, which bdev_get_bdevs surfaces only
+    # as "KVMalloc disk".
+    bdevs_json=$(rpc bdev_get_bdevs)
     rpc nvmf_get_subsystems | python3 -c '
 import json, sys
-nqn, want_map = sys.argv[1], sys.argv[2]
+nqn, want_map, bdevs_json = sys.argv[1], sys.argv[2], sys.argv[3]
 want = dict((int(k), v) for k, v in
             (e.split("=") for e in want_map.split(",") if e))
+product = dict((b["name"], b.get("product_name", ""))
+               for b in json.loads(bdevs_json))
 subs = [s for s in json.load(sys.stdin) if s.get("nqn") == nqn]
 if not subs:
     sys.exit(f"subsystem {nqn} not found")
-got = dict((n["nsid"], "kv" if "kvdev_name" in n else "lba")
+got = dict((n["nsid"],
+            "kv" if product.get(n.get("bdev_name"), "") == "KVMalloc disk"
+            else "lba")
            for n in subs[0].get("namespaces", []))
 kinds = list(got.values())
 shown = ",".join("%d=%s" % (k, got[k]) for k in sorted(got))
@@ -280,7 +304,7 @@ print("[spdk-vfu] target reports %d LBA + %d KV namespace(s), nsid map %s"
       % (kinds.count("lba"), kinds.count("kv"), shown))
 if got != want:
     sys.exit(f"expected nsid map {want}, got {got}")
-' "${NQN}" "${ns_map}"
+' "${NQN}" "${ns_map}" "${bdevs_json}"
     if [ "${KV_CHECK}" -eq 1 ]; then
         # The data path, not just the configuration: this attaches a host over
         # the same socket a guest would use and round-trips a key through the

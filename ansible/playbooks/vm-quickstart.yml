@@ -1626,16 +1626,17 @@
         env: {}
         buffers: GPU memory registered as a dma-buf
         known: access error
-        where: on a stack that pins stock QEMU
+        where: on a stack whose vfio-user devices cannot reach each other
         limitation: >-
           the buffer registers, and the NIC's server then cannot read the
           GPU's memory: one vfio-user server reaching into another's BAR.
-          That is the expected result only on a stack whose <qemu-ref> and
-          <ernic-ref> name the stock QEMU and NIC server images. The fork
-          pair, which every shipped fleet file pins, hands the NIC's server
-          the GPU's memory, and this mode passed on it. Read <qemu-ref> in
-          the fleet file this stack was rendered from: if it names the
-          fork, this is a failure and not that limitation
+          That is the expected result only on a stack whose <qemu-ref> is
+          not the peer-mmio QEMU, or whose <vm-peer-mmio> is not true. With
+          both, which every shipped fleet file has, the NIC's server is
+          given the GPU's memory, and this mode passed on it. Read
+          <qemu-ref> and <vm-peer-mmio> in the fleet file this stack was
+          rendered from: if it has both, this is a failure and not that
+          limitation
       vram:
         flags: []
         env: {}

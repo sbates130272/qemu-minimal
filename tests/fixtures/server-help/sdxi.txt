@@ -1,4 +1,4 @@
-# docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-sdxi:20261113.g379fbf6-sdxi.dfd76f2
+# docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-sdxi:20261209.gf1eefd7-sdxi.fc99487
 Usage: rocm-sdxi [options]
 
   -s, --socket PATH   Unix socket path (default: /tmp/vfio-user-rocm-sdxi.sock)

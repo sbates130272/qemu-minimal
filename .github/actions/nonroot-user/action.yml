@@ -97,9 +97,12 @@ runs:
         # preflight -- which reports it correctly but about the wrong
         # process, and only after an image pull. Both of these failed on the
         # first run of this.
+        # Opened, not asked about with the `test` command: the job image's
+        # coreutils `test` (Ubuntu 26.04) answered no for a device this user
+        # reaches through a supplementary group.
         if [ -c /dev/kvm ]; then
           setpriv --reuid "$UID_WANT" --regid "$UID_WANT" --init-groups \
-            test -r /dev/kvm -a -w /dev/kvm \
+            bash -c 'exec 3<>/dev/kvm' \
             || { echo "::error::uid $UID_WANT cannot open /dev/kvm (gid $(stat -c %g /dev/kvm))"; exit 1; }
           echo "  /dev/kvm is read-write for $CI_USER"
         fi

@@ -993,9 +993,100 @@ class TestNVMeVram(unittest.TestCase):
             _plan(extra + self._FORK)
         self.assertNotIn("<vm-nvme-vram>", err.getvalue())
 
-    def test_the_default_fleet_sets_it(self):
-        text = (REPO_ROOT / "qemu/compose/rocm-golden/docker-compose.yml").read_text()
-        self.assertEqual(text.count("--nvme-vram-dev"), 2)
+    def test_no_shipped_fleet_sets_it_any_more(self):
+        """The property is the fork QEMU's, and no current image has it.
+
+        The peer-mmio QEMU the fleets pin reads from its NVMe into a GPU
+        BAR at hundreds of MB/s with no option.
+        """
+        for stack in sorted((REPO_ROOT / "qemu/compose").iterdir()):
+            text = (stack / "docker-compose.yml").read_text()
+            with self.subTest(stack=stack.name):
+                self.assertNotIn("--nvme-vram-dev", text)
+                self.assertNotIn("--pci-mmio-bridge", text)
+
+
+class TestPeerMmio(unittest.TestCase):
+    """<vm-peer-mmio>: x-peer-mmio=on on every vfio-user device."""
+
+    _PEER = ("<qemu-ref>example/qemu-libvfio-user-peer-mmio:"
+             f"{_STAMP}-qemu.9ff9d82-{_VFU}</qemu-ref>")
+
+    def _render(self, extra: str) -> str:
+        with contextlib.redirect_stderr(io.StringIO()):
+            return gen_compose.render_compose(_plan(extra), ["fleet.xml"], "0" * 64)
+
+    def test_absent_by_default(self):
+        self.assertNotIn("--peer-mmio", self._render(""))
+
+    def test_it_is_a_flag_on_every_guests_run_vm(self):
+        out = self._render("<vm-count>2</vm-count>"
+                           "<vm-peer-mmio>true</vm-peer-mmio>" + self._PEER)
+        self.assertEqual(out.count("          --peer-mmio \\\n"), 2)
+
+    def test_a_qemu_that_is_not_the_peer_mmio_image_is_warned_about(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            _plan("<vm-peer-mmio>true</vm-peer-mmio>")
+        self.assertIn("<vm-peer-mmio>", err.getvalue())
+        self.assertIn("not the peer-mmio QEMU image", err.getvalue())
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            _plan("<vm-peer-mmio>true</vm-peer-mmio>" + self._PEER)
+        self.assertNotIn("<vm-peer-mmio>", err.getvalue())
+
+    def test_the_images_name_says_which_qemu_it_is(self):
+        peer = gen_compose.pins_peer_mmio_qemu
+        self.assertTrue(peer("r/batesste-ci-images-ubuntu-qemu-libvfio-user-"
+                             "peer-mmio:20261209.gf1eefd7-qemu.9ff9d82"))
+        self.assertTrue(peer("host:5000/r/q-peer-mmio@sha256:" + "0" * 64))
+        self.assertFalse(peer("r/batesste-ci-images-ubuntu-qemu-libvfio-user:"
+                              "20261209.gf1eefd7-qemu11.1.4-vfu.9d0916c"))
+        self.assertFalse(peer("r/qemu:peer-mmio"))
+
+    def test_whether_a_fleets_devices_reach_each_other(self):
+        from qemu_tool.fleet_xml import FleetConfig
+        reach = gen_compose.devices_reach_each_other
+        peer = "r/qemu-libvfio-user-peer-mmio:1"
+        self.assertTrue(reach(FleetConfig(qemu_ref=peer, vm_peer_mmio=True)))
+        # The image without the setting, and the setting without the image.
+        self.assertFalse(reach(FleetConfig(qemu_ref=peer)))
+        self.assertFalse(reach(FleetConfig(qemu_ref="r/qemu-libvfio-user:1",
+                                           vm_peer_mmio=True)))
+        # The fork QEMU did it for every device, with no setting.
+        self.assertTrue(reach(FleetConfig(
+            qemu_ref="r/qemu-libvfio-user-sbates-fork:1")))
+
+    def test_every_shipped_stack_has_it(self):
+        for stack in sorted((REPO_ROOT / "qemu/compose").iterdir()):
+            text = (stack / "docker-compose.yml").read_text()
+            with self.subTest(stack=stack.name):
+                self.assertEqual(text.count("--peer-mmio"),
+                                 text.count("-m qemu_tool run-vm"))
+
+    def test_run_vm_puts_the_property_on_each_device(self):
+        from qemu_tool import run_vm
+        on = run_vm._vfio_user_dev_json("/run/vfu/ernic-1.sock", "vfur0", True)
+        off = run_vm._vfio_user_dev_json("/run/vfu/ernic-1.sock", "vfur0")
+        import json as _json
+        self.assertIs(_json.loads(on)["x-peer-mmio"], True)
+        self.assertNotIn("x-peer-mmio", _json.loads(off))
+
+    def test_a_qemu_without_the_property_is_left_alone_with_a_note(self):
+        from qemu_tool import run_vm
+        from qemu_tool.caps import QemuCaps
+        from qemu_tool.config import VMConfig
+        cfg = VMConfig(vm_name="x", peer_mmio=True)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertFalse(run_vm._peer_mmio(
+                cfg, QemuCaps(probed=True, has_peer_mmio=False)))
+        self.assertIn("--peer-mmio left off", err.getvalue())
+        self.assertTrue(run_vm._peer_mmio(
+            cfg, QemuCaps(probed=True, has_peer_mmio=True)))
+        # A dry run with no binary: the command printed is the one asked for.
+        self.assertTrue(run_vm._peer_mmio(cfg, QemuCaps()))
+        self.assertFalse(run_vm._peer_mmio(VMConfig(vm_name="x"), QemuCaps()))
 
 
 class TestNVMeBlockSize(unittest.TestCase):
@@ -2315,7 +2406,7 @@ class TestDevices(unittest.TestCase):
                 _plan(body)
             self.assertIn(want, str(ctx.exception))
 
-    _DOORBELL = ("<doorbell-image>example/vfu:vfu.1</doorbell-image>"
+    _DOORBELL = ("<doorbell-image>example/vfu:feat-vfu-doorbell</doorbell-image>"
                  "<ernic-tap>false</ernic-tap>")
     _DOORBELL_DEVICES = ("<devices><server type='ernic' id='n'/>"
                          "<server type='rocjitsu' id='g'/>{}</devices>")
@@ -2330,7 +2421,7 @@ class TestDevices(unittest.TestCase):
         for n in (1, 2):
             for role in ("ringee", "ringer"):
                 s = svc[f"vfu-{role}-{n}"]
-                self.assertEqual(s["image"], "example/vfu:vfu.1")
+                self.assertEqual(s["image"], "example/vfu:feat-vfu-doorbell")
                 self.assertEqual(s["command"], [
                     "/opt/vfu/vfu-doorbell", "--role", role,
                     "--socket", f"/run/vfu/vfu-{role}-{n}.sock"])
@@ -2351,12 +2442,40 @@ class TestDevices(unittest.TestCase):
             self.assertTrue(line.strip().endswith(
                 f'/run/vfu/vfu-ringee-{n}.sock,/run/vfu/vfu-ringer-{n}.sock"'), line)
 
-    def test_the_doorbell_image_is_not_held_to_qemus_libvfio_user(self):
-        # Its tag names no vfu.<sha> (rocm-xio's CI tags by commit), so there
-        # is nothing for render time to compare with QEMU's.
+    def test_the_doorbell_image_is_held_to_qemus_libvfio_user_when_it_names_one(self):
+        """The batesste-ci-images build's tag ends vfu.<sha>; rocm-xio's own
+
+        CI tag named none, and there is then nothing to compare.
+        """
+        devices = self._DOORBELL_DEVICES.format(
+            "<server type='vfu-ringee' id='e'/>")
         with contextlib.redirect_stderr(io.StringIO()):
-            _plan(self._DOORBELL.replace("vfu.1", "vfu.0000000")
-                  + self._DOORBELL_DEVICES.format("<server type='vfu-ringee' id='e'/>"))
+            _plan(self._DOORBELL + devices)
+            _plan(self._DOORBELL.replace(
+                "feat-vfu-doorbell", f"{_STAMP}-xio.edb4ab6-{_VFU}") + devices)
+        with self.assertRaises(SystemExit) as ctx, \
+                contextlib.redirect_stderr(io.StringIO()):
+            _plan(self._DOORBELL.replace(
+                "feat-vfu-doorbell", f"{_STAMP}-xio.edb4ab6-vfu.0000000")
+                + devices)
+        self.assertIn("libvfio-user revisions differ", str(ctx.exception))
+        self.assertIn("<doorbell-image>", str(ctx.exception))
+
+    def test_an_spdk_image_with_no_vfu_is_held_to_the_fleets_stamp(self):
+        """<stamp>-spdk.<sha>: the form since the fork images went."""
+        devices = ("<devices><server type='ernic' id='n'/>"
+                   "<server type='rocjitsu' id='g'/>"
+                   "<server type='spdk' id='s'/></devices>"
+                   "<ernic-tap>false</ernic-tap>")
+        with contextlib.redirect_stderr(io.StringIO()):
+            _plan(f"<spdk-image>example/spdk:{_STAMP}-spdk.5e718ba"
+                  "</spdk-image>" + devices)
+        with self.assertRaises(SystemExit) as ctx, \
+                contextlib.redirect_stderr(io.StringIO()):
+            _plan("<spdk-image>example/spdk:20990101.g0000000-spdk.5e718ba"
+                  "</spdk-image>" + devices)
+        self.assertIn("do not share one build stamp", str(ctx.exception))
+        self.assertIn("<spdk-image>", str(ctx.exception))
 
     def test_the_network_legend_names_the_doorbell_only_where_there_is_one(self):
         out = self._render(self._DOORBELL + self._DOORBELL_DEVICES.format(
@@ -2547,7 +2666,11 @@ class TestDevices(unittest.TestCase):
                     self.assertIsNotNone(line, f"--{name} not in {kind} --help")
                     # A flag is followed by its description, far to the
                     # right or on the next line; a value by a metavar.
-                    takes = bool(_re.match(r"\s[A-Z][A-Z|]*(\s|$)", line.group(1)))
+                    # A metavar is upper case (VALUE) or in angle brackets
+                    # (<id>), the form rocjitsu's help has taken since
+                    # c1beef0.
+                    takes = bool(_re.match(
+                        r"\s(?:[A-Z][A-Z|]*|<[^>]+>)(\s|,|$)", line.group(1)))
                     self.assertEqual(takes, shape != "flags", name)
         for backend in fleet_xml.BACKEND_TYPES:
             self.assertRegex(

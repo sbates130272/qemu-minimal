@@ -81,8 +81,12 @@ def FleetXml_spdk(path) -> str:
 
 
 class SpdkImage(unittest.TestCase):
-    """The SPDK server is exempt from the fleet stamp, as the SDXI server
-    is. What it is held to is QEMU's libvfio-user."""
+    """The SPDK server is held to QEMU's libvfio-user.
+
+    By the vfu.<sha> in its tag when it has one. A tag with none is held to
+    QEMU's build stamp instead: an image of the same batesste-ci-images
+    build was built against that build's libvfio-user.
+    """
 
     def test_its_vfu_is_the_one_qemu_was_built_against(self):
         import xml.etree.ElementTree as ET
@@ -96,8 +100,13 @@ class SpdkImage(unittest.TestCase):
             found += 1
             qemu = root.findtext(f"{ns}qemu-ref")
             want = re.search(r"vfu\.[a-f0-9]+", qemu).group(0)
-            self.assertRegex(spdk.rsplit(":", 1)[1], SPDK_RE, path.name)
-            self.assertIn(want, spdk, path.name)
+            tag = spdk.rsplit(":", 1)[1]
+            self.assertRegex(tag, SPDK_RE, path.name)
+            if "vfu." in tag:
+                self.assertIn(want, tag, path.name)
+            else:
+                stamp = qemu.rsplit(":", 1)[1].split("-", 1)[0]
+                self.assertEqual(tag.split("-", 1)[0], stamp, path.name)
         # The xio fleet and the storage fleet, which name one image.
         self.assertEqual(found, 2)
 
@@ -122,13 +131,18 @@ LEGACY_GUEST_REPO = "docker.io/sbates130272/qemu-tool-rocm-golden"
 BACKING_RE = re.compile(r"<backing-ref>([^<]*)</backing-ref>")
 PUBLISH_RE = re.compile(r"<publish-ref>([^<]+)</publish-ref>")
 
-# QEMU and the ernic server by repository: the stock images, which nothing
-# committed names any more, and the fork images, which everything does. The
-# stock name is the repository's whole last component, so the fork's own
-# name, which continues with -sbates-fork, is not a match for it.
-SERVER_REPO = r"batesste-ci-images-ubuntu-(?:qemu-libvfio-user|rocm-ernic)"
-STOCK_RE = re.compile(SERVER_REPO + r":[^\s\"'<]+")
-FORK_RE = re.compile(SERVER_REPO + r"-sbates-fork:[^\s\"'<]+")
+# QEMU and the ernic server by repository. Everything committed names the
+# peer-mmio QEMU, the one whose vfio-user devices can reach each other's
+# memory, and the ernic server of the same build. Nothing names the stock
+# QEMU, whose repository name is the peer-mmio one's without its last word,
+# nor an image of the fork that the peer-mmio QEMU replaced.
+_IMAGES = r"batesste-ci-images-ubuntu-"
+_TAG = r":[^\s\"'<]+"
+STOCK_RE = re.compile(
+    _IMAGES + r"(?:qemu-libvfio-user" + _TAG
+    + r"|[a-z0-9-]+-sbates-fork" + _TAG + r")")
+FORK_RE = re.compile(
+    _IMAGES + r"(?:qemu-libvfio-user-peer-mmio|rocm-ernic)" + _TAG)
 # Where an image ref can be: the fleet files, the stacks generated from
 # them, the workflows (env values and job containers) and the actions.
 REF_GLOBS = ["qemu/stacks/*.xml", "qemu/compose/*/*.yml",
@@ -290,7 +304,10 @@ class ImageTagConsistency(unittest.TestCase):
 
 
 class ForkImages(unittest.TestCase):
-    """QEMU and the ernic server are the fork pair, everywhere."""
+    """QEMU is the peer-mmio image and the ernic server its build's, everywhere.
+
+    The names FORK_RE and "pair" are from when the pair was the fork's.
+    """
 
     def _files(self) -> list[Path]:
         return sorted(p for glob in REF_GLOBS for p in REPO.glob(glob)
@@ -315,8 +332,8 @@ class ForkImages(unittest.TestCase):
                     self.assertEqual(len(found), 1, found)
                     self.assertIsNotNone(
                         FORK_RE.search(found[0]),
-                        f"<{element}> {found[0]} is not the sbates-fork "
-                        "image")
+                        f"<{element}> {found[0]} is not the peer-mmio QEMU "
+                        "or the ernic server")
                 pair += found
             pairs[path.name] = tuple(pair)
         self.assertEqual(
@@ -345,18 +362,29 @@ class ForkImages(unittest.TestCase):
                 self.assertEqual(set(FORK_RE.findall(text)), fleet)
 
     def test_the_patterns_tell_the_two_apart(self):
-        stock = ("docker.io/sbates130272/batesste-ci-images-ubuntu-"
-                 "qemu-libvfio-user:20261112.gdca6903-qemu11.1.3-vfu.05bb5e5",
-                 "docker.io/sbates130272/batesste-ci-images-ubuntu-"
-                 "rocm-ernic:20261112.gdca6903-ernic.90434a2-vfu.05bb5e5")
-        for ref in stock:
+        images = "docker.io/sbates130272/batesste-ci-images-ubuntu-"
+        stock = images + ("qemu-libvfio-user:20261209.gf1eefd7-qemu11.1.4"
+                          "-vfu.9d0916c")
+        peer = images + ("qemu-libvfio-user-peer-mmio:20261209.gf1eefd7"
+                         "-qemu.9ff9d82-vfu.9d0916c")
+        ernic = images + "rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c"
+        self.assertIsNotNone(STOCK_RE.search(stock))
+        self.assertIsNone(FORK_RE.search(stock))
+        for ref in (peer, ernic):
             with self.subTest(ref=ref):
-                self.assertIsNotNone(STOCK_RE.search(ref))
-                self.assertIsNone(FORK_RE.search(ref))
-                fork = ref.replace(":2026", "-sbates-fork:2026")
-                self.assertIsNone(STOCK_RE.search(fork))
-                self.assertIsNotNone(FORK_RE.search(fork))
-        # rocjitsu and the SDXI server have no fork and are neither.
+                self.assertIsNone(STOCK_RE.search(ref))
+                self.assertIsNotNone(FORK_RE.search(ref))
+        # The fork's images are refused whichever they are.
+        for old in ("qemu-libvfio-user-sbates-fork:20261112.gdca6903"
+                    "-qemu.4cb9698-vfu.3719c3a",
+                    "rocm-ernic-sbates-fork:20261112.gdca6903-ernic.90434a2"
+                    "-vfu.3719c3a",
+                    "spdk-libvfio-user-sbates-fork:20261119.gc3dd883"
+                    "-spdk.18d1d8d-vfu.3719c3a"):
+            with self.subTest(ref=old):
+                self.assertIsNotNone(STOCK_RE.search(images + old))
+                self.assertIsNone(FORK_RE.search(images + old))
+        # rocjitsu and the SDXI server are neither.
         for ref in ("batesste-ci-images-ubuntu-rocm-rocjitsu:20261112.gdca6903"
                     "-rocjitsu.50be05a",
                     "batesste-ci-images-ubuntu-rocm-sdxi:20261113.g379fbf6"
@@ -368,12 +396,13 @@ class ForkImages(unittest.TestCase):
         text = (REPO / ".github/workflows"
                 / "qemu-minimal-image-tag-consistency.yml").read_text()
         for needle in ("STOCK_RE='batesste-ci-images-ubuntu-"
-                       "(qemu-libvfio-user|rocm-ernic):'",
+                       "(qemu-libvfio-user:|[a-z0-9-]+-sbates-fork:)'",
                        "FORK_RE='batesste-ci-images-ubuntu-"
-                       "(qemu-libvfio-user|rocm-ernic)-sbates-fork:'",
+                       "(qemu-libvfio-user-peer-mmio|rocm-ernic):'",
                        'if grep -rEn "$STOCK_RE" $SEARCH_DIRS; then',
                        'if [ "$fork_count" -ne 2 ]; then',
-                       "does not name the sbates-fork image"):
+                       "does not name the peer-mmio QEMU or the ernic "
+                       "server"):
             self.assertIn(needle, text)
         # One stamp for every ref but the SDXI server's, the fork's too.
         self.assertNotIn("grep -v 'sbates-fork'", text)
