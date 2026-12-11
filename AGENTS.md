@@ -3153,8 +3153,11 @@ is `feat/nvme-kv-ernic-rocjitsu` at `3f5a992`, that is the pin before this.
 - **The lane** is the storage lane's shape: `quick-start --flavor xio up`
   and `test --xio-test` in the fleet's QEMU image with `--in-network`, the
   `xio_fleet` network joined, `xio.md` in the step summary and the
-  `report-xio` artifact. Push to main on the stack's paths, daily, and by
-  dispatch; never on a pull request. No badge metrics and no site page.
+  `report-xio` artifact. Push to main on the stack's paths, daily, by
+  dispatch, and on a pull request that changes the xio fleet, its
+  playbook, the rocm-xio role or the workflow (not for a change to
+  qemu-tool alone). The concurrency group carries the ref, so a pull
+  request's run does not cancel main's. No badge metrics and no site page.
   `TheLane` holds it.
 
 **Seen**: on 2026-12-09, by hand in the xio guest at this commit, the six

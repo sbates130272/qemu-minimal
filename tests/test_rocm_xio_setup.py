@@ -830,12 +830,19 @@ class TheLane(unittest.TestCase):
         self.assertIn("--in-network", test["run"])
         self.assertNotIn("ansible-playbook", self.text)
 
-    def test_it_runs_on_main_daily_and_by_hand(self):
+    def test_it_runs_on_main_daily_by_hand_and_on_its_own_pull_requests(self):
         on = self.flow[True]
         self.assertEqual(on["push"]["branches"], ["main"])
         self.assertIn("schedule", on)
         self.assertIn("workflow_dispatch", on)
-        self.assertNotIn("pull_request", on)
+        # A pull request runs it only for the files this lane alone
+        # tests, never for every change to qemu-tool.
+        self.assertEqual(sorted(on["pull_request"]["paths"]), sorted([
+            "qemu/stacks/xio.xml", "ansible/playbooks/vm-xio.yml",
+            "ansible/playbooks/roles/rocm_xio_setup/**",
+            ".github/workflows/qemu-minimal-test-xio.yml"]))
+        # A pull request's run must not cancel main's.
+        self.assertIn("github.ref", self.flow["concurrency"]["group"])
         for path in ("qemu/stacks/xio.xml", "ansible/playbooks/vm-xio.yml",
                      "ansible/playbooks/roles/rocm_xio_setup/**",
                      ".github/workflows/qemu-minimal-test-xio.yml"):

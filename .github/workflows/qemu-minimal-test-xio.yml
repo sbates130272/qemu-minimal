@@ -33,6 +33,15 @@ on:
       - 'qemu/pyproject.toml'
       - '.github/actions/nonroot-user/action.yml'
       - '.github/workflows/qemu-minimal-test-xio.yml'
+  # On a pull request only when it changes what this lane alone tests: the
+  # xio fleet, its playbook, the rocm-xio role or this file. One guest, so
+  # it fits a runner; a change to qemu-tool itself is left to the push.
+  pull_request:
+    paths:
+      - 'qemu/stacks/xio.xml'
+      - 'ansible/playbooks/vm-xio.yml'
+      - 'ansible/playbooks/roles/rocm_xio_setup/**'
+      - '.github/workflows/qemu-minimal-test-xio.yml'
   # Daily at 03:00 MST, an hour after the storage report.
   schedule:
     - cron: '0 10 * * *'
@@ -42,7 +51,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: test-xio
+  group: test-xio-${{ github.ref }}
   cancel-in-progress: true
 
 env:
