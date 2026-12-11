@@ -67,6 +67,11 @@ GOLDEN_FLEET = REPO / "qemu/stacks/rocm-golden.xml"
 # of someone's own may still pin: no P2P DMA between vfio-user devices.
 STOCK_QEMU = ("docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-"
               "libvfio-user:20261112.gdca6903-qemu11.1.3-vfu.05bb5e5")
+# The QEMU the fleets pinned before the peer-mmio image: it handed every
+# vfio-user server the other devices' memory, and its NVMe had vram-dev.
+FORK_QEMU = ("docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-"
+             "libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698"
+             "-vfu.3719c3a")
 REPORT_SCRIPT = REPO / "scripts/generate-vm-report.sh"
 
 NVME_PLAY = "Test NVMe I/O on each guest"
@@ -328,7 +333,7 @@ class Switches(unittest.TestCase):
                 continue
             with self.subTest(fleet=fleet.name):
                 self.assertTrue(
-                    qs._pins_fork_qemu(qs.FleetXml.parse(fleet)),
+                    qs.devices_reach_each_other(qs.FleetXml.parse(fleet)),
                     qs.FleetXml.parse(fleet).qemu_ref)
         with contextlib.redirect_stderr(io.StringIO()) as err, \
              self.assertRaises(SystemExit):
@@ -555,13 +560,29 @@ class Refusals(unittest.TestCase):
             said = err.getvalue()
             self.assertTrue(said.startswith(
                 f"note: --rocm-rdma-mode dmabuf: <qemu-ref> is {STOCK_QEMU} "
-                f"in {overlay}, which is not the fork QEMU"), said)
+                f"in {overlay}, which is not the peer-mmio QEMU"), said)
             for needle in ("Expected to FAIL", "remote access error",
                            "reported as the known limitation",
                            "still exits non-zero",
-                           "Pin the fork <qemu-ref> and <ernic-ref>"):
+                           "Pin the <qemu-ref> of qemu/stacks/rocm-golden.xml",
+                           "<vm-peer-mmio>true</vm-peer-mmio>"):
                 self.assertIn(needle, said)
             self.assertEqual(said.count("\n"), 1)
+        # The right QEMU with the setting turned off is announced too, and
+        # blamed on the setting.
+        state, overlay = self._layered(
+            "<vm-peer-mmio>false</vm-peer-mmio>", rocm_rdma_test=True,
+            rocm_rdma_mode="dmabuf")
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            qs._check_optional_tests(state)
+        said = err.getvalue()
+        self.assertTrue(said.startswith(
+            "note: --rocm-rdma-mode dmabuf: <vm-peer-mmio> is not true "
+            f"in {overlay}"), said)
+        self.assertIn("Set <vm-peer-mmio>true</vm-peer-mmio>", said)
+        with tempfile.TemporaryDirectory() as tmp:
+            overlay, state = self._stock_state(
+                tmp, rocm_rdma_test=True, rocm_rdma_mode="dmabuf")
             # vram is announced on the stock fleet as on any other, once.
             state.rocm_rdma_mode = "vram"
             with contextlib.redirect_stderr(io.StringIO()) as err:
@@ -590,7 +611,7 @@ class Refusals(unittest.TestCase):
             self.assertEqual(err.getvalue(), "")
 
     def test_the_fork_is_told_by_the_repository_and_nothing_else(self):
-        fork = qs.FleetXml.parse(GOLDEN_FLEET).qemu_ref
+        fork = FORK_QEMU
         repo = fork.rsplit(":", 1)[0]
         for ref, want in ((fork, True),
                           (repo, True),
@@ -1253,9 +1274,10 @@ class Summary(unittest.TestCase):
         broken = self._failure(self._rdma_file(self.RDMA_KNOWN),
                                rocm_rdma_test=True, rocm_rdma_mode="dmabuf")
         self.assertIn("--rocm-rdma-test in mode dmabuf FAILED with the "
-                      "access error that is the known limitation of stock "
-                      "QEMU, and <qemu-ref> here is the fork (", broken)
-        self.assertIn("-sbates-fork:", broken)
+                      "access error that is the known limitation of a QEMU "
+                      "whose vfio-user devices cannot reach each other's "
+                      "memory, and this fleet's can (<qemu-ref> is ", broken)
+        self.assertIn("-peer-mmio:", broken)
         self.assertIn("a failure and not the limitation (rocm-golden-1 -> "
                       "rocm-golden-2): the buffer registers", broken)
         self.assertNotIn("not in a broken test", broken)
@@ -1683,7 +1705,10 @@ class Hipfile(unittest.TestCase):
         self.assertEqual(err.getvalue(), "")
         golden = qs.FleetXml.parse(GOLDEN_FLEET)
         self.assertGreaterEqual(min(golden.vm_nvme), 1)
-        self.assertIs(golden.vm_nvme_vram, True)
+        # No <vm-nvme-vram>: the peer-mmio QEMU's NVMe needs no option to
+        # read into a GPU BAR at hundreds of MB/s, and has none.
+        self.assertIs(golden.vm_nvme_vram, False)
+        self.assertTrue(qs.pins_peer_mmio_qemu(golden.qemu_ref))
 
     def test_a_fleet_with_no_nvme_namespace_is_refused(self):
         # <vm-nvme-vram> goes with it: gen-compose refuses the one without
@@ -1734,9 +1759,11 @@ class Hipfile(unittest.TestCase):
                       "playbook", said)
 
     def test_a_slow_stack_is_announced_and_not_refused(self):
-        """Without <vm-nvme-vram>, or on a QEMU that is not the fork, the
-        read works and is slow. A note on stderr, before anything starts."""
+        """On the fork QEMU without <vm-nvme-vram>, or on a QEMU that is
+        neither the fork nor the peer-mmio image, the read works and is
+        slow. A note on stderr, before anything starts."""
         state, overlay = self._layered(
+            f"<qemu-ref>{FORK_QEMU}</qemu-ref>"
             "<vm-nvme-vram>false</vm-nvme-vram>", hipfile_test=True)
         with contextlib.redirect_stderr(io.StringIO()) as err:
             qs._check_optional_tests(state)
@@ -1752,7 +1779,8 @@ class Hipfile(unittest.TestCase):
 
         # The element on, on stock QEMU: it has no effect there.
         state, overlay = self._layered(
-            f"<qemu-ref>{STOCK_QEMU}</qemu-ref>", hipfile_test=True)
+            f"<qemu-ref>{STOCK_QEMU}</qemu-ref>"
+            "<vm-nvme-vram>true</vm-nvme-vram>", hipfile_test=True)
         self.assertIs(state.fleet.vm_nvme_vram, True)
         with contextlib.redirect_stderr(io.StringIO()) as err:
             qs._check_optional_tests(state)
@@ -1760,7 +1788,8 @@ class Hipfile(unittest.TestCase):
         self.assertTrue(said.startswith("note: --hipfile-test: <qemu-ref> "
                                         f"is {STOCK_QEMU} in {overlay},"),
                         said)
-        for needle in ("not the fork QEMU", "-sbates-fork",
+        for needle in ("nor the fork QEMU", "-sbates-fork",
+                       "neither the peer-mmio QEMU",
                        "<vm-nvme-vram> has no effect here",
                        "11 to 13 MB/s", "The test still passes"):
             self.assertIn(needle, said)
@@ -2645,7 +2674,8 @@ class Docs(unittest.TestCase):
                        "makes a new filesystem on `/dev/nvme0n1` every run",
                        "unmounts it again whatever happens",
                        "refused, not formatted",
-                       "`<vm-nvme-vram>true`", "11 to 13 MB/s",
+                       "On the peer-mmio QEMU every shipped stack pins",
+                       "11 to 13 MB/s",
                        "`<vm-nvme>0`",
                        "a bare `fio` in a guest is still Ubuntu's",
                        "**This test has run on guests by hand, and in no "
@@ -2660,7 +2690,7 @@ class Docs(unittest.TestCase):
         for needle in ("/opt/fio-hipfile/bin/fio", '"not in this image"',
                        "nothing is built in the guest", "/dev/nvme0n1",
                        "is refused, not formatted", "<vm-nvme>",
-                       "<vm-nvme-vram>true", "11 to 13 MB/s",
+                       "on the peer-mmio QEMU", "11 to 13 MB/s",
                        "Off by default"):
             self.assertIn(needle, said)
         # Everything after v2.0.0, as for the other switches.
@@ -2711,8 +2741,8 @@ class Docs(unittest.TestCase):
         for needle in ("qemu-tool quick-start test --rocm-rdma-test",
                        "`--rocm-rdma-mode dmabuf`", "`--rocm-rdma-mode vram`",
                        "the form that passes on any QEMU",
-                       "The fork QEMU every shipped stack pins",
-                       "on a stack whose `<qemu-ref>` names it",
+                       "The peer-mmio QEMU every shipped stack pins",
+                       "`<vm-peer-mmio>true`", "on such a stack",
                        "which the image the fleet files pull has since",
                        "ib_write_bw with ROCm buffers (host-alloc)",
                        # Do we do that already: a play, and no switch.
@@ -2721,10 +2751,10 @@ class Docs(unittest.TestCase):
             self.assertIn(needle, section)
         for needle in ("stock QEMU", "/etc/perftest-rocm.json",
                        "Expected to fail", "Refused without",
-                       "which pin the fork QEMU", "<qemu-ref>"):
+                       "which pin the peer-mmio QEMU", "<qemu-ref>"):
             self.assertIn(needle, pages["man"])
         # dmabuf was "expected to fail on the default fleet" until the
-        # shipped fleets moved to the fork QEMU.
+        # shipped fleets moved to a QEMU that passes it.
         for name, text in pages.items():
             with self.subTest(page=name):
                 self.assertNotIn("which the default fleet does", text)

@@ -64,7 +64,7 @@ def build_command(cfg: VMConfig, caps: QemuCaps) -> list[str]:
     cmd += _pci_testdev_args(cfg)
     cmd += _pci_hostdev_args(cfg)
     cmd += _pci_mmio_bridge_args(cfg, caps)
-    cmd += _vfio_userdev_args(cfg)
+    cmd += _vfio_userdev_args(cfg, _peer_mmio(cfg, caps))
     # NVMe after vfio-user: QEMU resolves vram-dev= against already-declared
     # devices, so the vfio-user devices must come first on the command line.
     cmd += _nvme_args(cfg, caps)
@@ -580,7 +580,24 @@ def _pci_mmio_bridge_args(cfg: VMConfig, caps: QemuCaps) -> list[str]:
     ]
 
 
-def _vfio_user_dev_json(sock: str, bus: str | None) -> str:
+def _peer_mmio(cfg: VMConfig, caps: QemuCaps) -> bool:
+    """Whether the vfio-user devices get x-peer-mmio=on.
+
+    A QEMU that was not probed (a dry run with no binary) is taken to have
+    the property, so the command printed is the one asked for.
+    """
+    if not cfg.peer_mmio:
+        return False
+    if caps.probed and not caps.has_peer_mmio:
+        print(f"NOTE: --peer-mmio left off: '{qemu_binary(cfg)}' has no "
+              "x-peer-mmio property on vfio-user-pci, so one vfio-user "
+              "device cannot reach another's memory.", file=sys.stderr)
+        return False
+    return True
+
+
+def _vfio_user_dev_json(sock: str, bus: str | None,
+                        peer_mmio: bool = False) -> str:
     # rombar=0 suppresses the ROM BAR that vfio-user-pci would otherwise
     # advertise. x-msg-timeout raised from the 5000ms default: rocjitsu GPU
     # init (firmware loading, interrupt ring setup) can exceed 5 s.
@@ -588,14 +605,15 @@ def _vfio_user_dev_json(sock: str, bus: str | None) -> str:
     # device by qdev id (a link<pci-device> resolves by id, not path).
     dev_id = re.sub(r"[^A-Za-z0-9_.-]", "-", Path(sock).stem)
     bus_part = f'"bus":"{bus}",' if bus else ""
+    peer_part = '"x-peer-mmio":true,' if peer_mmio else ""
     return (
         f'{{"driver":"vfio-user-pci","id":"{dev_id}",{bus_part}"rombar":0,'
-        f'"x-msg-timeout":60000,'
+        f'{peer_part}"x-msg-timeout":60000,'
         f'"socket":{{"path":"{sock}","type":"unix"}}}}'
     )
 
 
-def _vfio_user_switch_args(cfg: VMConfig) -> list[str]:
+def _vfio_user_switch_args(cfg: VMConfig, peer: bool = False) -> list[str]:
     """Group the vfio-user devices under PCIe switches, in socket order.
 
     One `pcie-root-port` per switch off the root complex, an
@@ -644,7 +662,7 @@ def _vfio_user_switch_args(cfg: VMConfig) -> list[str]:
                 f"xio3130-downstream,id={port},bus=vfusw{s}"
                 f",chassis={chassis},slot={k},hotplug=off",
             ]
-            args += ["-device", _vfio_user_dev_json(sock, port)]
+            args += ["-device", _vfio_user_dev_json(sock, port, peer)]
     # Remainder devices on plain root ports, numbered after all switch ports.
     for j, sock in enumerate(remainder_socks):
         rp_id = num_switches + j
@@ -653,11 +671,11 @@ def _vfio_user_switch_args(cfg: VMConfig) -> list[str]:
             "-device",
             f"pcie-root-port,id=vfurp{rp_id},chassis={chassis},slot={rp_id},hotplug=off",
         ]
-        args += ["-device", _vfio_user_dev_json(sock, f"vfurp{rp_id}")]
+        args += ["-device", _vfio_user_dev_json(sock, f"vfurp{rp_id}", peer)]
     return args
 
 
-def _vfio_userdev_args(cfg: VMConfig) -> list[str]:
+def _vfio_userdev_args(cfg: VMConfig, peer: bool = False) -> list[str]:
     if not cfg.vfio_userdev:
         return []
     # Bind the shared memfd directly to the machine so the vfio-user server
@@ -687,7 +705,7 @@ def _vfio_userdev_args(cfg: VMConfig) -> list[str]:
             f"got {cfg.vfio_user_switch_width}."
         )
     if cfg.vfio_user_switch_width > 0:
-        args += _vfio_user_switch_args(cfg)
+        args += _vfio_user_switch_args(cfg, peer)
     else:
         for j, sock in enumerate(cfg.vfio_userdev, start=1):
             # On the root complex by default. q35 IS a PCIe machine, but a device
@@ -703,7 +721,7 @@ def _vfio_userdev_args(cfg: VMConfig) -> list[str]:
                     f"pcie-root-port,id=vfur{j},chassis={j},slot={j}",
                 ]
                 bus = f"vfur{j}"
-            args += ["-device", _vfio_user_dev_json(sock, bus)]
+            args += ["-device", _vfio_user_dev_json(sock, bus, peer)]
 
     return args
 

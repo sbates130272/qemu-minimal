@@ -397,7 +397,7 @@ The ansible configure-and-test step does not run for this flavor.
 .B xio
 One VM for rocm\-xio development: 2 gfx1250 GPUs, two rocm\-ernic NICs (one
 on the loopback backend, one serving NVMe\-oF with a block and a KV
-namespace), an NVMe behind the fork QEMU's pci\-mmio\-bridge and an SPDK
+namespace), an emulated NVMe and an SPDK
 NVMe\-KV controller, driven by the bundled
 .IR qemu/stacks/xio.xml .
 Its
@@ -617,13 +617,10 @@ the bench runs as the login user. Refused before anything is started on a
 fleet whose
 .B <vm\-nvme>
 is 0, naming the element, and for a flavor that runs no playbook. The rate
-depends on the stack: with
-.B <vm\-nvme\-vram>true
-on the fork QEMU the emulated NVMe maps the GPU's memory and the read runs
-at hundreds of MB/s; without it the read still passes, at 11 to 13 MB/s as
-measured, and
-.B quick\-start
-says so on standard error before it starts anything. A pass prints one line
+depends on the QEMU: on the peer\-mmio QEMU the shipped stacks pin, the
+emulated NVMe reaches the GPU's memory and the read runs at hundreds of
+MB/s; on a QEMU that cannot, the read still passes, at 11 to 13 MB/s as
+measured. A pass prints one line
 a guest,
 .RI \(dq name ": hipFile read " rate " MB/s (" bytes " bytes, verified); fio " rate " MB/s\(dq,"
 and the same result is in that guest's summary and in the report. Only
@@ -683,12 +680,13 @@ the validator: everything but the NIC reaching the GPU's own memory.
 .B dmabuf
 VRAM registered as a dma\-buf
 .RB ( \-\-use_rocm_dmabuf ).
-Passes on the stacks qemu\-tool ships, which pin the fork QEMU: it hands
-the NIC's server the GPU's memory.
+Passes on the stacks qemu\-tool ships, which pin the peer\-mmio QEMU and set
+.BR <vm\-peer\-mmio> :
+the NIC's server can then reach the GPU's memory.
 .B Expected to fail
 on a stack whose
 .B <qemu\-ref>
-names stock QEMU: the buffer registers, the NIC's server then cannot read
+names stock QEMU, or that leaves the element off: the buffer registers, the NIC's server then cannot read
 the GPU's memory, and the first work request ends in a remote access error.
 .B quick\-start
 says so before it starts anything when the fleet does not pin the fork.
@@ -1010,7 +1008,8 @@ not to null_blk devices or a literal
 .B \-\-nvme
 argument. Left off, with no message, when the QEMU binary has no
 .B vram\-dev=
-property; only the fork QEMU has it. In a generated stack it is set for
+property; the peer\-mmio QEMU the shipped fleets pin has none, and no
+shipped fleet asks for it. In a generated stack it is set for
 each guest by
 .BR <vm\-nvme\-vram> ;
 .B run\-vm
@@ -1046,6 +1045,12 @@ May be repeated or comma-separated.
 .TP
 .B \-\-pci\-mmio\-bridge
 Add a PCI-to-PCI bridge for extended MMIO window.
+.TP
+.B \-\-peer\-mmio
+Let each vfio\-user device reach the others' memory, by setting
+x\-peer\-mmio=on on every vfio\-user\-pci device. It is what lets an emulated
+NIC read and write an emulated GPU's memory. It needs a QEMU that has the
+property; on one that does not it is left off, with a note.
 .TP
 .BI \-\-data\-nic\-queues " N"
 Number of virtio-net queues for the data NIC (default: 0, single-queue).
@@ -1454,7 +1459,7 @@ switches.
 .B xio
 .I qemu/stacks/xio.xml
 \(em one guest for rocm\-xio: 2 GPUs, an ernic on the loopback backend and
-one serving NVMe\-oF, an NVMe behind pci\-mmio\-bridge and an SPDK NVMe\-KV
+one serving NVMe\-oF, an emulated NVMe and an SPDK NVMe\-KV
 controller.
 .TP
 .B storage
@@ -1631,7 +1636,8 @@ well.
 .B gen\-compose
 warns when
 .B <qemu\-ref>
-is not the fork QEMU, on which the option is left off with no error.
+names a QEMU known to lack the property, on which the option is left off
+with no error.
 Read by the generator only. Default: false.
 .TP
 .BR <p4\-enable> ", " <p4\-guest\-scope> ", " <p4\-program>
@@ -3001,14 +3007,18 @@ Devices
 .BR <sdxi\-per\-vm> ,
 .BR <vm\-pcie\-switch\-width> ,
 .BR <vm\-nvme\-vram> ,
-.BR <rocjitsu\-config>
-and
+.BR <rocjitsu\-config> ,
+.BR <vm\-peer\-mmio> ,
+a boolean that lets each guest's vfio\-user devices reach one another's
+memory (x\-peer\-mmio=on), which a NIC reading GPU memory needs and which
+every shipped fleet sets; it needs the peer\-mmio QEMU image; and
 .BR <vm\-pci\-mmio\-bridge> ,
-a boolean that gives every guest the fork QEMU's
+a boolean that gives every guest a
 .B pci\-mmio\-bridge
 device for its emulated NVMe, which rocm\-xio uses. It is refused with
 .B <vm\-nvme>
-of 0 or less, needs the fork QEMU, and is for generated stacks only:
+of 0 or less, needs a QEMU that has the device (the peer\-mmio QEMU the
+shipped fleets pin has none), and is for generated stacks only:
 .B run\-vm \-\-xml
 does not get it.
 .TP

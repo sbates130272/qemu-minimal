@@ -712,7 +712,7 @@ the XSD has a bullet of its own.
   with one repeated (267 documents, all three answers), every decimal
   digit Python knows in a single integer, an integer one digit past
   `int()`'s limit, and 400 generated addresses. **Every flat setting is
-  held to its kind, whether or not a document sets it**: 26 of the 84 are
+  held to its kind, whether or not a document sets it**: 27 of the 85 are
   in no listed document and no shipped file, and typing one of those as
   another kind, in either renderer, used to pass the suite. One test reads
   each setting's declaration in both rendered schemas (`kind.<kind>` and
@@ -2821,6 +2821,106 @@ container's `anon` is **not** fleet memory — it was 2.0 GiB across all 32,
 `memory.current` folds in qcow2 page cache, so it overstates: it answers
 "what can the host not reclaim cheaply", not "how much RAM do the guests
 hold". `qemu-tool list --summary` reports the shmem figure and labels it.
+
+## The peer-mmio image set
+
+**Every fleet and workflow is on the batesste-ci-images build
+`20261209.gf1eefd7` since 2026-12-09, and there is no fork pair any more.**
+The owner's decision ("pin the peer-mmio for all"). Where this file says
+"the fork QEMU", "the fork pair", `-sbates-fork`, `<vm-nvme-vram>` on the
+default fleet or `<vm-pci-mmio-bridge>` on xio, it describes the stacks
+before this, and what was measured on them.
+
+| Image | Ref |
+|---|---|
+| QEMU | `...-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c` |
+| NIC server | `...-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c` |
+| rocjitsu | `...-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0` |
+| SDXI | `...-ubuntu-rocm-sdxi:20261209.gf1eefd7-sdxi.fc99487` |
+| SPDK | `...-ubuntu-spdk:20261209.gf1eefd7-spdk.5e718ba` (upstream SPDK; the tag names no `vfu`) |
+| vfu-doorbell | `...-ubuntu-vfu-doorbell:20261209.gf1eefd7-xio.edb4ab6-vfu.9d0916c` |
+
+- **`<vm-peer-mmio>` is what the fork's region-fd patch was.** A flat
+  sparse boolean (`vm_peer_mmio`); the generator renders `--peer-mmio` on
+  each `qemu-N`'s `run-vm`, which adds `"x-peer-mmio":true` to every
+  vfio-user device (`run_vm._vfio_user_dev_json`). `caps.has_peer_mmio`
+  asks the binary (`-device vfio-user-pci,help`) and the property is left
+  off when it has none. Every shipped fleet sets it.
+  `gen_compose.devices_reach_each_other(cfg)` is the one answer to "can
+  the NIC read GPU memory here": the fork by its name, or the peer-mmio
+  image (`pins_peer_mmio_qemu`, repository ending `-peer-mmio`) with the
+  element. `quick-start`'s dmabuf note and `_rocm_rdma_failure` read it.
+  `_check_peer_mmio` warns on the element with any other QEMU.
+- **That QEMU has no NVMe `vram-dev` and no `pci-mmio-bridge`.** So
+  `rocm-golden.xml` lost `<vm-nvme-vram>` and `xio.xml`
+  `<vm-pci-mmio-bridge>`. Both elements, their flags and their checks
+  stay, for a QEMU that has them. hipFile's direct path is fast without
+  the option there.
+- **Nothing committed may name the fork pair or the stock QEMU of this
+  build** (`qemu-libvfio-user` with no `-peer-mmio`):
+  `tests/test_image_tag_consistency.py` and the `Image Tag Consistency`
+  workflow were rewritten for that. A fleet of your own that names the
+  `-sbates-fork` images still renders.
+- **SPDK's tag has no `vfu.<sha>`**, so `_check_image_coherence` holds it
+  to the fleet's stamp instead; a tag that has one is still compared with
+  QEMU's. The doorbell image's `vfu` is compared when the tag names one.
+- **The doorbell servers are a batesste-ci-images image now**, not one
+  rocm-xio's CI builds; `qemu/overlays/vfu-doorbell.xml` names it. "The
+  vfu-doorbell overlay" describes the old source.
+- **The guest pins moved with the servers**: `ernic_source_pin` is
+  `2bf1d19...` and `sdxi_source_pin` `fc99487...`. Both commits are on
+  personal branches of their repositories
+  (`users/stebates/dma-register-store-by-message`,
+  `users/stebates/emulation-sdxi`), which a rebase would orphan.
+- **`<backing-ref>` is `qemu-tool-qcow-images:rocm-golden-20261209.g44200ca`**
+  in all five fleets, the first image in the new repository: the mainline
+  kernel, the networkd udev rule, and the pins main had at `44200ca`
+  (`90434a2`, `dfd76f2`). That is behind the servers, so each fleet sets
+  `<image-allow-guest-lag>true`; remove it with the `<backing-ref>` move
+  that follows the first publish from this change. **No bake has run at
+  the new pins.**
+- **The workflows install with `uv`**: the job image has uv 0.13.13 and
+  sets `UV_TOOL_DIR=/opt/uv-tools` and `UV_TOOL_BIN_DIR=/usr/local/bin`.
+  `uv tool install --force ./qemu` there replaces the image's own
+  `/opt/qemu-tool` copy on PATH and runs as uid 1000 (tried in the image
+  with `docker run`). The spell-check workflow, on a bare runner, still
+  uses `pipx`.
+
+**Run, 2026-12-09, the dev host, by hand, this tree's tool**, each one
+run:
+
+| Stack and guest | Result |
+|---|---|
+| default fleet, guests of `20261202.gfa32148` | every test passes; dma-buf RDMA 659.67 MiB/s validated; hipFile 731 to 1049 MB/s |
+| default fleet, guests of `rocm-golden-20261209.g44200ca`, `test --sdxi-test --p4-test --hipfile-test --rocm-rdma-test --rocm-rdma-mode dmabuf` | exit 0, ok=134 and ok=100, failed=0: ernic 1 moved 65,536,000 bytes; NVMe 162.0/160.0 and 164.0/161.0 MiB/s; SDXI verified; P4 fp8 206.6 MB/s; hipFile 828.4 and 851.4 MB/s verified, fio 1048.6 and 1100.1 MB/s; `rocm rdma: pass, mode dmabuf`, 473.10 MiB/s, 58720256 bytes validated |
+| the same fleet without `<vm-peer-mmio>` | dma-buf RDMA fails with the remote access error; hipFile still fast |
+| storage flavor, guests of `20261202.gfa32148` | 13 of 13 |
+| xio flavor `--xio-test`, rocm-xio `3f5a992` and `edb4ab6` | passes; rocm-xio `main` (`3869a9f`) does not link there (`ld.lld` aborts, ROCm 10.2) |
+
+**rocm-xio's own tests in the xio guest**, rocm-xio `edb4ab6`, built with
+the role's options (`GDA_ERNIC` and `GDA_IONIC` off):
+
+- `xio-tester test-ep`, plain, `--verify`, `--doorbell`, both, four
+  threads, and on the second GPU: all pass.
+- `ctest -LE hardware` in the role's build tree after `cmake --build` of
+  every target: 75 of 76 pass, among them the SDMA and NVMe examples
+  (`example-sdma-ep-p2p`, `example-sdma-ep-bench`, `example-nvme-ep-info`).
+  The one failure is `test-rocm-xio-check`, a script test, with no output.
+- `rdma-ep --provider rocm-ernic --loopback` fails at queue creation:
+  `No DV library available`, then `ibv_create_qp_ex failed (errno=22)`.
+  That is the build: the role turns no RDMA provider on.
+- `sdma-ep p2p` by hand: `No valid SDMA engine found for GPU pair 0 -> 1`.
+- **The hardware-labelled NVMe smoke tests against the emulated NVMe hang
+  the guest's GPU**: the first one logs `[gfxhub0] no-retry page fault`,
+  `xio-tester` is left a zombie with threads in the kernel, and ctest
+  never returns. The owner's diagnosis: an atomic instruction of the
+  gfx1250 ISA in the emulator, a rocjitsu matter and not this stack's. A
+  lane must not run those until it is fixed.
+
+**Not run**: a bake at the new pins; `helios-tray` and `mi355x-server`;
+the vfu-doorbell rig with the new image; the storage and xio flavors on
+the new guest image; guests at 4 vCPU; and any lane, the uv installs
+among them.
 
 ## The xio stack
 
@@ -9911,11 +10011,11 @@ interfaces.
   private names off (`filters: ["!^_"]`); members in source order;
   signatures separate, with annotations; source on.
   `show_if_no_docstring: true`, so a public function with no docstring is
-  listed with its signature and source: 48 of the 159 public top-level
+  listed with its signature and source: 48 of the 161 public top-level
   functions and classes have none, and `caps`, `cli`, `list_vms`, `qcow`
   and `shutdown` would otherwise show no member at all. Module constants and
   dataclass fields are listed for the same reason, which is what makes
-  `FleetConfig` 85 entries long. `tests/test_api_docs.py` holds those
+  `FleetConfig` 86 entries long. `tests/test_api_docs.py` holds those
   three numbers, and the count of pages, to the tree.
 - **Nothing is silenced.** The build is `--strict` and logs no warning;
   no griffe or mkdocs message is filtered.

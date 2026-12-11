@@ -1,4 +1,4 @@
-# docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic-sbates-fork:20261112.gdca6903-ernic.90434a2-vfu.3719c3a
+# docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c
 Usage: rocm-ernic [OPTIONS]
 Options:
   -s, --socket PATH    Socket path (default: /tmp/vfio-user-rocm-ernic.sock)
@@ -30,6 +30,9 @@ Options:
                        1-64 (default: the profile's queues.eth, 4).
                        Beats every profile; the guest uses at most
                        one per vCPU.
+      --cmb            Give the device an 8 MB Controller Memory Buffer
+                       (BAR4) the driver may put queues in. Without it
+                       (the default), every queue is in guest memory.
       --inject FAULT   Inject a fault (repeatable), as 'SITE: PATTERN effect EFFECT'
                        e.g. 'stats_vals: every 100 effect fail status eio'
                        Patterns: every N, after N [count M], burst N every M,

@@ -4,7 +4,7 @@
 # Regenerate after changing qemu/stacks/storage.xml:
 #   qemu-tool gen-compose --xml qemu/stacks/storage.xml
 #
-# xml-sha256: 027276a1cbef90c8a841a76152eadb435abf812100a332172ff78f19d15f4fb9  # pre-commit: ignore
+# xml-sha256: 87cc4ef511a0269539cf29f7a046005a1ec82ea8893b98ce68ab0503207a37e8  # pre-commit: ignore
 
 x-logging: &logging
   driver: json-file
@@ -13,7 +13,7 @@ x-logging: &logging
     max-file: "3"
 
 x-ernic-common: &ernic-common
-  image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic-sbates-fork:20261112.gdca6903-ernic.90434a2-vfu.3719c3a"
+  image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c"
   logging: *logging
   stop_signal: SIGKILL
   user: "${CONTAINER_USER:?set CONTAINER_USER=<uid>:<gid>}"
@@ -30,7 +30,7 @@ x-ernic-common: &ernic-common
     - ernic-stats:/run/ernic-stats
 
 x-qemu-common: &qemu-common
-  image: "docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698-vfu.3719c3a"
+  image: "docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c"
   logging: *logging
   volumes:
     - vfu-sockets:/run/vfu:ro
@@ -166,7 +166,7 @@ services:
   # ---- VM 1 GPU (gpu0) ----
   rocjitsu-1:
     <<: *ernic-common
-    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261112.gdca6903-rocjitsu.50be05a"
+    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0"
     networks:
       fleet:
         ipv4_address: 172.31.2.1
@@ -187,7 +187,7 @@ services:
   # ---- VM 1 SDXI (sdxi0) ----
   sdxi-1:
     <<: *ernic-common
-    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-sdxi:20261113.g379fbf6-sdxi.dfd76f2"
+    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-sdxi:20261209.gf1eefd7-sdxi.fc99487"
     networks:
       fleet:
         ipv4_address: 172.31.4.1
@@ -206,7 +206,7 @@ services:
   # ---- VM 2 SDXI (sdxi0) ----
   sdxi-2:
     <<: *ernic-common
-    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-sdxi:20261113.g379fbf6-sdxi.dfd76f2"
+    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-sdxi:20261209.gf1eefd7-sdxi.fc99487"
     networks:
       fleet:
         ipv4_address: 172.31.4.2
@@ -225,7 +225,7 @@ services:
   # ---- VM 1 SPDK NVMe (nvme-kv) ----
   spdk-1:
     <<: *ernic-common
-    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-spdk-libvfio-user-sbates-fork:20261119.gc3dd883-spdk.18d1d8d-vfu.3719c3a"
+    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-spdk-libvfio-user:20261209.gf1eefd7-spdk.5e718ba"
     networks:
       fleet:
         ipv4_address: 172.31.5.1
@@ -284,7 +284,7 @@ services:
           --extra-hostfwd "tcp::9100-:9100" \
           --extra-hostfwd "tcp::9879-:9879" \
           --nvme-size "8T" \
-          --nvme-vram-dev "rocjitsu-1" \
+          --peer-mmio \
           --vfio-userdev "/run/vfu/ernic-1-1.sock,/run/vfu/rocjitsu-1.sock,/run/vfu/ernic-1-2.sock,/run/vfu/ernic-1-3.sock,/run/vfu/sdxi-1.sock,/run/vfu/spdk-1/cntrl"
 
   # ---- VM 2: guest ernic IP 192.168.100.14 ----
@@ -322,6 +322,7 @@ services:
           --extra-hostfwd "tcp::9100-:9100" \
           --extra-hostfwd "tcp::9879-:9879" \
           --nvme-size "8T" \
+          --peer-mmio \
           --vfio-userdev "/run/vfu/ernic-2-1.sock,/run/vfu/sdxi-2.sock"
 
   # ---- metrics (opt-in: --profile metrics) ----

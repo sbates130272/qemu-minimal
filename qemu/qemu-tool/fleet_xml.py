@@ -582,6 +582,7 @@ class FleetConfig:
     # run-vm --pci-mmio-bridge: the fork QEMU's bridge device, which rocm-xio
     # uses to reach the emulated NVMe's queues from the GPU side.
     vm_pci_mmio_bridge: bool = False
+    vm_peer_mmio: bool = False
     vm_username: str = "ubuntu"
     vm_password: str = ""
     vm_filesystem: str = ""
@@ -1045,6 +1046,14 @@ _SECTIONS: tuple[_Section, ...] = (
                  "table made at one size is not found at the other, and XFS "
                  "or ext4 with blocks under 4096 made at 512 does not mount "
                  "at 4096"),
+        _Setting(
+            "vm-peer-mmio", "vm_peer_mmio", _BOOL, sparse=True,
+            help="Let each guest's vfio-user devices reach one another's "
+                 "memory, as a NIC reading GPU memory needs",
+            form="true or false; default false; sets x-peer-mmio=on on every "
+                 "vfio-user device and needs a QEMU that has the property, "
+                 "the peer-mmio image; on another QEMU run-vm leaves it off "
+                 "with a note"),
         _Setting(
             "vm-pci-mmio-bridge", "vm_pci_mmio_bridge", _BOOL, sparse=True,
             help="Give every guest the fork QEMU's pci-mmio-bridge device for "

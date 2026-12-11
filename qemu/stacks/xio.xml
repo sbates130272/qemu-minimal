@@ -33,14 +33,19 @@
   <publish-bind-addr>127.0.0.1</publish-bind-addr>
 
   <!-- The same fork pair, GPU server and guest as the other fleets. -->
-  <qemu-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698-vfu.3719c3a</qemu-ref>
-  <ernic-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic-sbates-fork:20261112.gdca6903-ernic.90434a2-vfu.3719c3a</ernic-ref>
-  <rocjitsu-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261112.gdca6903-rocjitsu.50be05a</rocjitsu-ref>
-  <backing-ref>docker.io/sbates130272/qemu-tool-rocm-golden:20261202.gfa32148</backing-ref>
+  <qemu-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c</qemu-ref>
+  <ernic-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c</ernic-ref>
+  <rocjitsu-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0</rocjitsu-ref>
+  <backing-ref>docker.io/sbates130272/qemu-tool-qcow-images:rocm-golden-20261209.g44200ca</backing-ref>
+  <!-- The guest <backing-ref> names was baked before <ernic-ref> and
+       <sdxi-image> moved to these commits, and no guest at the new pins can
+       exist until this change is on main and published.  Remove this with
+       the <backing-ref> move that follows that publish. -->
+  <image-allow-guest-lag>true</image-allow-guest-lag>
   <!-- Built against the libvfio-user the QEMU above is (vfu.3719c3a),
        which is what it is held to. Its build stamp is its own: like the
        SDXI server it is not held to the other servers' stamp. -->
-  <spdk-image>docker.io/sbates130272/batesste-ci-images-ubuntu-spdk-libvfio-user-sbates-fork:20261119.gc3dd883-spdk.18d1d8d-vfu.3719c3a</spdk-image>
+  <spdk-image>docker.io/sbates130272/batesste-ci-images-ubuntu-spdk-libvfio-user:20261209.gf1eefd7-spdk.5e718ba</spdk-image>
 
   <!-- The rocm-xio the guest builds. With neither element below, the
        role's own pinned branch and commit. To build another:
@@ -73,10 +78,13 @@
   <vm-vcpus>4</vm-vcpus>
   <vm-vmem>8192</vm-vmem>
   <vm-shm-size>12g</vm-shm-size>
-  <!-- QEMU's own NVMe, with ioeventfd and shadow doorbells off for the
-       bridge. -->
+  <!-- QEMU's own NVMe. -->
   <vm-nvme>1</vm-nvme>
-  <vm-pci-mmio-bridge>true</vm-pci-mmio-bridge>
+  <!-- Let each guest's vfio-user devices reach one another's memory
+       (x-peer-mmio=on, on the peer-mmio QEMU above).  It is what lets the
+       emulated NIC read and write the emulated GPU's memory; without it an
+       RDMA transfer on a GPU buffer fails at its first work request. -->
+  <vm-peer-mmio>true</vm-peer-mmio>
   <vm-vfio-user-root-port>true</vm-vfio-user-root-port>
   <!-- Two 256 GiB GPU BARs. -->
   <vm-cpu-phys-bits>42</vm-cpu-phys-bits>

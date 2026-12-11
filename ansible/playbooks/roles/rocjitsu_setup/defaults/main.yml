@@ -45,7 +45,7 @@ rocjitsu_setup_firmware_image: >-
   {{ rocjitsu_image
      | default(fleet_guest_rocjitsu_image | default(''), true)
      | default(lookup('env', 'ROCJITSU_IMAGE'), true)
-     | default('docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261112.gdca6903-rocjitsu.50be05a', true) }}
+     | default('docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0', true) }}
 
 # --generation rather than --config, so nothing depends on a config file
 # existing inside the rocjitsu container.

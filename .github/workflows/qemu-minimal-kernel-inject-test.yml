@@ -56,7 +56,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     container:
-      image: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698-vfu.3719c3a
+      image: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c
       # As quickstart-boot: the images directory at the same path in here and
       # on the host, the docker socket, and --pid=host so qemu-tool can see a
       # QEMU in a sibling container. /dev/kvm is also what the one boot in
@@ -84,7 +84,7 @@ jobs:
     - name: Install qemu-tool
       run: |
         set -eu
-        PIPX_BIN_DIR=/usr/local/bin pipx install --force ./qemu
+        UV_TOOL_BIN_DIR=/usr/local/bin uv tool install --force ./qemu
         RESOLVED=$(readlink -f "$(command -v qemu-tool)")
         echo "qemu-tool resolves to: $RESOLVED"
         case "$RESOLVED" in

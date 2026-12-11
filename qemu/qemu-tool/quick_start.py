@@ -59,7 +59,8 @@ from .config import VMConfig, kernel_problem
 from .fleet_xml import (
     NS_FLEET, FleetConfig, FleetXml, guest_names, guest_roles, servers_for,
 )
-from .gen_compose import FORK_MARK as _FORK_MARK, pins_fork_qemu
+from .gen_compose import (FORK_MARK as _FORK_MARK, devices_reach_each_other,
+                          pins_fork_qemu, pins_peer_mmio_qemu)
 from .gen_compose import run as gen_compose_run
 from .gen_vm import kernel_debs_problem, run as gen_vm_run
 from .ports import DEFAULT_SSH_PORT, is_loopback, port_bindable, reach_name
@@ -1997,7 +1998,12 @@ def _check_optional_tests(state: _State) -> None:
     # Not refusals: the read works either way, and what differs is its
     # rate. Said before the boot, so a figure a hundredth of the one in the
     # README is the one that was announced.
-    if state.hipfile_test and not state.fleet.vm_nvme_vram:
+    # The peer-mmio QEMU needs neither: its emulated NVMe reads into a GPU
+    # BAR at hundreds of MB/s with no option (926 and 1020 MB/s measured
+    # with <vm-peer-mmio>, 188 and 551 without).
+    if state.hipfile_test and pins_peer_mmio_qemu(state.fleet.qemu_ref):
+        pass
+    elif state.hipfile_test and not state.fleet.vm_nvme_vram:
         print("note: --hipfile-test: <vm-nvme-vram> is false "
               f"{_where_set(state, 'vm_nvme_vram')}, so the emulated NVMe is "
               "not told which GPU BAR to map and hipFile's direct path runs "
@@ -2008,8 +2014,9 @@ def _check_optional_tests(state: _State) -> None:
     elif state.hipfile_test and not _pins_fork_qemu(state.fleet):
         print("note: --hipfile-test: <qemu-ref> is "
               f"{state.fleet.qemu_ref} {_where_set(state, 'qemu_ref')}, "
-              "which is not the fork QEMU the shipped fleet files pin (its "
-              f"repository does not end in {_FORK_MARK}). Only the fork's "
+              "which is neither the peer-mmio QEMU the shipped fleet files "
+              "pin nor the fork QEMU (its repository does not end in "
+              f"{_FORK_MARK}). Only the fork's "
               "NVMe can map a GPU BAR, so <vm-nvme-vram> has no effect here "
               "and hipFile's direct path runs at its slow rate "
               f"({_HIPFILE_SLOW}). The test still passes: it asserts a "
@@ -2028,16 +2035,23 @@ def _check_optional_tests(state: _State) -> None:
               "failure for that reason is reported as the known limitation "
               "and the run still exits non-zero.", file=sys.stderr)
     if (state.rocm_rdma_test and mode == "dmabuf"
-            and not _pins_fork_qemu(state.fleet)):
-        print(f"note: --rocm-rdma-mode dmabuf: <qemu-ref> is "
-              f"{state.fleet.qemu_ref} {_where_set(state, 'qemu_ref')}, "
-              "which is not the fork QEMU the shipped fleet files pin "
-              f"(its repository does not end in {_FORK_MARK}). Expected to "
-              "FAIL: on stock QEMU the NIC's server cannot read the GPU's "
+            and not devices_reach_each_other(state.fleet)):
+        if pins_peer_mmio_qemu(state.fleet.qemu_ref):
+            why = ("<vm-peer-mmio> is not true "
+                   f"{_where_set(state, 'vm_peer_mmio')}, so the guests' "
+                   "vfio-user devices are not given x-peer-mmio=on")
+            cure = "Set <vm-peer-mmio>true</vm-peer-mmio>"
+        else:
+            why = (f"<qemu-ref> is {state.fleet.qemu_ref} "
+                   f"{_where_set(state, 'qemu_ref')}, which is not the "
+                   "peer-mmio QEMU the shipped fleet files pin")
+            cure = ("Pin the <qemu-ref> of qemu/stacks/rocm-golden.xml and "
+                    "set <vm-peer-mmio>true</vm-peer-mmio>")
+        print(f"note: --rocm-rdma-mode dmabuf: {why}. Expected to FAIL: "
+              "without it the NIC's server cannot read the GPU's "
               "memory, so the first work request ends in a remote access "
               "error. A failure for that reason is reported as the known "
-              "limitation and the run still exits non-zero. Pin the fork "
-              "<qemu-ref> and <ernic-ref> of qemu/stacks/rocm-golden.xml to "
+              f"limitation and the run still exits non-zero. {cure} to "
               "run this mode.", file=sys.stderr)
 
 
@@ -2220,12 +2234,14 @@ def _rocm_rdma_failure(state: _State) -> str | None:
         return None
     limited = "ended in the known limitation of that mode, not in a broken test"
     if (verdict == "known limitation" and mode == "dmabuf"
-            and _pins_fork_qemu(state.fleet)):
-        # The access error is stock QEMU's limitation, and this fleet does
-        # not pin stock QEMU: it is a failure here.
+            and devices_reach_each_other(state.fleet)):
+        # The access error is the limitation of a QEMU whose vfio-user
+        # devices cannot reach each other, and this fleet's can: it is a
+        # failure here.
         limited = ("FAILED with the access error that is the known "
-                   "limitation of stock QEMU, and <qemu-ref> here is the "
-                   f"fork ({state.fleet.qemu_ref}), where this mode is "
+                   "limitation of a QEMU whose vfio-user devices cannot "
+                   "reach each other's memory, and this fleet's can "
+                   f"(<qemu-ref> is {state.fleet.qemu_ref}), so this mode is "
                    "expected to pass. Unless the running stack was rendered "
                    "from other settings than this command read, that is a "
                    "failure and not the limitation")

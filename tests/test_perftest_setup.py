@@ -2392,24 +2392,28 @@ class Quickstart(unittest.TestCase):
         # to the element that says which QEMU a stack has. Every shipped
         # fleet pins the fork, on which the mode passed.
         limitation = " ".join(modes["dmabuf"]["limitation"].split())
-        for needle in ("<qemu-ref> and <ernic-ref> name the stock QEMU",
-                       "which every shipped fleet file pins",
+        for needle in ("<qemu-ref> is not the peer-mmio QEMU",
+                       "<vm-peer-mmio> is not true",
+                       "which every shipped fleet file has",
                        "this mode passed on it",
-                       "if it names the fork, this is a failure and not "
+                       "if it has both, this is a failure and not "
                        "that limitation"):
             self.assertIn(needle, limitation)
         self.assertNotIn("has not been tried", limitation)
         self.assertNotIn("rocm-golden.xml does", limitation)
-        self.assertEqual(modes["dmabuf"]["where"],
-                         "on a stack that pins stock QEMU")
+        self.assertEqual(
+            modes["dmabuf"]["where"],
+            "on a stack whose vfio-user devices cannot reach each other")
         self.assertIn("every stack", modes["vram"]["limitation"])
         self.assertEqual(modes["vram"]["where"], "on every stack")
         self.assertNotIn("where", modes["host-alloc"])
         for fleet in sorted((REPO / "qemu/stacks").glob("*.xml")):
             if fleet.name != "fleet.xml":
+                self.assertIn("<vm-peer-mmio>true</vm-peer-mmio>",
+                              fleet.read_text())
                 self.assertRegex(
                     fleet.read_text(),
-                    r"<qemu-ref>[^<:]*-sbates-fork:[^<]+</qemu-ref>",
+                    r"<qemu-ref>[^<:]*-peer-mmio:[^<]+</qemu-ref>",
                     fleet.name)
         # A run on host-mapped memory does not say it moved GPU memory.
         self.assertIn("not VRAM", modes["host-alloc"]["buffers"])
@@ -2824,11 +2828,11 @@ class QuickstartRun(unittest.TestCase):
         self.assertNotIn("known limitation", result)
 
     def test_the_gpu_memory_modes_fail_as_the_known_limitation(self):
-        """dmabuf on a stack that pins stock QEMU, and vram on any."""
+        """dmabuf on a stack whose devices cannot reach each other, and vram on any."""
         for mode, memory, said, where in (
                 ("dmabuf", "--use_rocm=0 --use_rocm_dmabuf",
                  "Failed status-remote access error (10): wr_id 0 syndrom 0x9",
-                 "on a stack that pins stock QEMU"),
+                 "on a stack whose vfio-user devices cannot reach each other"),
                 ("vram", "--use_rocm=0",
                  "Couldn't allocate MR with error=14", "on every stack")):
             with self.subTest(mode):

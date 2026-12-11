@@ -424,7 +424,7 @@ class Bake(_Tmp):
         cfg = cli._build_config(cli._build_parser().parse_args(argv), "gen-vm")
         self.assertTrue(
             cfg.backing_image.startswith(
-                "docker.io/sbates130272/qemu-tool-rocm-golden:"),
+                "docker.io/sbates130272/qemu-tool-qcow-images:rocm-golden-"),
             cfg.backing_image)
         self.assertIsNone(cfg.ansible_playbook)
 

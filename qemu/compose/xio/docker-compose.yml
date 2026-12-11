@@ -4,7 +4,7 @@
 # Regenerate after changing qemu/stacks/xio.xml:
 #   qemu-tool gen-compose --xml qemu/stacks/xio.xml
 #
-# xml-sha256: be7952c5468a7c75d6f5802cb8f56f4eead47cdcce69ffe9628638b312c6b26f  # pre-commit: ignore
+# xml-sha256: cf49c99ac55f188f8a7d6736c85f6e48de6a07be214a49a84396da8b97d34d88  # pre-commit: ignore
 
 x-logging: &logging
   driver: json-file
@@ -13,7 +13,7 @@ x-logging: &logging
     max-file: "3"
 
 x-ernic-common: &ernic-common
-  image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic-sbates-fork:20261112.gdca6903-ernic.90434a2-vfu.3719c3a"
+  image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c"
   logging: *logging
   stop_signal: SIGKILL
   user: "${CONTAINER_USER:?set CONTAINER_USER=<uid>:<gid>}"
@@ -30,7 +30,7 @@ x-ernic-common: &ernic-common
     - ernic-stats:/run/ernic-stats
 
 x-qemu-common: &qemu-common
-  image: "docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698-vfu.3719c3a"
+  image: "docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c"
   logging: *logging
   volumes:
     - vfu-sockets:/run/vfu:ro
@@ -103,7 +103,7 @@ services:
   # ---- VM 1 GPU 1/2 (gpu0) ----
   rocjitsu-1-1:
     <<: *ernic-common
-    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261112.gdca6903-rocjitsu.50be05a"
+    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0"
     networks:
       fleet:
         ipv4_address: 172.31.2.1
@@ -124,7 +124,7 @@ services:
   # ---- VM 1 GPU 2/2 (gpu1) ----
   rocjitsu-1-2:
     <<: *ernic-common
-    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261112.gdca6903-rocjitsu.50be05a"
+    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0"
     networks:
       fleet:
         ipv4_address: 172.31.2.2
@@ -145,7 +145,7 @@ services:
   # ---- VM 1 SPDK NVMe (nvme-kv) ----
   spdk-1:
     <<: *ernic-common
-    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-spdk-libvfio-user-sbates-fork:20261119.gc3dd883-spdk.18d1d8d-vfu.3719c3a"
+    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-spdk-libvfio-user:20261209.gf1eefd7-spdk.5e718ba"
     networks:
       fleet:
         ipv4_address: 172.31.5.1
@@ -203,7 +203,7 @@ services:
           --nvme "1" \
           --extra-hostfwd "tcp::9100-:9100" \
           --extra-hostfwd "tcp::9879-:9879" \
-          --pci-mmio-bridge \
+          --peer-mmio \
           --vfio-userdev "/run/vfu/ernic-1-1.sock,/run/vfu/rocjitsu-1-1.sock,/run/vfu/ernic-1-2.sock,/run/vfu/rocjitsu-1-2.sock,/run/vfu/spdk-1/cntrl"
 
   # ---- metrics (opt-in: --profile metrics) ----

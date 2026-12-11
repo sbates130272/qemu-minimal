@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **`<vm-peer-mmio>` and `run-vm --peer-mmio`** start every vfio-user
+  device of a guest with QEMU's `x-peer-mmio` property, so one device's
+  server can read and write another's memory: the NIC reaching a GPU
+  buffer registered as a dma-buf. It needs the
+  `qemu-libvfio-user-peer-mmio` image; `run-vm` asks the binary and leaves
+  the property off when it has none. Every shipped fleet sets it.
+
 - **A second published image, `rocm-golden-dma-buf`**: the `rocm-golden`
   bake with the io_uring dma-buf kernel in it, `7.2.6-dmabuf5`, which
   reports `IORING_FEAT_REGBUF_TYPES` as fio's dma-buf path requires. The
@@ -35,7 +42,25 @@ All notable changes to this project will be documented in this file.
   and refuses the named rolling ones, and `publish-qcow-prune` keeps the
   newest tags of each image by itself. Images published before this stay
   in `docker.io/sbates130272/qemu-tool-rocm-golden`, under tags with no
-  name in front, and the fleet files still pin one of them.
+  name in front.
+
+- **Every fleet and workflow moved to the `20261209.gf1eefd7` server
+  images**, and there is no fork pair any more: QEMU is
+  `qemu-libvfio-user-peer-mmio` (`qemu.9ff9d82`, `vfu.9d0916c`), the NIC
+  server `rocm-ernic` at `2bf1d19`, rocjitsu `c1beef0`, SDXI `fc99487` and
+  SPDK `5e718ba`; the vfu-doorbell servers come from
+  `batesste-ci-images-ubuntu-vfu-doorbell`, not from an image rocm-xio's CI
+  builds. `ernic_source_pin` and `sdxi_source_pin` moved with them. The
+  fleets pull `qemu-tool-qcow-images:rocm-golden-20261209.g44200ca`, which
+  was baked at the earlier pins, so each sets `<image-allow-guest-lag>`
+  until an image baked from this is published. That QEMU has no NVMe
+  `vram-dev` property and no `pci-mmio-bridge` device, so no shipped fleet
+  sets `<vm-nvme-vram>` or `<vm-pci-mmio-bridge>` now; both elements
+  remain for a QEMU that has them. A fleet of your own that names the
+  `-sbates-fork` images still renders.
+
+- **The workflows install with `uv`**, which the QEMU job image now
+  carries, where they used `pipx`.
 
 - **A stack's containers install nothing.** Each qemu container, and the
   stats exporter, used to build qemu-tool from a mounted checkout or, with
@@ -55,7 +80,8 @@ All notable changes to this project will be documented in this file.
 - **`rocm-golden` boots the mainline 7.2.6 kernel again.** The playbook
   pins no kernel build; in 3.1.0 it pinned kernel-tools'
   `7.2.6-dmabuf`. An image published from this on has no dma-buf series:
-  pull `qemu-tool-rocm-golden-dma-buf` for that.
+  pull `qemu-tool-qcow-images:rocm-golden-dma-buf-<YYYYMMDD>.g<sha7>` for
+  that.
 
 - **The guest check tells the two images apart.** By default it is
   `rocm-golden`'s and fails a guest whose kernel carries the dma-buf

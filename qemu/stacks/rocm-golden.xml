@@ -53,23 +53,22 @@
        build: QEMU and the device servers speak vfio-user to each other, and
        a pair from different builds wedges at that boundary.
 
-       QEMU and the NIC server are that build's fork images (sbates-fork),
-       as in every stack this repository ships.  The fork QEMU hands each
-       vfio-user server the other devices' memory regions, which is what
-       lets the NIC read and write GPU memory: an RDMA transfer on a GPU
-       buffer exported as a dma-buf passes on it, and fails at the first
-       work request on the stock pair (the same two image names without
-       sbates-fork).  The two travel as a pair: they are built against one
-       libvfio-user, the vfu.<sha> both tags end in.
+       QEMU is that build's peer-mmio image, as in every stack this
+       repository ships.  With <vm-peer-mmio> below it lets one vfio-user
+       device reach another's memory, which is what lets the NIC read and
+       write GPU memory: an RDMA transfer on a GPU buffer exported as a
+       dma-buf passes with it, and fails at the first work request on the
+       stock QEMU of the same build (qemu-libvfio-user).  QEMU and the NIC
+       server are built against one libvfio-user, the vfu.<sha> both tags
+       end in.
 
        <backing-ref> is the guest, and qemu-minimal publishes it, baked from
        this file's <bake-*> elements.  Its tag is that publish's own, the day
        and the qemu-minimal commit it was baked from, not the servers' stamp,
        and it is always the dated tag: gen-compose refuses "latest" and the
-       qm tag, which move.  This one is in qemu-tool-rocm-golden, where the
-       image was published until <publish-ref> below became a repository of
-       several images; a guest published from now on is
-       qemu-tool-qcow-images:rocm-golden-<YYYYMMDD>.g<sha7>.  The
+       qm tag, which move.  It is in <publish-ref> below, a repository of
+       several images, so the tag begins with the image's name:
+       rocm-golden-<YYYYMMDD>.g<sha7>.  The
        guest's drivers were built at the pins vm-rocm-golden.yml had at that
        commit, and those pins have to be the ones the servers here were
        built from; tests/test_playbook_pins.py compares them.
@@ -77,11 +76,16 @@
        <sdxi-image> follows sdxi_source_pin in that playbook by commit,
        sdxi.<sha7> here against the pin, so it may carry another build's
        stamp. -->
-  <qemu-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698-vfu.3719c3a</qemu-ref>
-  <ernic-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic-sbates-fork:20261112.gdca6903-ernic.90434a2-vfu.3719c3a</ernic-ref>
-  <rocjitsu-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261112.gdca6903-rocjitsu.50be05a</rocjitsu-ref>
-  <backing-ref>docker.io/sbates130272/qemu-tool-rocm-golden:20261202.gfa32148</backing-ref>
-  <sdxi-image>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-sdxi:20261113.g379fbf6-sdxi.dfd76f2</sdxi-image>
+  <qemu-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c</qemu-ref>
+  <ernic-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c</ernic-ref>
+  <rocjitsu-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0</rocjitsu-ref>
+  <backing-ref>docker.io/sbates130272/qemu-tool-qcow-images:rocm-golden-20261209.g44200ca</backing-ref>
+  <!-- The guest <backing-ref> names was baked before <ernic-ref> and
+       <sdxi-image> moved to these commits, and no guest at the new pins can
+       exist until this change is on main and published.  Remove this with
+       the <backing-ref> move that follows that publish. -->
+  <image-allow-guest-lag>true</image-allow-guest-lag>
+  <sdxi-image>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-sdxi:20261209.gf1eefd7-sdxi.fc99487</sdxi-image>
 
   <!-- ── Topology (devices per VM) ────────────────────────────────────── -->
   <ernic-per-vm>1</ernic-per-vm>
@@ -95,12 +99,11 @@
   <vm-shm-size>5g</vm-shm-size>
   <!-- The hipFile fio benchmark needs a scratch NVMe. -->
   <vm-nvme>1</vm-nvme>
-  <!-- Point the NVMe at the guest's GPU BAR (the fork QEMU's vram-dev), so
-       hipFile's direct path maps VRAM in place of (most likely; inferred,
-       not profiled) bouncing 4 KiB at a time. Measured: 11 to 13 MB/s
-       without; with it, 831 and 959 MB/s on this stack, one run each. An
-       overlay that removes the NVMe has to set this false as well. -->
-  <vm-nvme-vram>true</vm-nvme-vram>
+  <!-- Let each guest's vfio-user devices reach one another's memory
+       (x-peer-mmio=on, on the peer-mmio QEMU above).  It is what lets the
+       emulated NIC read and write the emulated GPU's memory; without it an
+       RDMA transfer on a GPU buffer fails at its first work request. -->
+  <vm-peer-mmio>true</vm-peer-mmio>
   <vm-vfio-user-root-port>true</vm-vfio-user-root-port>
   <vm-images-dir>/var/lib/qemu-tool/images</vm-images-dir>
   <!-- The user name has to be the pulled image's own, <bake-username>

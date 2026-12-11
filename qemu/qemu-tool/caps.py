@@ -41,6 +41,7 @@ class QemuCaps:
     has_lbaf_mask: bool = False
     has_dbbuf_poll: bool = False
     has_pci_mmio_bridge: bool = False
+    has_peer_mmio: bool = False
     aio_mode: str = "threads"   # io_uring | native | threads
     probed: bool = False
 
@@ -61,6 +62,11 @@ def probe_caps(cfg: VMConfig) -> QemuCaps:
 
     out = _run(binary, "-device", "help")
     caps.has_pci_mmio_bridge = 'name "pci-mmio-bridge"' in out
+    # One vfio-user device reaching another's memory: the peer-mmio QEMU's
+    # property on the device, off unless asked for.
+    if "vfio-user-pci" in out:
+        caps.has_peer_mmio = "x-peer-mmio=" in _run(
+            binary, "-device", "vfio-user-pci,help")
 
     nvme_help = _run(binary, "-device", "nvme,help")
     caps.has_ioeventfd = "ioeventfd=" in nvme_help

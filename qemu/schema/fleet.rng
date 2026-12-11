@@ -225,6 +225,12 @@
             </element>
           </optional>
           <optional>
+            <element name="vm-peer-mmio">
+              <a:documentation>Let each guest's vfio-user devices reach one another's memory, as a NIC reading GPU memory needs. true or false; default false; sets x-peer-mmio=on on every vfio-user device and needs a QEMU that has the property, the peer-mmio image; on another QEMU run-vm leaves it off with a note.</a:documentation>
+              <ref name="kind.bool"/>
+            </element>
+          </optional>
+          <optional>
             <element name="vm-pci-mmio-bridge">
               <a:documentation>Give every guest the fork QEMU's pci-mmio-bridge device for its emulated NVMe, which rocm-xio uses. true or false; default false; refused with vm-nvme of 0 or less; needs the fork QEMU; generated stacks only, run-vm --xml does not get it.</a:documentation>
               <ref name="kind.bool"/>

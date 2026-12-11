@@ -570,7 +570,10 @@ class Flavor(unittest.TestCase):
         # A block namespace, NSID 1, and an NVMe-KV namespace, NSID 2.
         self.assertEqual(cfg.devices[1].backend,
                          "nvmeof:size=1G,ns=2,kv=1,size=256M")
-        self.assertTrue(cfg.vm_pci_mmio_bridge)
+        # x-peer-mmio on the vfio-user devices; the fork QEMU's
+        # pci-mmio-bridge device is in no current image.
+        self.assertTrue(cfg.vm_peer_mmio)
+        self.assertFalse(cfg.vm_pci_mmio_bridge)
         self.assertEqual(cfg.vm_nvme, (1,))
         self.assertFalse(cfg.ernic_tap)
 

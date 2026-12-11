@@ -1,43 +1,91 @@
-# docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261112.gdca6903-rocjitsu.50be05a
-Usage: rocjitsu [options] -- APP [ARGS...]
+# docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0
+Usage: rocjitsu [options] -- <app> [args...]
+       rocjitsu [options] --daemon
+       rocjitsu --attach <id_or_path> [options] -- <app> [args...]
+       rocjitsu paths [--json]
+       rocjitsu backends [-l|--long] [--json]
+       rocjitsu [options] --vfio-socket <path> [--vfio-socket <path> ...]
 
-Simulation configuration:
-  --config VALUE
-      Simulation config JSON (required)
-  --node VALUE
-      Select one local node from a system manifest. Required for multi-node launches. Not available with --attach
-  --cpu-thread-budget VALUE
-      Override CPU thread budget for this launch; zero selects automatic sizing. Not available with --attach
-  --wait-checking VALUE
-      Override wait checks: off disables checks, on enables ordinary checks, and all includes gfx1250 XCNT checks. Not available with --attach
-  --thread-budget-table
-      Print engine/dispatch allocations without running a VM
-
-Launch modes:
-  --daemon
-      Run a daemon, optionally launching an application
-  --attach
-      Attach the application to a running daemon
-  --vfio-socket VALUE
-      Serve a VMM on this AF_UNIX socket. Requires ROCJITSU_ENABLE_VFIO=ON. Repeat once per local GPU in ordinal order
-  --vfio-ready-fd VALUE
-      Write readiness to this nonnegative file descriptor
-
-Information:
-  --check-vfio-user
-      Report whether VFIO-user support is enabled
-  --version, -v
-      Print version
-  --help, -h
-      Show help
-
-Application arguments must follow --. Examples:
-  rocjitsu --config foo.json -- ./app
-  rocjitsu --daemon --config foo.json -- ./app
-  rocjitsu --daemon --config foo.json
-  rocjitsu --attach --config foo.json -- ./app
-  rocjitsu --config foo.json --vfio-socket /tmp/gpu.sock
+Modes:
+  rocjitsu --config foo.json -- ./app          Local mode (in-process simulation)
+  rocjitsu --profile mi350x -- ./app          Run with a bundled profile config
+  rocjitsu --exec-mode clocked --thread-budget-table
+                                               Inspect clocked launch planning
+  rocjitsu --gpus-per-node 2 -- ./app         Set a legacy config GPU count
+  rocjitsu --daemon --config foo.json -- ./app Daemon mode (fork daemon + launch app)
+  rocjitsu --daemon --config foo.json          Daemon-only (run server)
+  rocjitsu --attach default -- ./app           Attach to a running daemon
+  rocjitsu --config foo.json --vfio-socket <path>
+                                               Serve a PCI device to a VMM
   rocjitsu --config foo.json --vfio-socket /tmp/gpu0.sock --vfio-socket /tmp/gpu1.sock
+                                               Serve a multi-GPU node to a VMM
+  rocjitsu paths [--json]                      Print config/runtime paths
+  rocjitsu backends [-l|--long] [--json]       List backend support
+
+Options:
+  --config <path>   Simulation config JSON. Cannot be combined with --profile.
+  --profile <name>  Bundled profile config to run. Defaults to mi350x outside attach mode.
+  --node <id>      Select one local node from a system manifest. Not available
+                    with --attach or dbt_guest mode.
+  --exec-mode <mode>
+                    Override the top-level config exec_mode: functional or clocked.
+  --plugin <name>   Require an execution plugin for this launch. If the
+                    config has no entry for it, built-in defaults are used.
+                    Repeatable. Not available with --attach, --vfio-socket,
+                    or dbt_guest mode.
+  --gpus-per-node <n>
+                    Set vm.gpu.num_gpus for legacy configs. With a system
+                    manifest, the selected node must already have this count.
+  --daemon         Run a daemon, optionally launching an application.
+  --attach <id_or_path>
+                    Attach to an existing daemon target: default, an ID under
+                    the default runtime directory, a runtime directory path,
+                    or a daemon.sock path.
+  --env KEY=VALUE  Add or replace an environment variable for the launched app.
+  --clear-env-vars Start the launched app with a scrubbed environment that
+                    keeps process/session basics: PATH, HOME, TERM, USER,
+                    LOGNAME, SHELL, LANG, LC_ALL, and TMPDIR; apply --env after.
+  --workdir <dir>  Run the launched app from this existing directory.
+  --gdb           Run the launched app under rocgdb. Unless --attach is used,
+                    this starts a daemon so rocgdb and the app share a backend.
+  --gdb-ex <cmd>  Extra rocgdb command to run before the program. May be repeated
+                    and implies --gdb; command lists run rocgdb in batch mode.
+  --option KEY=VALUE, -o KEY=VALUE
+                    Override a supported launch config value for this run.
+                    Accepted keys are shown by 'rocjitsu backends --long'.
+                    Dedicated flags win over --option in either argument order.
+                    Simulator variables for an implicit debugger daemon must be
+                    set on rocjitsu itself, not only through --env.
+  --cpu-thread-budget <n>, --cpu-thread-budget=<n>
+                    Replace cpu_thread_budget for this launch only; the
+                    config file is left unchanged. Zero selects automatic
+                    sizing. Not available with --attach.
+  --wait-checking <mode>, --wait-checking=<mode>
+                    Override every CU and GPU for this launch:
+                    off disables checks, on enables ordinary checks, and
+                    all includes gfx1250 XCNT checks.
+                    Omission keeps JSON settings and defaults. The source
+                    config is unchanged. Not available with --attach.
+  --bit-exact
+                    Prefer bit-exact CPU arithmetic for instructions handled by
+                    rj-arith, permitting approximate fallback where unsupported
+                    (bit_exact_best_effort). Overrides JSON when enabled; use
+                    arithmetic.semantics in JSON for strict modes. Not available
+                    with --attach, hardware DBT, or an external simulator_config.
+  --vfio-socket <path>
+                    Serve the configured GPU as a PCI function to a VMM over
+                    the vfio-user protocol on this AF_UNIX socket, instead of
+                    launching an application. Requires a build with
+                    ROCJITSU_ENABLE_VFIO=ON.
+                    The VMM must share guest RAM through an mmap-able
+                    descriptor or the device cannot reach it; with QEMU that
+                    means -object
+                    memory-backend-memfd,id=mem,size=<N>,share=on together
+                    with -machine memory-backend=mem.
+  --thread-budget-table
+                    Print engine / dispatch allocations without running a VM
+  --check-vfio-user Report whether this binary includes VFIO-user support
+  --version, -v     Print version and exit
+  --help, -h        Print this help and exit
 
 Launch overrides apply only to this invocation and do not rewrite the source config.
-VFIO serving requires ROCJITSU_ENABLE_VFIO=ON. VMM guest RAM must be shared, for example with -object memory-backend-memfd,id=mem,size=<N>,share=on and -machine memory-backend=mem.

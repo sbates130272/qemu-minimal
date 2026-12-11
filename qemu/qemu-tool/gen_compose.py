@@ -307,12 +307,60 @@ def _per_vm_flags(cfg: FleetConfig, count: int) -> list[list[tuple[str, str]]]:
 FORK_MARK = "-sbates-fork"
 
 
-def pins_fork_qemu(ref: str) -> bool:
-    """True when an image ref names the fork QEMU, by its repository."""
+def _ref_repository(ref: str) -> str:
     repo = ref.rsplit("@", 1)[0]
     if ":" in repo.rsplit("/", 1)[-1]:
         repo = repo.rsplit(":", 1)[0]
-    return repo.endswith(FORK_MARK)
+    return repo
+
+
+def pins_fork_qemu(ref: str) -> bool:
+    """True when an image ref names the fork QEMU, by its repository."""
+    return _ref_repository(ref).endswith(FORK_MARK)
+
+
+# What marks the batesste-ci-images QEMU image that has x-peer-mmio on its
+# vfio-user devices: the repository name ends in it. It replaced the fork
+# image; the stock image of the same build has no such property.
+PEER_MMIO_MARK = "-peer-mmio"
+
+
+def pins_peer_mmio_qemu(ref: str) -> bool:
+    """True when an image ref names the peer-mmio QEMU, by its repository."""
+    return _ref_repository(ref).endswith(PEER_MMIO_MARK)
+
+
+def devices_reach_each_other(cfg: FleetConfig) -> bool:
+    """Whether one vfio-user device of a guest can reach another's memory.
+
+    What a NIC reading GPU memory needs (the dma-buf RDMA test). The fork
+    QEMU did it for every device; the peer-mmio QEMU does it for a device
+    given x-peer-mmio=on, which is <vm-peer-mmio>. A locally built QEMU
+    under another name may be able to, and this says no: it is read from the
+    image's name, since nothing else is known before a guest starts.
+    """
+    if pins_fork_qemu(cfg.qemu_ref):
+        return True
+    return cfg.vm_peer_mmio and pins_peer_mmio_qemu(cfg.qemu_ref)
+
+
+def _check_peer_mmio(cfg: FleetConfig) -> None:
+    """Say so when <vm-peer-mmio> is asked of a QEMU that is not known to have it.
+
+    A warning and not a refusal, as for <vm-nvme-vram>: a locally built QEMU
+    may have the property under any image name, and run-vm asks the binary.
+    """
+    if not cfg.vm_peer_mmio or pins_peer_mmio_qemu(cfg.qemu_ref):
+        return
+    print(
+        "Warning: <vm-peer-mmio> is true and <qemu-ref> is "
+        f"{cfg.qemu_ref}, which is not the peer-mmio QEMU image.\n"
+        "  On a QEMU with no x-peer-mmio property run-vm leaves it off, and "
+        "one vfio-user device\n"
+        "  cannot reach another's memory: a NIC reading GPU memory fails "
+        "with an access error.",
+        file=sys.stderr,
+    )
 
 
 # The guests' RDMA NIC network and the first four bytes of every emulated
@@ -914,11 +962,28 @@ def _check_image_coherence(cfg: FleetConfig) -> None:
     # it is built apart from the fleet's batesste-ci-images run. What ties it
     # to this fleet is the libvfio-user it was built against, which has to be
     # QEMU's, so its vfu.<sha> is compared whether or not the tag is stamped.
-    if cfg.spdk_ref and any(d.type == "spdk" for d in cfg.devices):
-        spdk_tag = cfg.spdk_ref.rsplit("/", 1)[-1].partition(":")[2]
-        for part in spdk_tag.split("-"):
-            if part.startswith("vfu."):
-                vfu["<spdk-image>"] = part
+    #
+    # A tag with no vfu.<sha> says nothing of its libvfio-user. One that
+    # carries the build stamp is then held to the servers' stamp instead: an
+    # image of the same batesste-ci-images build was built against the same
+    # libvfio-user as that build's QEMU. That is the shape of the SPDK image
+    # since the fork images went (<stamp>-spdk.<sha>).
+    #
+    # <doorbell-image> is compared the same way when its tag has a vfu.<sha>,
+    # which the batesste-ci-images build of it does and rocm-xio's own CI
+    # tag did not.
+    for key, ref, kinds in (
+            ("<spdk-image>", cfg.spdk_ref, ("spdk",)),
+            ("<doorbell-image>", cfg.doorbell_ref,
+             ("vfu-ringee", "vfu-ringer"))):
+        if not ref or not any(d.type in kinds for d in cfg.devices):
+            continue
+        tag = ref.rsplit("/", 1)[-1].partition(":")[2]
+        parts = [part for part in tag.split("-") if part.startswith("vfu.")]
+        if parts:
+            vfu[key] = parts[0]
+        elif _STAMP_RE.fullmatch(tag.split("-", 1)[0]):
+            stamps[key] = tag.split("-", 1)[0]
 
     if unstamped:
         print("Warning: image(s) with no build stamp, excluded from the "
@@ -1024,6 +1089,7 @@ def plan(cfg: FleetConfig) -> dict[str, Any]:
                 "/opt/vfu/vfu-doorbell (rocm-xio's CI pushes it to ghcr.io).")
     _check_xio_pin(cfg.xio_ref, cfg.xio_commit)
     _check_pci_mmio_bridge(cfg)
+    _check_peer_mmio(cfg)
     _check_filesystem(cfg, count)
 
     # The mesh counts rocm-ernic PROCESSES, not VMs. At <ernic-per-vm> > 1 the
@@ -1263,6 +1329,7 @@ def plan(cfg: FleetConfig) -> dict[str, Any]:
         "xio_ref": cfg.xio_ref,
         "xio_commit": cfg.xio_commit,
         "pci_mmio_bridge": cfg.vm_pci_mmio_bridge,
+        "peer_mmio": cfg.vm_peer_mmio,
         "qemu_args": _qemu_args(cfg),
         "ernic_per_vm": ernic_per_vm,
         "rocjitsu_per_vm": rocjitsu_per_vm,
@@ -1969,6 +2036,8 @@ def render_compose(
         # the last switch group.
         if spec["pci_mmio_bridge"]:
             out.append("          --pci-mmio-bridge \\")
+        if spec["peer_mmio"]:
+            out.append("          --peer-mmio \\")
         if spec["vm_filesystem"] and not spec["vm_filesystem_writable"]:
             out.append("          --filesystem-readonly \\")
         # One --qemu-arg per word, with `=` so that a word starting with a

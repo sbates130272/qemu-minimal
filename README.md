@@ -38,21 +38,21 @@
 [![Batesste Collection](https://img.shields.io/badge/sbates130272.batesste-4.1.0-9cf?style=flat-square)](https://galaxy.ansible.com/ui/repo/published/sbates130272/batesste/)
 [![Rocm-ernic Collection](https://img.shields.io/badge/rocm.ernic-bd90234-9cf?style=flat-square)](https://github.com/ROCm/rocm-ernic/tree/bd902345b0f8f3863f535a0a09da9f21ce744737/ansible)
 
-<!-- CI images pinned in qemu/stacks/rocm-golden.xml, and the guest its <backing-ref> pulls, which this repo publishes under its own stamp; QEMU and the ernic server are the sbates-fork pair in every shipped stack and every workflow, for P2P DMA between vfio-user devices -->
-[![CI image build](https://img.shields.io/badge/ci--images-20261112.gdca6903-informational?style=flat-square&logo=docker)](https://hub.docker.com/u/sbates130272)
-[![Qemu](https://img.shields.io/badge/qemu-11.1.3%20sbates--fork%20qemu.4cb9698-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork/tags)
-[![Libvfio-user](https://img.shields.io/badge/libvfio--user-3719c3a-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-sbates-fork/tags)
-[![Rocm-ernic](https://img.shields.io/badge/rocm--ernic-90434a2-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/batesste-ci-images-ubuntu-rocm-ernic-sbates-fork/tags)
-[![Rocjitsu](https://img.shields.io/badge/rocjitsu-50be05a-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu/tags)
-[![Guest Qcow2](https://img.shields.io/badge/guest-20261202.gfa32148-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/qemu-tool-rocm-golden/tags)
+<!-- CI images pinned in qemu/stacks/rocm-golden.xml, and the guest its <backing-ref> pulls, which this repo publishes under its own stamp; QEMU is the peer-mmio image in every shipped stack and every workflow, for P2P DMA between vfio-user devices -->
+[![CI image build](https://img.shields.io/badge/ci--images-20261209.gf1eefd7-informational?style=flat-square&logo=docker)](https://hub.docker.com/u/sbates130272)
+[![Qemu](https://img.shields.io/badge/qemu-peer--mmio%20qemu.9ff9d82-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio/tags)
+[![Libvfio-user](https://img.shields.io/badge/libvfio--user-9d0916c-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio/tags)
+[![Rocm-ernic](https://img.shields.io/badge/rocm--ernic-2bf1d19-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/batesste-ci-images-ubuntu-rocm-ernic/tags)
+[![Rocjitsu](https://img.shields.io/badge/rocjitsu-c1beef0-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu/tags)
+[![Guest Qcow2](https://img.shields.io/badge/guest-rocm--golden--20261209.g44200ca-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/qemu-tool-qcow-images/tags)
 
 <!-- What the rocm-golden guest is baked with: pins in ansible/playbooks/vm-rocm-golden.yml and <bake-release> in qemu/stacks/rocm-golden.xml -->
 [![Golden Guest OS](https://img.shields.io/badge/rocm--golden-Ubuntu%20resolute-blueviolet?style=flat-square&logo=ubuntu)](qemu/stacks/rocm-golden.xml)
 [![Golden DMA-buf Kernel](https://img.shields.io/badge/dma--buf%20kernel-7.2.6--dmabuf5-blueviolet?style=flat-square&logo=linux)](https://github.com/sbates130272/kernel-tools/releases/tag/linux-7.2.6-dmabuf5-b1)
 [![Golden ROCm](https://img.shields.io/badge/ROCm-10.2-blueviolet?style=flat-square)](ansible/playbooks/vm-rocm-golden.yml)
 [![Golden amdgpu](https://img.shields.io/badge/amdgpu--dkms-31.70-blueviolet?style=flat-square)](ansible/playbooks/vm-rocm-golden.yml)
-[![Golden ernic driver](https://img.shields.io/badge/ionic%20%2B%20SRQ%20%2B%20P4-90434a2-blueviolet?style=flat-square)](https://github.com/ROCm/rocm-ernic/commit/90434a237232275fc8002cb3a6b5121ba836c594)
-[![Golden SDXI driver](https://img.shields.io/badge/sdxi-dfd76f2-blueviolet?style=flat-square)](https://github.com/ROCm/rocm-systems/commit/dfd76f23f6f10561333fc0a9a9f23e9f3b255c04)
+[![Golden ernic driver](https://img.shields.io/badge/ionic%20%2B%20SRQ%20%2B%20P4-2bf1d19-blueviolet?style=flat-square)](https://github.com/ROCm/rocm-ernic/commit/2bf1d1926404d0d9b5131db5a0b02e8a791f2c39)
+[![Golden SDXI driver](https://img.shields.io/badge/sdxi-fc99487-blueviolet?style=flat-square)](https://github.com/ROCm/rocm-systems/commit/fc99487b8e7a46e58624b6e4a2d94c639763b680)
 [![Golden perftest](https://img.shields.io/badge/perftest%20%2B%20ROCm-6e33b8c-blueviolet?style=flat-square)](https://github.com/linux-rdma/perftest/commit/6e33b8c523cd4d63f5530801d96887d2aa6c2814)
 [![Golden fio](https://img.shields.io/badge/fio--3.43%20%2B%20hipFile-d2dcd7e-blueviolet?style=flat-square)](https://github.com/axboe/fio/commit/d2dcd7e053d1902d2420f151c83990e6acdd9f8c)
 
@@ -362,15 +362,12 @@ rocm-golden-1: hipFile read <rate> MB/s (33554432 bytes, verified); fio <rate> M
   finds it free. A namespace that is already mounted is refused, not
   formatted. Root is taken for the filesystem, the mount and fio; the
   bench runs as the login user.
-- **How fast depends on the stack.** `rocm-golden.xml` sets
-  `<vm-nvme-vram>true`, which on the fork QEMU lets the emulated NVMe map
-  the GPU's memory: measured by hand on the development host, 831 MB/s for
-  the bench and 959 MB/s for fio. (fio's figure is from the build the
-  benchmark script made in the guest, six commits before 3.43; none has
-  been taken with 3.43.) Without the element, or on a QEMU that is
-  not the fork, the read still works and passes, at 11 to 13 MB/s, and
-  `quick-start` says so before it starts anything. The test asserts a
-  verified read at a rate above zero, not a floor.
+- **How fast depends on the QEMU.** On the peer-mmio QEMU every shipped
+  stack pins, the emulated NVMe reaches the GPU's memory directly: measured
+  by hand on the development host, 828 and 851 MB/s for the bench and 1049
+  and 1100 MB/s for fio, two guests reading at once, one run. On a QEMU
+  that cannot do that the read still works and passes, at 11 to 13 MB/s.
+  The test asserts a verified read at a rate above zero, not a floor.
 - A fleet with no NVMe (`<vm-nvme>0`) is refused before anything is
   started, and so is a flavor that runs no playbook. A guest with no bound
   GPU, no hipFile SDK or no `hipcc` is told which, by the test.
@@ -424,11 +421,11 @@ it proves HIP, the registration, the transfer and the validator, everything
 but the NIC reaching the GPU's own memory. `--rocm-rdma-mode dmabuf` and
 `--rocm-rdma-mode vram` put the buffers in VRAM. With both devices
 emulated, the NIC reading GPU memory is one vfio-user server reaching into
-another's BAR. The fork QEMU every shipped stack pins hands the NIC's
-server that memory, so `dmabuf` passes there (measured on the default
-fleet: 486 and 460 MiB/s through this switch, 535 MiB/s by hand, every
-byte validated). Stock QEMU does not pass
-it on: on a stack whose `<qemu-ref>` names it, `dmabuf` registers the
+another's BAR. The peer-mmio QEMU every shipped stack pins, with
+`<vm-peer-mmio>true`, lets the NIC's server reach that memory, so `dmabuf`
+passes there (measured on the default fleet: 473 and 660 MiB/s through
+this switch, every byte validated). Stock QEMU, or that QEMU without the
+element, does not: on such a stack `dmabuf` registers the
 buffer and the first work request ends in `remote access error`, and
 `quick-start` says so before it starts. `vram` is refused at registration
 inside the guest (`Couldn't allocate MR with error=14`) whichever QEMU is
@@ -873,16 +870,21 @@ one host or one CI lane is a local file (the CI lanes write theirs inline in
 the workflow), and anything every fleet wants belongs in the stack's own
 file.
 
+`<vm-peer-mmio>true</vm-peer-mmio>` starts every vfio-user device of a
+guest with QEMU's `x-peer-mmio` property, which lets one device's server
+read and write another's memory: the NIC reaching a GPU buffer registered
+as a dma-buf is the case the stacks rely on. It needs a QEMU that has the
+property, the `qemu-libvfio-user-peer-mmio` image every shipped fleet pins;
+`run-vm` asks the binary and leaves the property off when it has none.
+Every shipped fleet sets it.
+
 `<vm-nvme-vram>true</vm-nvme-vram>` points every emulated NVMe of a guest at
-the BAR of that guest's first GPU, which is what makes hipFile's direct
-NVMe-to-VRAM path fast: on the default fleet that path measured 11 to
-13 MB/s without it and 831 and 959 MB/s with it, one run each. The likely
-cause of the slow rate, inferred and not profiled, is QEMU copying each
-read through a 4 KiB bounce buffer. It needs `<vm-nvme>` of at least 1 and
-the fork QEMU; `rocm-golden.xml` sets it, and the other two shipped fleets
-do not, since it has not been run behind a PCIe switch. An overlay on
-`rocm-golden.xml` that removes the NVMe (`<vm-nvme>0`) is refused unless it
-also sets `<vm-nvme-vram>false`.
+the BAR of that guest's first GPU, through the `vram-dev` property of an
+earlier QEMU fork. The peer-mmio QEMU has no such property and does not
+need it (hipFile's direct path measured 828 to 1100 MB/s there without
+it), so no shipped fleet sets the element now. It needs `<vm-nvme>` of at
+least 1, and `run-vm` leaves the option off on a QEMU without the
+property.
 
 `<vm-nvme-block-size>4096</vm-nvme-block-size>` gives every emulated NVMe
 namespace of a guest 4096-byte blocks, where QEMU's default, and this
@@ -1317,8 +1319,10 @@ adds both to the xio guest, and `qemu-tool quick-start --flavor xio
 --vfu-doorbell` does that for you, installs the guest tools and checks the rig. `<xio-ref>`, with an optional `<xio-commit>`, names
 the rocm-xio branch the xio guest installs instead of the role's own pin; with
 no commit the branch is built as pushed. `<vm-pci-mmio-bridge>true</vm-pci-mmio-bridge>`, a flat setting
-beside the block, gives each guest the fork QEMU's `pci-mmio-bridge` device
-for its emulated NVMe; it needs `<vm-nvme>` of at least 1.
+beside the block, gives each guest a `pci-mmio-bridge` device for its
+emulated NVMe, on a QEMU that has one; it needs `<vm-nvme>` of at least 1.
+The peer-mmio QEMU the shipped fleets pin has none, and no shipped fleet
+sets it.
 
 Every guest of a fleet gets the same devices, in the generator's order (NICs,
 then GPUs, or grouped under PCIe switches), not the order of the block. On a
