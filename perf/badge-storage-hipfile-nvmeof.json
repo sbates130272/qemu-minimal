@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "hipFile NVMe-oF",
-  "message": "170 MB/s (+86%)",
+  "message": "135 MB/s (+14%)",
   "color": "brightgreen"
 }

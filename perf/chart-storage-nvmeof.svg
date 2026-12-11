@@ -1,38 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="100%" role="img" aria-label="NVMe-oF RDMA trend">
 <rect x="0.5" y="0.5" width="559" height="249" rx="10" fill="none" stroke="#7a859455"/>
 <text x="16" y="26" fill="#20a39e" font-family="system-ui,sans-serif" font-size="15" font-weight="700">NVMe-oF RDMA</text>
-<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 94.4 MB/s</text>
+<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 38 MB/s</text>
 <line x1="92" y1="216.0" x2="544" y2="216.0" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="220.0" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">0</text>
 <line x1="92" y1="137.3" x2="544" y2="137.3" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="141.3" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">58 MB/s</text>
 <line x1="92" y1="58.6" x2="544" y2="58.6" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="62.6" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">116 MB/s</text>
-<line x1="92" y1="150.5" x2="544" y2="150.5" stroke="#20a39e" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
-<polyline fill="none" stroke="#20a39e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,96.9 117.7,137.2 121.1,171.9 147.9,175.4 179.8,58.6 218.1,141.8 219.2,127.1 258.3,147.3 261.3,121.6 279.8,127.4 299.5,120.2 315.5,110.6 337.8,59.9 340.5,119.1 344.2,134.2 345.4,116.8 372.8,198.6 404.3,78.9 500.9,145.2 502.9,128.9 509.2,201.1 544.0,87.9"/>
+<line x1="92" y1="128.4" x2="544" y2="128.4" stroke="#20a39e" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
+<polyline fill="none" stroke="#20a39e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,96.9 116.4,137.2 119.6,171.9 145.0,175.4 175.2,58.6 211.6,141.8 212.6,127.1 249.7,147.3 252.6,121.6 270.1,127.4 288.8,120.2 304.0,110.6 325.1,59.9 327.7,119.1 331.1,134.2 332.3,116.8 358.3,198.6 388.2,78.9 479.8,145.2 481.6,128.9 487.6,201.1 520.6,87.9 544.0,164.4"/>
 <circle cx="92.0" cy="96.9" r="2.5" fill="#20a39e"/>
-<circle cx="117.7" cy="137.2" r="2.5" fill="#20a39e"/>
-<circle cx="121.1" cy="171.9" r="2.5" fill="#20a39e"/>
-<circle cx="147.9" cy="175.4" r="2.5" fill="#20a39e"/>
-<circle cx="179.8" cy="58.6" r="2.5" fill="#20a39e"/>
-<circle cx="218.1" cy="141.8" r="2.5" fill="#20a39e"/>
-<circle cx="219.2" cy="127.1" r="2.5" fill="#20a39e"/>
-<circle cx="258.3" cy="147.3" r="2.5" fill="#20a39e"/>
-<circle cx="261.3" cy="121.6" r="2.5" fill="#20a39e"/>
-<circle cx="279.8" cy="127.4" r="2.5" fill="#20a39e"/>
-<circle cx="299.5" cy="120.2" r="2.5" fill="#20a39e"/>
-<circle cx="315.5" cy="110.6" r="2.5" fill="#20a39e"/>
-<circle cx="337.8" cy="59.9" r="2.5" fill="#20a39e"/>
-<circle cx="340.5" cy="119.1" r="2.5" fill="#20a39e"/>
-<circle cx="344.2" cy="134.2" r="2.5" fill="#20a39e"/>
-<circle cx="345.4" cy="116.8" r="2.5" fill="#20a39e"/>
-<circle cx="372.8" cy="198.6" r="2.5" fill="#20a39e"/>
-<circle cx="404.3" cy="78.9" r="2.5" fill="#20a39e"/>
-<circle cx="500.9" cy="145.2" r="2.5" fill="#20a39e"/>
-<circle cx="502.9" cy="128.9" r="2.5" fill="#20a39e"/>
-<circle cx="509.2" cy="201.1" r="2.5" fill="#20a39e"/>
-<circle cx="544.0" cy="87.9" r="4.5" fill="#20a39e"/>
+<circle cx="116.4" cy="137.2" r="2.5" fill="#20a39e"/>
+<circle cx="119.6" cy="171.9" r="2.5" fill="#20a39e"/>
+<circle cx="145.0" cy="175.4" r="2.5" fill="#20a39e"/>
+<circle cx="175.2" cy="58.6" r="2.5" fill="#20a39e"/>
+<circle cx="211.6" cy="141.8" r="2.5" fill="#20a39e"/>
+<circle cx="212.6" cy="127.1" r="2.5" fill="#20a39e"/>
+<circle cx="249.7" cy="147.3" r="2.5" fill="#20a39e"/>
+<circle cx="252.6" cy="121.6" r="2.5" fill="#20a39e"/>
+<circle cx="270.1" cy="127.4" r="2.5" fill="#20a39e"/>
+<circle cx="288.8" cy="120.2" r="2.5" fill="#20a39e"/>
+<circle cx="304.0" cy="110.6" r="2.5" fill="#20a39e"/>
+<circle cx="325.1" cy="59.9" r="2.5" fill="#20a39e"/>
+<circle cx="327.7" cy="119.1" r="2.5" fill="#20a39e"/>
+<circle cx="331.1" cy="134.2" r="2.5" fill="#20a39e"/>
+<circle cx="332.3" cy="116.8" r="2.5" fill="#20a39e"/>
+<circle cx="358.3" cy="198.6" r="2.5" fill="#20a39e"/>
+<circle cx="388.2" cy="78.9" r="2.5" fill="#20a39e"/>
+<circle cx="479.8" cy="145.2" r="2.5" fill="#20a39e"/>
+<circle cx="481.6" cy="128.9" r="2.5" fill="#20a39e"/>
+<circle cx="487.6" cy="201.1" r="2.5" fill="#20a39e"/>
+<circle cx="520.6" cy="87.9" r="2.5" fill="#20a39e"/>
+<circle cx="544.0" cy="164.4" r="4.5" fill="#20a39e"/>
 <text x="92" y="238" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-26</text>
-<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">22 readings</text>
+<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">23 readings</text>
 <text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-11</text>
 </svg>
