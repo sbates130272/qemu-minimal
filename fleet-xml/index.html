@@ -3621,6 +3621,13 @@ to code that does.</p>
 <td>Logical and physical block size of each guest's emulated NVMe namespaces: the LBA format the guest sees in use. 512 or 4096, in bytes; default 512, QEMU's own, which renders nothing. Anything else is a parse error. Refused at 4096 with vm-nvme of 0. QEMU's emulated NVMe only: an SPDK controller and an nvmeof backend set their own. Nothing on the scratch disk is converted: a partition table made at one size is not found at the other, and XFS or ext4 with blocks under 4096 made at 512 does not mount at 4096.</td>
 </tr>
 <tr>
+<td><code>&lt;vm-peer-mmio&gt;</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>yes</td>
+<td>Let each guest's vfio-user devices reach one another's memory, as a NIC reading GPU memory needs. true or false; default false; sets x-peer-mmio=on on every vfio-user device and needs a QEMU that has the property, the peer-mmio image; on another QEMU run-vm leaves it off with a note.</td>
+</tr>
+<tr>
 <td><code>&lt;vm-pci-mmio-bridge&gt;</code></td>
 <td>boolean</td>
 <td><code>false</code></td>

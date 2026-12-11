@@ -2551,7 +2551,7 @@
 </dd>
 <dt><code>xio</code></dt>
 <dd>
-<p><em>qemu/stacks/xio.xml</em> — one guest for rocm-xio: 2 GPUs, an ernic on the loopback backend and one serving NVMe-oF, an NVMe behind pci-mmio-bridge and an SPDK NVMe-KV controller.</p>
+<p><em>qemu/stacks/xio.xml</em> — one guest for rocm-xio: 2 GPUs, an ernic on the loopback backend and one serving NVMe-oF, an emulated NVMe and an SPDK NVMe-KV controller.</p>
 </dd>
 <dt><code>storage</code></dt>
 <dd>
@@ -2604,7 +2604,7 @@
 </dd>
 <dt><code>&lt;vm-nvme-vram&gt;</code></dt>
 <dd>
-<p>Boolean. Point every emulated NVMe of a guest at BAR 0 of that guest's first rocjitsu device: each <code>qemu-N</code> service runs <code>run-vm</code> with <code>--nvme-vram-dev</code> naming it. Needs <code>&lt;vm-nvme&gt;</code> of at least 1, and a layer that removes the NVMe has to set this false as well. <code>gen-compose</code> warns when <code>&lt;qemu-ref&gt;</code> is not the fork QEMU, on which the option is left off with no error. Read by the generator only. Default: false.</p>
+<p>Boolean. Point every emulated NVMe of a guest at BAR 0 of that guest's first rocjitsu device: each <code>qemu-N</code> service runs <code>run-vm</code> with <code>--nvme-vram-dev</code> naming it. Needs <code>&lt;vm-nvme&gt;</code> of at least 1, and a layer that removes the NVMe has to set this false as well. <code>gen-compose</code> warns when <code>&lt;qemu-ref&gt;</code> names a QEMU known to lack the property, on which the option is left off with no error. Read by the generator only. Default: false.</p>
 </dd>
 <dt><code>&lt;p4-enable&gt;</code>, <code>&lt;p4-guest-scope&gt;</code>, <code>&lt;p4-program&gt;</code></dt>
 <dd>

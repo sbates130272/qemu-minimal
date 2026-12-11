@@ -2625,7 +2625,7 @@ on:  Region 0: c040000000 (64-bit, prefetchable) [size=256M]
 </dd>
 <dt><code>--nvme-vram-dev</code> <em>ID</em></dt>
 <dd>
-<p>qdev id of a vfio-user device (e.g. <em>rocjitsu-1</em>, its socket's file name without <em>.sock</em>) to use as the VRAM source for NVMe P2P DMA. Applied to every NVMe controller created by <code>--nvme</code> N<code>,</code> not to null_blk devices or a literal <code>--nvme</code> argument. Left off, with no message, when the QEMU binary has no <code>vram-dev=</code> property; only the fork QEMU has it. In a generated stack it is set for each guest by <code>&lt;vm-nvme-vram&gt;</code>; <code>run-vm</code> outside a stack does not take it from a fleet file.</p>
+<p>qdev id of a vfio-user device (e.g. <em>rocjitsu-1</em>, its socket's file name without <em>.sock</em>) to use as the VRAM source for NVMe P2P DMA. Applied to every NVMe controller created by <code>--nvme</code> N<code>,</code> not to null_blk devices or a literal <code>--nvme</code> argument. Left off, with no message, when the QEMU binary has no <code>vram-dev=</code> property; the peer-mmio QEMU the shipped fleets pin has none, and no shipped fleet asks for it. In a generated stack it is set for each guest by <code>&lt;vm-nvme-vram&gt;</code>; <code>run-vm</code> outside a stack does not take it from a fleet file.</p>
 </dd>
 <dt><code>--nvme-vram-bar</code> <em>N</em></dt>
 <dd>
@@ -2654,6 +2654,10 @@ on:  Region 0: c040000000 (64-bit, prefetchable) [size=256M]
 <dt><code>--pci-mmio-bridge</code></dt>
 <dd>
 <p>Add a PCI-to-PCI bridge for extended MMIO window.</p>
+</dd>
+<dt><code>--peer-mmio</code></dt>
+<dd>
+<p>Let each vfio-user device reach the others' memory, by setting x-peer-mmio=on on every vfio-user-pci device. It is what lets an emulated NIC read and write an emulated GPU's memory. It needs a QEMU that has the property; on one that does not it is left off, with a note.</p>
 </dd>
 <dt><code>--data-nic-queues</code> <em>N</em></dt>
 <dd>
