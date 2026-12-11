@@ -1,0 +1,214 @@
+name: qemu-minimal - Test xio
+
+# Boots the xio stack, builds rocm-xio in its guest and runs the rocm-xio
+# tests that pass on emulated devices.
+#
+# One stack, described by one file: qemu/stacks/xio.xml. One guest from the
+# published rocm-golden qcow2 with two GPUs, two RDMA NICs, an emulated NVMe
+# and an SPDK NVMe-KV controller. `qemu-tool quick-start --flavor xio` is
+# what turns it into a running guest, and `test --xio-test` builds rocm-xio
+# at the role's pinned commit, loads its module, connects the NVMe-oF
+# controller and runs:
+#
+#   - xio-tester's test-ep cases, on both GPUs;
+#   - rocm-xio's own ctest tests that need no hardware;
+#   - SDMA: its unit tests;
+#   - NVMe: rocm-xio's tests on QEMU's emulated drive, a GPU kernel
+#     ringing the drive's doorbell;
+#   - NVMe Key Value: its tests on the SPDK controller;
+#   - SDMA on the GPU: one GPU copying to host memory.
+#
+# See ansible/playbooks/roles/rocm_xio_setup/files/xio-tests.sh, which is
+# also where a test that hangs is kept from hanging the lane.
+#
+#   artifact     holds
+#   report-xio   xio.md: the devices found and what each test said, and
+#                xio-test-logs.tar.gz: each test's whole output
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'qemu/stacks/xio.xml'
+      - 'ansible/playbooks/vm-xio.yml'
+      - 'ansible/playbooks/roles/rocm_xio_setup/**'
+      - 'ansible/playbooks/roles/rocjitsu_setup/**'
+      - 'ansible/requirements.yml'
+      - 'qemu/qemu-tool/**'
+      - 'qemu/pyproject.toml'
+      - '.github/actions/nonroot-user/action.yml'
+      - '.github/workflows/qemu-minimal-test-xio.yml'
+  # On a pull request only when it changes what this lane alone tests: the
+  # xio fleet, its playbook, the rocm-xio role or this file. One guest, so
+  # it fits a runner; a change to qemu-tool itself is left to the push.
+  pull_request:
+    paths:
+      - 'qemu/stacks/xio.xml'
+      - 'ansible/playbooks/vm-xio.yml'
+      - 'ansible/playbooks/roles/rocm_xio_setup/**'
+      - '.github/workflows/qemu-minimal-test-xio.yml'
+  # Daily at 03:00 MST, an hour after the storage report.
+  schedule:
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-xio-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLEET_FILE: qemu/stacks/xio.xml
+  # The compose project name is this directory's basename: xio.
+  STACK_DIR: /var/lib/qemu-tool/stacks/xio
+  KEY_DIR: /var/lib/qemu-tool/xio-key
+
+jobs:
+  xio:
+    name: Test rocm-xio in the xio guest
+    runs-on: ubuntu-latest
+    # Above the sum of the bounds xio-tests.sh puts on its stages (about
+    # three hours if every one ran to its limit), so that a slow run ends
+    # in the script, with its report, and not in a cancelled job.
+    timeout-minutes: 300
+    container:
+      # The one image ref that cannot come from the XML: GitHub resolves it
+      # before any step can read a file. Keep it on the fleet's qemu-ref.
+      image: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c
+      # /var/lib/qemu-tool is bind-mounted from the host at the same path so
+      # the qcow2 pulled in here is the file the sibling qemu container opens:
+      # compose bind mounts are resolved by the host docker daemon.
+      options: >-
+        --device /dev/kvm
+        --pid=host
+        -v /var/run/docker.sock:/var/run/docker.sock
+        -v /var/lib/qemu-tool:/var/lib/qemu-tool
+    steps:
+    - name: Check out code
+      uses: actions/checkout@v7
+
+    # A root caller resolves CONTAINER_USER to 0:0, which is not the
+    # configuration an operator has. See the action.
+    - name: Run the stack as a non-root user
+      uses: ./.github/actions/nonroot-user
+      with:
+        chown: >-
+          /var/lib/qemu-tool
+          /var/lib/qemu-tool/images
+          /var/lib/qemu-tool/stacks
+          $GITHUB_WORKSPACE
+
+    # The published qcow2 is large and decompresses to about the same again,
+    # and rocm-xio is built in the guest.
+    - name: Free disk space
+      run: |
+        df -h /
+        rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
+        docker image prune -af || true
+        df -h /
+
+    # --force and UV_TOOL_BIN_DIR, because the CI image already ships a qemu-tool
+    # at /usr/local/bin that wins on PATH. Assert it rather than trust it.
+    - name: Install qemu-tool
+      run: |
+        set -eu
+        UV_TOOL_BIN_DIR=/usr/local/bin uv tool install --force ./qemu
+        RESOLVED=$(readlink -f "$(command -v qemu-tool)")
+        echo "qemu-tool resolves to: $RESOLVED"
+        case "$RESOLVED" in
+          /opt/qemu-tool/*)
+            echo "::error::the image's qemu-tool is shadowing the one just installed"
+            exit 1
+            ;;
+        esac
+        qemu-tool quick-start --flavor xio --help >/dev/null
+
+    # As the user the playbook runs as: collections go under that user's
+    # HOME, and the roles use modules from them.
+    - name: Install collections
+      run: |
+        setpriv --reuid "$CIUSER_UID" --regid "$CIUSER_UID" --init-groups \
+          env HOME="$CIUSER_HOME" \
+          ansible-galaxy collection install --no-deps -r ansible/requirements.yml
+
+    - name: Fetch the guest image and bring the stack up
+      run: |
+        setpriv --reuid "$CIUSER_UID" --regid "$CIUSER_UID" --init-groups \
+          env HOME="$CIUSER_HOME" \
+          qemu-tool quick-start up \
+            --flavor xio \
+            --stack-dir "$STACK_DIR" \
+            --key-dir "$KEY_DIR" \
+            --in-network \
+            --yes
+
+    # The guest is published on a HOST port, which this job container cannot
+    # reach. Join the fleet network and address the guest on it instead.
+    - name: Join the fleet network
+      run: docker network connect xio_fleet "$(cat /etc/hostname)"
+
+    # Stages the GPU firmware, builds rocm-xio, loads its module, connects
+    # the NVMe-oF controller and runs the tests. A failed test fails this
+    # step and still leaves what each test said.
+    - name: Build rocm-xio in the guest and run its tests
+      id: xio-test
+      continue-on-error: true
+      run: |
+        setpriv --reuid "$CIUSER_UID" --regid "$CIUSER_UID" --init-groups \
+          env HOME="$CIUSER_HOME" \
+          qemu-tool quick-start test \
+            --flavor xio \
+            --xio-test \
+            --stack-dir "$STACK_DIR" \
+            --key-dir "$KEY_DIR" \
+            --in-network \
+            --yes
+
+    - name: Show what the tests said
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        set -uo pipefail
+        mkdir -p report-out
+        cp "${STACK_DIR}/artifacts/xio-test-logs.tar.gz" report-out/ 2>/dev/null || true
+        if cp "${STACK_DIR}/artifacts/xio.md" report-out/ 2>/dev/null; then
+          cat report-out/xio.md >> "$GITHUB_STEP_SUMMARY"
+          cat report-out/xio.md
+        else
+          echo "::warning::the playbook left no ${STACK_DIR}/artifacts/xio.md"
+        fi
+
+    - name: Upload the report
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: report-xio
+        path: report-out/
+        if-no-files-found: warn
+
+    - name: Show logs on failure
+      if: failure() || steps.xio-test.outcome == 'failure'
+      run: |
+        qemu-tool compose --stack-dir "$STACK_DIR" logs --tail 200 || true
+
+    - name: Take the stack down
+      if: always()
+      run: |
+        qemu-tool quick-start down \
+          --flavor xio \
+          --stack-dir "$STACK_DIR" \
+          --yes || true
+
+    # continue-on-error above keeps the job green, so fail it explicitly:
+    # otherwise a failed test looks like a clean run.
+    - name: Fail if a rocm-xio test failed
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ "${{ steps.xio-test.outcome }}" != "success" ]; then
+          echo "::error::the rocm-xio tests failed (${{ steps.xio-test.outcome }})"
+          exit 1
+        fi

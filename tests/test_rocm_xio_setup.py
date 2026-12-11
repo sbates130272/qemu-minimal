@@ -15,7 +15,9 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -132,7 +134,7 @@ class Role(unittest.TestCase):
         fields = record["vars"]["rocm_xio_setup_new_record"]
         self.assertEqual(set(fields), {"repo", "ref", "commit",
                                        "commit_required", "rocm_path",
-                                       "rocm_arch", "kernel"})
+                                       "rocm_arch", "build_type", "kernel"})
 
     def test_a_rebuild_does_not_delete_somebodys_work(self):
         names = [t["name"] for t in self._tasks("main.yml")]
@@ -291,7 +293,7 @@ class Role(unittest.TestCase):
             self.assertIn(node, text)
 
     def test_no_task_pipes_in_a_shell_without_pipefail(self):
-        for name in ("main.yml", "load.yml", "nvmeof.yml"):
+        for name in ("main.yml", "load.yml", "nvmeof.yml", "tests.yml"):
             for task in self._tasks(name):
                 shell = task.get("ansible.builtin.shell")
                 if shell and "pipefail" not in shell["cmd"]:
@@ -342,7 +344,7 @@ class Playbook(unittest.TestCase):
         self.assertEqual(
             [t["ansible.builtin.include_role"].get("tasks_from", "main")
              for t in xio["tasks"] if "ansible.builtin.include_role" in t],
-            ["main", "load", "nvmeof"])
+            ["main", "load", "nvmeof", "tests"])
 
     def test_the_login_user_is_given_the_device_and_opens_it_without_sudo(self):
         build = self._task("Build rocm-xio at its pinned commit")
@@ -576,6 +578,406 @@ class Flavor(unittest.TestCase):
         self.assertFalse(cfg.vm_pci_mmio_bridge)
         self.assertEqual(cfg.vm_nvme, (1,))
         self.assertFalse(cfg.ernic_tap)
+
+
+TESTS = ROLE / "files/xio-tests.sh"
+LANE = REPO / ".github/workflows/qemu-minimal-test-xio.yml"
+
+
+class TestScript(unittest.TestCase):
+    """xio-tests.sh against stand-ins for xio-tester, cmake and ctest."""
+
+    def _run(self, *, stages="test-ep,ctest,sdma,sdma-gpu", tester="ok", build=0,
+             ctest="pass", exclude="^test-rocm-xio-check$", limit="30",
+             env=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src/build").mkdir(parents=True)
+            (root / "bin").mkdir()
+            calls = root / "calls"
+            ok = 'echo "Test completed successfully!"'
+            body = {
+                "ok": f"{ok}; exit 0",
+                "silent": "exit 0",
+                "fails": 'echo "rocm-xio ERROR: boom"; exit 3',
+                "second-gpu": '[ "${HIP_VISIBLE_DEVICES-}" = 1 ] && '
+                              '{ echo "no such device"; exit 1; }; ' + ok,
+                "sdma-fails": 'case "$*" in *sdma-ep*) '
+                              'echo "No valid SDMA engine"; exit 1 ;; esac; '
+                              + ok,
+                # Ignores every signal but KILL.
+                "hangs": 'trap "" INT TERM; while :; do sleep 1; done',
+            }.get(tester, "")
+            if tester != "absent":
+                t = root / "src/build/xio-tester"
+                t.write_text(
+                    f'#!/bin/sh\necho "tester $* env=${{ROCXIO_ROCJITSU-}}'
+                    f'${{HSA_FORCE_FINE_GRAIN_PCIE-}}" >> {calls}\n{body}\n')
+                t.chmod(0o755)
+            (root / "bin/cmake").write_text(
+                f'#!/bin/sh\necho "cmake $*" >> {calls}\n'
+                f'echo "building"; exit {build}\n')
+            out = {
+                "pass": '100% tests passed, 0 tests failed out of 75\n',
+                "one": '98% tests passed, 1 tests failed out of 75\n\n'
+                       'The following tests FAILED:\n'
+                       '\t 12 - test-ep-config (Failed)        unit\n',
+                "skips": '1/2 Test #1: nvme-smoke ......***Skipped 0.1 sec\n'
+                         '100% tests passed, 0 tests failed out of 2\n',
+                "none": 'No tests were found!!!\n',
+            }[ctest]
+            code = {"one": 8, "none": 8}.get(ctest, 0)
+            (root / "bin/ctest").write_text(
+                f'#!/bin/sh\necho "ctest $*" >> {calls}\n'
+                f"printf '%s' '{out}'\nexit {code}\n")
+            for name in ("cmake", "ctest"):
+                (root / "bin" / name).chmod(0o755)
+            run_env = {"PATH": f"{root / 'bin'}:/usr/bin:/bin",
+                       "XIO_TESTS_POLL": "1", "XIO_TESTS_GRACE": "2"}
+            run_env.update(env or {})
+            done = subprocess.run(
+                ["bash", str(TESTS), str(root / "src"), "4", stages, exclude,
+                 "queues-[0-9]", limit, str(root / "logs"), "XIO-KV"],
+                capture_output=True, text=True, env=run_env, timeout=180)
+            said = calls.read_text() if calls.exists() else ""
+            logs = sorted(p.name for p in (root / "logs").glob("*"))
+            return done, said, logs
+
+    def test_the_stages_that_need_no_device_node_all_pass(self):
+        done, said, logs = self._run()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        lines = done.stdout.splitlines()
+        self.assertEqual([l.split(":")[0] for l in lines], [
+            "xio test test-ep", "xio test test-ep-verify",
+            "xio test test-ep-doorbell", "xio test test-ep-doorbell-verify",
+            "xio test test-ep-threads", "xio test test-ep-second-gpu",
+            "xio test ctest", "xio test sdma-unit", "xio test sdma-to-host"])
+        for line in lines:
+            self.assertRegex(line, r"^xio test [a-z0-9-]+: ok")
+        self.assertIn("xio test ctest: ok, 75 of 75 tests that need no "
+                      "hardware (left out: ^test-rocm-xio-check$) passed",
+                      lines)
+        self.assertIn("tester test-ep -n 128 --doorbell 64 --verify", said)
+        self.assertIn("tester -t 4 test-ep -n 128 --verify", said)
+        self.assertEqual(said.count("cmake --build"), 1)
+        self.assertRegex(said, r"ctest --test-dir \S+ --output-on-failure "
+                               r"--no-tests=error -LE hardware --timeout 30 "
+                               r"-E \^test-rocm-xio-check\$")
+        self.assertRegex(said, r"ctest .* -L sdma\n")
+        self.assertIn("tester sdma-ep p2p --to-host --iterations 10 "
+                      "--verify --verbose", said)
+        self.assertIn("test-ep.log", logs)
+        self.assertIn("guest.log", logs)
+        # Packed for the playbook to fetch, on any way out.
+        self.assertIn("trap pack EXIT", TESTS.read_text())
+        fetch = next(t for p in yaml.safe_load(PLAYBOOK.read_text())
+                     for t in p["tasks"]
+                     if t["name"] == "Fetch what each test printed")
+        self.assertTrue(fetch["ansible.builtin.fetch"]["src"].endswith(
+            ".tar.gz"))
+        self.assertIs(fetch["failed_when"], False)
+
+    def test_every_run_has_what_rocm_xio_sets_for_an_emulated_gpu(self):
+        _, said, _ = self._run(stages="test-ep")
+        for line in said.splitlines():
+            self.assertTrue(line.endswith("env=11"), line)
+
+    def test_gpu_to_gpu_sdma_is_looked_at_and_never_judged(self):
+        """Two PCIe GPUs with no xGMI link have no engine rocm-xio picks.
+        The run is kept in the logs; the test is one GPU to host memory."""
+        done, said, logs = self._run(stages="sdma-gpu", tester="sdma-fails")
+        self.assertIn("tester sdma-ep p2p --iterations 1", said)
+        self.assertIn("sdma-p2p-debug.log", logs)
+        self.assertNotIn("p2p-debug", done.stdout)
+        self.assertIn("xio test sdma-to-host: FAIL: exit status 1: "
+                      "No valid SDMA engine", done.stdout)
+
+    def test_the_stages_run_in_one_order_and_only_those_asked_for(self):
+        done, said, _ = self._run(stages="sdma-gpu,test-ep")
+        names = [l.split(":")[0].split()[-1] for l in done.stdout.splitlines()]
+        self.assertEqual(names[0], "test-ep")
+        self.assertEqual(names[-1], "sdma-to-host")
+        self.assertNotIn("-LE hardware", said)
+        done, said, _ = self._run(stages="test-ep")
+        self.assertNotIn("cmake", said)
+        self.assertEqual(len(done.stdout.splitlines()), 6)
+
+    def test_nvme_and_kv_say_what_is_missing_on_a_host_with_neither(self):
+        done, said, _ = self._run(stages="nvme,kv")
+        self.assertIn("xio test nvme: FAIL: /dev/xio-blk is not a block "
+                      "device", done.stdout)
+        self.assertIn("xio test kv: FAIL: no NVMe controller with serial "
+                      "XIO-KV", done.stdout)
+        self.assertNotIn("ctest", said)
+
+    def test_the_nvme_stage_is_rocm_xios_own_for_an_emulated_guest(self):
+        text = TESTS.read_text()
+        self.assertIn("set -- -L nvme -LE kv", text)
+        self.assertIn("/sys/module/nvme/parameters/poll_queues", text)
+        self.assertIn("ROCXIO_NVME_DEVICE=$blk", text)
+        self.assertIn("ROCXIO_NVME_KV_CTRL=$kv ROCXIO_NVME_KV_NSID=1", text)
+        self.assertEqual(
+            _defaults()["rocm_xio_setup_tests_nvme_exclude"],
+            "queues-[0-9]|nvme-qid-quiesce-stress|"
+            "nvme-qid-recreate-gpu-stress|nvme-smoke-batch-128")
+
+    def test_a_case_has_to_say_it_passed(self):
+        done, _, _ = self._run(stages="test-ep", tester="silent")
+        lines = done.stdout.splitlines()
+        self.assertEqual(len(lines), 6)
+        for line in lines:
+            self.assertIn(': FAIL: exit status 0 without "Test completed '
+                          'successfully"', line)
+
+    def test_a_failed_case_is_named_and_the_rest_still_run(self):
+        done, _, _ = self._run(stages="test-ep", tester="second-gpu")
+        lines = done.stdout.splitlines()
+        self.assertEqual(len(lines), 6)
+        self.assertEqual([l for l in lines if ": FAIL" in l],
+                         ["xio test test-ep-second-gpu: FAIL: exit status 1: "
+                          "no such device"])
+        done, _, _ = self._run(stages="test-ep", tester="fails")
+        self.assertIn("xio test test-ep: FAIL: exit status 3: "
+                      "rocm-xio ERROR: boom", done.stdout)
+
+    def test_a_case_that_ignores_sigint_is_killed_and_the_rest_run(self):
+        done, _, _ = self._run(stages="test-ep", tester="hangs", limit="2")
+        lines = done.stdout.splitlines()
+        self.assertEqual(len(lines), 6, done.stdout)
+        for line in lines:
+            self.assertIn(": FAIL: stopped after 2 s", line)
+
+    def test_a_process_nothing_ends_stops_the_tests_after_it(self):
+        """What a GPU fault leaves: the script must not wait for it, and
+        must not run the tests after it on a GPU that is not to be
+        trusted."""
+        text = TESTS.read_text()
+        # Nothing waits on a child it has not seen finish.
+        for line in text.splitlines():
+            if re.match(r"\s*wait ", line):
+                self.assertIn('"$pid"', line)
+        body = text[text.index("bounded() {"):text.index("last_of() {")]
+        self.assertLess(body.index('finished "$pid"; then'),
+                        body.index('wait "$pid"'))
+        self.assertIn("rc=125", body)
+        self.assertIn('stuck="$(basename "$log" .log)"', body)
+        self.assertIn('pgrep -f "^$build/" >/dev/null 2>&1 || lingering',
+                      body)
+        # The whole session, since a test under `timeout` has its own group.
+        self.assertIn('pkill -KILL -s "$pid"', body)
+        # SDMA on the GPU is the last thing run: nothing says it passes.
+        self.assertLess(text.index("if wants kv; then"),
+                        text.index("if wants sdma-gpu; then"))
+        self.assertIn("not run: $stuck left a process that cannot be "
+                      "killed", text)
+
+    def test_ctest_is_judged_by_its_summary_its_status_and_its_skips(self):
+        done, _, _ = self._run(stages="ctest", ctest="one")
+        self.assertIn("xio test ctest: FAIL: exit status 8: 98% tests passed, "
+                      "1 tests failed out of 75; not passed: test-ep-config",
+                      done.stdout)
+        done, _, _ = self._run(stages="ctest", ctest="none")
+        self.assertIn("xio test ctest: FAIL: exit status 8: "
+                      "no summary from ctest", done.stdout)
+        # A skipped test is one that did not run.
+        done, _, _ = self._run(stages="ctest", ctest="skips")
+        self.assertIn("xio test ctest: FAIL: exit status 0: 100% tests "
+                      "passed, 0 tests failed out of 2, 1 skipped",
+                      done.stdout)
+        done, said, _ = self._run(stages="ctest,sdma", build=2)
+        self.assertIn("xio test build: FAIL: the test programs did not "
+                      "build: exit status 2: building", done.stdout)
+        self.assertNotIn("ctest ", said)
+
+    def test_with_no_xio_tester_it_says_so(self):
+        done, _, _ = self._run(tester="absent")
+        self.assertEqual(done.returncode, 0)
+        self.assertRegex(done.stdout, r"^xio test setup: FAIL: no \S+; "
+                                      r"build rocm-xio first\n$")
+
+
+class TestTasks(unittest.TestCase):
+    def setUp(self):
+        self.tasks = yaml.safe_load((ROLE / "tasks/tests.yml").read_text())
+        self.defaults = _defaults()
+
+    def test_the_script_gets_the_defaults(self):
+        cmd = self.tasks[0]["ansible.builtin.script"]["cmd"]
+        for word in ("xio-tests.sh", "rocm_xio_setup_source_dir",
+                     "rocm_xio_setup_tests_run_stages",
+                     "rocm_xio_setup_tests_ctest_exclude",
+                     "rocm_xio_setup_tests_nvme_exclude",
+                     "rocm_xio_setup_tests_timeout",
+                     "rocm_xio_setup_tests_log_dir",
+                     "rocm_xio_setup_kv_serial"):
+            self.assertIn(word, cmd)
+        self.assertEqual(self.defaults["rocm_xio_setup_tests_stages"],
+                         ["test-ep", "ctest", "sdma", "nvme", "kv",
+                          "sdma-gpu"])
+        self.assertEqual(self.defaults["rocm_xio_setup_tests_only"], [])
+        self.assertEqual(self.defaults["rocm_xio_setup_tests_ctest_exclude"],
+                         "^test-rocm-xio-check$")
+
+    def test_the_command_is_one_shell_line_and_takes_no_async(self):
+        """A more-indented line in the folded cmd keeps its line break, and
+        the shell runs what follows as a second command; and the script
+        action refuses async outright."""
+        task = self.tasks[0]
+        self.assertNotIn("\n", task["ansible.builtin.script"]["cmd"])
+        for t in self.tasks:
+            if "ansible.builtin.script" in t:
+                self.assertNotIn("async", t)
+                self.assertNotIn("poll", t)
+
+    @unittest.skipUnless(shutil.which("ansible-playbook"),
+                         "ansible-playbook is not installed")
+    def test_the_tasks_and_the_record_run_under_ansible(self):
+        """tests.yml and the playbook's record task, on localhost, against
+        a stand-in xio-tester: five arguments reach the script, and each
+        test's line is a line of xio.md."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src/build").mkdir(parents=True)
+            tester = root / "src/build/xio-tester"
+            tester.write_text('#!/bin/sh\n'
+                              'echo "Test completed successfully!"\n')
+            tester.chmod(0o755)
+            plays = yaml.safe_load(PLAYBOOK.read_text())
+            record = next(t for t in plays[1]["tasks"]
+                          if t["name"] == "Record the result on the controller")
+            record = {k: v for k, v in record.items() if k != "delegate_to"}
+            play = [{
+                "hosts": "localhost", "connection": "local",
+                "gather_facts": True, "become": False,
+                "vars": {
+                    "rocm_xio_setup_source_dir": str(root / "src"),
+                    "rocm_xio_setup_tests_stages": ["test-ep"],
+                    "rocm_xio_setup_tests_log_dir": str(root / "logs"),
+                    "quickstart_artifacts_dir": str(root / "out"),
+                    "rocm_xio_setup_seen": {"stdout_lines": ["gpus=2"]},
+                    "rocm_xio_setup_nvmeof_seen": {"stdout": "nvmeof=x"},
+                    "xio_access": {"stdout": "usable by me"},
+                },
+                "tasks": [
+                    {"ansible.builtin.file": {"path": str(root / "out"),
+                                              "state": "directory"}},
+                    {"ansible.builtin.include_role": {
+                        "name": "rocm_xio_setup", "tasks_from": "tests"}},
+                    record,
+                ],
+            }]
+            (root / "play.yml").write_text(yaml.safe_dump(play))
+            env = dict(os.environ,
+                       ANSIBLE_ROLES_PATH=str(PLAYBOOKS / "roles"),
+                       ANSIBLE_LOCALHOST_WARNING="False",
+                       ANSIBLE_INVENTORY_UNPARSED_WARNING="False")
+            done = subprocess.run(
+                ["ansible-playbook", "-i", "localhost,", str(root / "play.yml")],
+                capture_output=True, text=True, env=env, timeout=300)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            lines = (root / "out/xio.md").read_text().splitlines()
+            self.assertIn("xio: ready on localhost: gpus=2, nvmeof=x, "
+                          "/dev/rocm-xio usable by me; tests: pass, "
+                          "6 of 6 passed", lines)
+            self.assertEqual(
+                [l for l in lines if l.startswith("xio test ")],
+                [f"xio test {name}: ok" for name in (
+                    "test-ep", "test-ep-verify", "test-ep-doorbell",
+                    "test-ep-doorbell-verify", "test-ep-threads",
+                    "test-ep-second-gpu")])
+            self.assertEqual(lines[-1], "```")
+
+    def test_no_line_at_all_is_a_failure(self):
+        failed = self.tasks[2]["ansible.builtin.set_fact"][
+            "rocm_xio_setup_tests_failed"]
+        self.assertIn("rocm_xio_setup_test_lines | length == 0", failed)
+        self.assertIn("rocm_xio_setup_tests_run.rc", failed)
+
+    def test_the_playbook_records_before_it_judges(self):
+        plays = yaml.safe_load(PLAYBOOK.read_text())
+        names = [t["name"] for t in plays[1]["tasks"]]
+        run = names.index("Run the rocm-xio tests")
+        record = names.index("Record the result on the controller")
+        judge = names.index("Fail when a rocm-xio test failed")
+        self.assertLess(run, record)
+        self.assertLess(record, judge)
+        content = plays[1]["tasks"][record]["ansible.builtin.copy"]["content"]
+        self.assertIn("{% for line in rocm_xio_setup_test_lines %}", content)
+        self.assertIn("; tests: ", content)
+
+    def test_the_script_is_shell_checked(self):
+        self.assertIn("roles/rocm_xio_setup/files/xio-tests.sh",
+                      SHELLCHECK.read_text())
+
+
+class TheLane(unittest.TestCase):
+    """qemu-minimal-test-xio.yml, read and not run."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = LANE.read_text()
+        cls.flow = yaml.safe_load(cls.text)
+        cls.steps = cls.flow["jobs"]["xio"]["steps"]
+
+    def test_it_runs_the_flavor_itself_with_the_switch(self):
+        self.assertGreaterEqual(self.text.count("--flavor xio"), 3)
+        self.assertIn("qemu-tool quick-start up", self.text)
+        test = next(s for s in self.steps if s.get("id") == "xio-test")
+        self.assertIn("qemu-tool quick-start test", test["run"])
+        self.assertIn("--xio-test", test["run"])
+        self.assertIn("--in-network", test["run"])
+        self.assertNotIn("ansible-playbook", self.text)
+
+    def test_it_runs_on_main_daily_by_hand_and_on_its_own_pull_requests(self):
+        on = self.flow[True]
+        self.assertEqual(on["push"]["branches"], ["main"])
+        self.assertIn("schedule", on)
+        self.assertIn("workflow_dispatch", on)
+        # A pull request runs it only for the files this lane alone
+        # tests, never for every change to qemu-tool.
+        self.assertEqual(sorted(on["pull_request"]["paths"]), sorted([
+            "qemu/stacks/xio.xml", "ansible/playbooks/vm-xio.yml",
+            "ansible/playbooks/roles/rocm_xio_setup/**",
+            ".github/workflows/qemu-minimal-test-xio.yml"]))
+        # A pull request's run must not cancel main's.
+        self.assertIn("github.ref", self.flow["concurrency"]["group"])
+        for path in ("qemu/stacks/xio.xml", "ansible/playbooks/vm-xio.yml",
+                     "ansible/playbooks/roles/rocm_xio_setup/**",
+                     ".github/workflows/qemu-minimal-test-xio.yml"):
+            self.assertIn(path, on["push"]["paths"])
+
+    def test_its_container_is_the_fleets_qemu(self):
+        image = self.flow["jobs"]["xio"]["container"]["image"]
+        self.assertEqual(image, FleetXml.parse(FLEET).qemu_ref)
+
+    def test_it_joins_the_network_of_the_stack_it_started(self):
+        self.assertEqual(self.flow["env"]["STACK_DIR"].rsplit("/", 1)[1], "xio")
+        self.assertIn("docker network connect xio_fleet", self.text)
+
+    def test_the_collections_are_installed_as_the_user_the_playbook_runs_as(self):
+        by_name = {s.get("name"): s for s in self.steps}
+        for name in ("Install collections",
+                     "Build rocm-xio in the guest and run its tests"):
+            run = by_name[name]["run"]
+            self.assertIn('setpriv --reuid "$CIUSER_UID"', run)
+            self.assertIn('HOME="$CIUSER_HOME"', run)
+
+    def test_a_failed_test_still_uploads_and_still_fails_the_job(self):
+        test = next(s for s in self.steps if s.get("id") == "xio-test")
+        self.assertTrue(test["continue-on-error"])
+        self.assertIn("name: report-xio", self.text)
+        last = self.steps[-1]
+        self.assertEqual(last["if"], "always()")
+        self.assertIn("steps.xio-test.outcome", last["run"])
+        self.assertIn("exit 1", last["run"])
+        down = self.steps[-2]
+        self.assertEqual(down["if"], "always()")
+        self.assertIn("quick-start down", down["run"])
+
+    def test_the_readme_has_its_badge(self):
+        readme = (REPO / "README.md").read_text()
+        self.assertIn("qemu-minimal-test-xio.yml?branch=main&label=test-xio",
+                      readme)
 
 
 if __name__ == "__main__":

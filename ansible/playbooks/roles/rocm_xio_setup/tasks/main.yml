@@ -99,6 +99,7 @@
       commit_required: "{{ rocm_xio_setup_commit | trim }}"
       rocm_path: "{{ rocm_xio_setup_rocm.stdout | trim }}"
       rocm_arch: "{{ rocm_xio_setup_rocm_arch }}"
+      build_type: "{{ rocm_xio_setup_build_type }}"
       kernel: "{{ ansible_facts['kernel'] }}"
       commit: "{{ rocm_xio_setup_last.commit | default('') }}"
 
@@ -173,7 +174,9 @@
       - "{{ rocm_xio_setup_source_dir }}"
       - -B
       - "{{ rocm_xio_setup_source_dir }}/build"
-      - -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      - "-DCMAKE_BUILD_TYPE={{ rocm_xio_setup_build_type }}"
+      - "-DOFFLOAD_ARCH={{ rocm_xio_setup_rocm_arch }}"
+      - -DBUILD_TESTING=ON
       - "-DCMAKE_HIP_COMPILER={{ rocm_xio_setup_rocm_tree }}/bin/amdclang++"
       - "-DCMAKE_HIP_ARCHITECTURES={{ rocm_xio_setup_rocm_arch }}"
       - "-DROCM_PATH={{ rocm_xio_setup_rocm_tree }}"
@@ -278,6 +281,7 @@
       commit_required: "{{ rocm_xio_setup_commit | trim }}"
       rocm_path: "{{ rocm_xio_setup_rocm_tree }}"
       rocm_arch: "{{ rocm_xio_setup_rocm_arch }}"
+      build_type: "{{ rocm_xio_setup_build_type }}"
       kernel: "{{ ansible_facts['kernel'] }}"
   when: rocm_xio_setup_build_needed | bool
 
