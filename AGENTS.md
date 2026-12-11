@@ -3120,52 +3120,109 @@ on the new role (locally it reports only the `schema[meta]` finding for
 ### The xio tests and the test-xio lane
 
 **`--xio-test` also runs rocm-xio's tests, and `qemu-minimal-test-xio.yml`
-runs it on main**, since 2026-12-10. Where the section above says the pin
-is `feat/nvme-kv-ernic-rocjitsu` at `3f5a992`, that is the pin before this.
+runs it**, since 2026-12-10. Where the section above says the pin is
+`feat/nvme-kv-ernic-rocjitsu` at `3f5a992`, RelWithDebInfo, or that
+`<vm-pci-mmio-bridge>` is set, that is the stack before this.
 
-- **The pin is `edb4ab6c240b77b2a8e75d93f32c5d7a6f198c09`**, the head of
-  `feat/vfu-doorbell` on 2026-12-09 and the commit the vfu-doorbell server
-  image is built from (`xio.edb4ab6`). Fetched by commit, as before. It is
-  a feature branch: a rebase there orphans the commit. rocm-xio's `main`
-  (`3869a9f`) did not link in the guest on that day.
+- **The pin is `fb388d551d2a271bba773c576a2d091bbfee611a`**, the head of
+  `feat/nvme-kv-ernic-rocjitsu` on 2026-12-11, fetched by commit. That
+  branch has rocm-xio's changes for an emulated GPU, NVMe Key Value
+  support, and its own scripts for a qemu-tool guest
+  (`scripts/test/vm-guest-test-*.sh`), whose commands, environment and
+  exclusions `xio-tests.sh` copies. rocm-xio's own lanes run it on the same
+  image set this repository pins (`scripts/test/qemu-tool-images.xml`
+  there). It is a feature branch: a rebase orphans the commit. It is not
+  a descendant of `feat/vfu-doorbell` (`edb4ab6`, where this pin was for a
+  day): the vfu-doorbell overlay names that branch itself with `<xio-ref>`.
+- **The build is `Release`** (`rocm_xio_setup_build_type`), with
+  `-DOFFLOAD_ARCH` and `-DBUILD_TESTING=ON`, as rocm-xio's scripts build
+  it. `OFFLOAD_ARCH` is what chooses the SDMA packet format; without it
+  that depended on `rocminfo` at configure time. The build type is in
+  `/etc/rocm-xio.json`, so a guest built the old way rebuilds.
+- **`xio.xml` sets three QEMU globals through `<vm-qemu-args>`**:
+  `nvme.dbcs=off`, `nvme.ioeventfd=off` and
+  `vfio-user-pci.x-no-posted-writes=on`, which is what rocm-xio's own
+  overlay for this QEMU sets. QEMU's NVMe has shadow doorbells on by
+  default and then ignores a store to BAR0, so a GPU kernel's doorbell
+  does nothing. `run-vm` turns them off only under `--pci-mmio-bridge`
+  (`run_vm.py`), which the fleet dropped with the image move; that is the
+  best explanation of the GPU fault and hang seen on 2026-12-09, and it is
+  read from source, not shown. Only the xio fleet sets them: the other
+  fleets' NVMe figures were measured with shadow doorbells on.
 - **`rocm_xio_setup`'s `tests` tasks** run `files/xio-tests.sh` in the
   guest as root and collect one line a test, `xio test <name>: ok` or
   `xio test <name>: FAIL: ...`. Every test runs; the script exits 0 and
   the lines decide. `vm-xio.yml` includes the tasks after the access
   check, writes the lines into `<artifacts>/xio.md` under the `xio: ready`
-  line (which now ends `; tests: pass, N of M passed`), and only then
-  asserts. No line at all is a failure.
-- **What runs**: `xio-tester test-ep -n 128` plain, `--verify`,
-  `--doorbell 64`, both, `-t 4`, and with `HIP_VISIBLE_DEVICES=1` (a case
-  passes when it exits 0 and prints `Test completed successfully`); then
-  `cmake --build` of every target and `ctest -LE hardware`, unless
-  `rocm_xio_setup_tests_ctest` is false.
-- **`test-rocm-xio-check` is left out of ctest**
-  (`rocm_xio_setup_tests_ctest_exclude`): it failed in the guest with no
-  output and nobody has found out why. The result line names the
-  exclusion.
-- **Never add the tests that have the GPU drive an NVMe queue**
-  (`nvme-ep` I/O, ctest's `hardware` label) while the emulated gfx1250
-  faults on them: the process never exits and the run hangs with it.
-  `TestScript` in `tests/test_rocm_xio_setup.py` fails a script that runs
-  one. `rdma-ep` and `sdma-ep p2p` are not run either; see "The peer-mmio
-  image set" for what each said.
+  line (which ends `; tests: pass, N of M passed`), fetches each test's
+  whole output as `xio-test-logs.tar.gz`, and only then asserts. No line
+  at all is a failure.
+- **Six stages**, `rocm_xio_setup_tests_stages`, run in this order:
+
+  | Stage | What runs |
+  |---|---|
+  | `test-ep` | `xio-tester test-ep -n 128` plain, `--verify`, `--doorbell 64`, both, `-t 4`, and with `HIP_VISIBLE_DEVICES=1`; a case passes when it exits 0 and prints `Test completed successfully` |
+  | `ctest` | `ctest -LE hardware`, less `rocm_xio_setup_tests_ctest_exclude` (`test-rocm-xio-check`, which failed in the guest with no output) |
+  | `sdma` | `ctest -L sdma` |
+  | `nvme` | `poll_queues=1` and the QEMU drive unbound and bound again, then `ctest -L nvme -LE kv` less `rocm_xio_setup_tests_nvme_exclude`, with `ROCXIO_NVME_DEVICE` the drive |
+  | `kv` | `ctest -L kv` with `ROCXIO_NVME_KV_CTRL` the controller whose serial is `XIO-KV` and `ROCXIO_NVME_KV_NSID=1` |
+  | `sdma-gpu` | `xio-tester sdma-ep p2p --to-host --iterations 10 --verify --verbose` |
+
+  `sdma-gpu` is last on purpose: rocm-xio's own lane for this guest runs
+  its SDMA job with no GPU ("sdma-ep's GPU path is not exercised under
+  rocjitsu yet", its `test-vm.yml`), so nothing says it passes, and a
+  fault there must not cost `nvme` and `kv`.
+
+  Every command has `ROCXIO_ROCJITSU=1` and `HSA_FORCE_FINE_GRAIN_PCIE=1`.
+  A ctest stage fails on no tests and on a skipped test: a skip there is a
+  test that did not run.
+- **GPU-to-GPU SDMA is not a test, and why is known.** rocm-xio picks an
+  engine from `xgmi_physical_id` and an MI300X table, or from the
+  `rec_sdma_eng_id_mask` of a KFD io_link; two PCIe GPUs with no xGMI have
+  neither, and it throws `No valid SDMA engine found for GPU pair` before
+  any queue is made (`src/endpoints/sdma-ep/anvil.hip`, read at
+  `edb4ab6`). Same-GPU falls back to engine 0, so `--to-host` should get
+  past the selection; that is read and has not been seen on a guest. The script runs `sdma-ep p2p` once with `ROCM_XIO_SDMA_DEBUG=1`
+  into `sdma-p2p-debug.log` and does not judge it. The ctest tests
+  `example-sdma-ep-p2p` and `-bench` are compile-only. A fallback to
+  engine 0 for such a pair is a change for rocm-xio.
+- **GPU-driven RDMA (`rdma-ep`) is not run.** `--provider rocm-ernic` and
+  `-DGDA_ERNIC=ON` are for a driver that no longer exists; the provider
+  for this NIC is `GDA_IONIC`, which wants direct-verbs symbols the
+  guest's `/usr/local` libionic lacks. rocm-xio's patch series for them
+  does not apply cleanly on top of the SRQ series (tried on a scratch
+  tree: three hunks reject). Never run rocm-xio's `install-rdma-core` or
+  its ionic DKMS scripts in a golden guest: the first adds a second
+  rdma-core, the second replaces the SRQ + P4 driver.
+- **A test that cannot be killed does not hang the run.** A GPU fault has
+  left `xio-tester` a zombie with a thread stuck in the kernel, which no
+  signal ends and which whoever waits for it waits on for ever.
+  `bounded()` runs each command in a session of its own, watches
+  `/proc/<pid>` and never calls `wait` on a process it has not seen
+  finish; it sends SIGINT, then SIGKILL, to the command's whole session (a
+  ctest test under `timeout` is in a group of its own), and a process left
+  after that, or a zombie with a thread still in the kernel anywhere in
+  the guest, is reported, with every later test reported as not run.
+  `rocm_xio_setup_tests_only` replaces the stage list for one caller: the
+  vfu-doorbell rig, whose rocm-xio is another branch, runs `test-ep` alone.
 - **The lane** is the storage lane's shape: `quick-start --flavor xio up`
   and `test --xio-test` in the fleet's QEMU image with `--in-network`, the
   `xio_fleet` network joined, `xio.md` in the step summary and the
-  `report-xio` artifact. Push to main on the stack's paths, daily, by
-  dispatch, and on a pull request that changes the xio fleet, its
-  playbook, the rocm-xio role or the workflow (not for a change to
-  qemu-tool alone). The concurrency group carries the ref, so a pull
-  request's run does not cancel main's. No badge metrics and no site page.
-  `TheLane` holds it.
+  `report-xio` artifact, which also holds the logs. Push to main on the
+  stack's paths, daily, by dispatch, and on a pull request that changes
+  the xio fleet, its playbook, the rocm-xio role or the workflow (not for
+  a change to qemu-tool alone). The concurrency group carries the ref, so
+  a pull request's run does not cancel main's. No badge metrics and no
+  site page. `TheLane` holds it.
 
-**Seen**: on 2026-12-09, by hand in the xio guest at this commit, the six
-`test-ep` forms passed and `ctest -LE hardware` passed 75 of 76, the one
-failure being the excluded test. **Not run**: the script, the tasks, the
-playbook with them and the lane. They were written on a host with no
-Docker, and tested against stand-ins for `xio-tester`, `cmake` and
-`ctest`. The lane's first run is the proof.
+**Seen**: the lane's first run, on PR 277 on 2026-12-11 at the earlier pin
+(`edb4ab6`, `test-ep` and `ctest` only): 7 of 7 in nine minutes, the six
+`test-ep` forms and `ctest` 75 of 75. **Not run**: anything at `fb388d5`;
+the `sdma`, `nvme` and `kv` stages; the Release build; the three QEMU
+globals; the watchdog against a process that really cannot be killed. They
+were written on a host with no Docker and tested against stand-ins. The
+tasks and the record are run under `ansible-playbook` on localhost in the
+unit suite.
 
 ### The vfu-doorbell overlay
 

@@ -4,7 +4,7 @@
 # Regenerate after changing qemu/stacks/xio.xml:
 #   qemu-tool gen-compose --xml qemu/stacks/xio.xml
 #
-# xml-sha256: cf49c99ac55f188f8a7d6736c85f6e48de6a07be214a49a84396da8b97d34d88  # pre-commit: ignore
+# xml-sha256: 43efbdfe29afbc10cf0628724154a85c1ea082c4508e05c665bd3f212756144b  # pre-commit: ignore
 
 x-logging: &logging
   driver: json-file
@@ -204,6 +204,12 @@ services:
           --extra-hostfwd "tcp::9100-:9100" \
           --extra-hostfwd "tcp::9879-:9879" \
           --peer-mmio \
+          --qemu-arg='-global' \
+          --qemu-arg='vfio-user-pci.x-no-posted-writes=on' \
+          --qemu-arg='-global' \
+          --qemu-arg='nvme.dbcs=off' \
+          --qemu-arg='-global' \
+          --qemu-arg='nvme.ioeventfd=off' \
           --vfio-userdev "/run/vfu/ernic-1-1.sock,/run/vfu/rocjitsu-1-1.sock,/run/vfu/ernic-1-2.sock,/run/vfu/rocjitsu-1-2.sock,/run/vfu/spdk-1/cntrl"
 
   # ---- metrics (opt-in: --profile metrics) ----

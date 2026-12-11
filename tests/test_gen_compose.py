@@ -2795,9 +2795,19 @@ class TestQemuArgs(unittest.TestCase):
                 ["<vm-qemu-args>-s</vm-qemu-args>"]), ["e"], "d")
         self.assertEqual(self._words(out), ["-s"])
 
-    def test_no_shipped_stack_sets_it(self):
+    def test_only_the_xio_stack_sets_it_and_only_for_gpu_doorbells(self):
+        """The xio fleet turns QEMU's NVMe shadow doorbells off, which a
+        GPU kernel ringing the drive's doorbell needs. No other fleet
+        does: their NVMe figures were measured with them on."""
         for xml in sorted((REPO_ROOT / "qemu" / "stacks").glob("*.xml")):
-            self.assertNotIn("<vm-qemu-args>", xml.read_text(), xml.name)
+            text = xml.read_text()
+            if xml.name != "xio.xml":
+                self.assertNotIn("<vm-qemu-args>", text, xml.name)
+                continue
+            self.assertIn(
+                "<vm-qemu-args>-global vfio-user-pci.x-no-posted-writes=on "
+                "-global nvme.dbcs=off -global nvme.ioeventfd=off"
+                "</vm-qemu-args>", text)
 
 
 if __name__ == "__main__":

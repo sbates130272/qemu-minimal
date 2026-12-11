@@ -85,6 +85,14 @@
        emulated NIC read and write the emulated GPU's memory; without it an
        RDMA transfer on a GPU buffer fails at its first work request. -->
   <vm-peer-mmio>true</vm-peer-mmio>
+  <!-- What a GPU kernel ringing an NVMe doorbell needs of QEMU, as
+       rocm-xio's own fleet overlay for this QEMU sets it.  nvme.dbcs=off
+       and nvme.ioeventfd=off keep the emulated drive on its BAR0
+       doorbells: with shadow doorbells on, which is QEMU's default, a
+       store to BAR0 is ignored, and rocm-xio's NVMe endpoint then waits
+       for a completion that never comes.  x-no-posted-writes has QEMU
+       wait for a vfio-user server's reply to a region write. -->
+  <vm-qemu-args>-global vfio-user-pci.x-no-posted-writes=on -global nvme.dbcs=off -global nvme.ioeventfd=off</vm-qemu-args>
   <vm-vfio-user-root-port>true</vm-vfio-user-root-port>
   <!-- Two 256 GiB GPU BARs. -->
   <vm-cpu-phys-bits>42</vm-cpu-phys-bits>

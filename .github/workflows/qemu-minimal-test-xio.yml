@@ -11,14 +11,19 @@ name: qemu-minimal - Test xio
 # controller and runs:
 #
 #   - xio-tester's test-ep cases, on both GPUs;
-#   - rocm-xio's own ctest tests that need no hardware.
+#   - rocm-xio's own ctest tests that need no hardware;
+#   - SDMA: its unit tests;
+#   - NVMe: rocm-xio's tests on QEMU's emulated drive, a GPU kernel
+#     ringing the drive's doorbell;
+#   - NVMe Key Value: its tests on the SPDK controller;
+#   - SDMA on the GPU: one GPU copying to host memory.
 #
-# It does NOT run the tests that have the GPU drive an NVMe queue. On the
-# emulated gfx1250 those end in a GPU page fault and a process that never
-# exits. See ansible/playbooks/roles/rocm_xio_setup/files/xio-tests.sh.
+# See ansible/playbooks/roles/rocm_xio_setup/files/xio-tests.sh, which is
+# also where a test that hangs is kept from hanging the lane.
 #
 #   artifact     holds
-#   report-xio   xio.md: the devices found and what each test said
+#   report-xio   xio.md: the devices found and what each test said, and
+#                xio-test-logs.tar.gz: each test's whole output
 on:
   push:
     branches:
@@ -64,7 +69,10 @@ jobs:
   xio:
     name: Test rocm-xio in the xio guest
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # Above the sum of the bounds xio-tests.sh puts on its stages (about
+    # three hours if every one ran to its limit), so that a slow run ends
+    # in the script, with its report, and not in a cancelled job.
+    timeout-minutes: 300
     container:
       # The one image ref that cannot come from the XML: GitHub resolves it
       # before any step can read a file. Keep it on the fleet's qemu-ref.
@@ -164,6 +172,7 @@ jobs:
       run: |
         set -uo pipefail
         mkdir -p report-out
+        cp "${STACK_DIR}/artifacts/xio-test-logs.tar.gz" report-out/ 2>/dev/null || true
         if cp "${STACK_DIR}/artifacts/xio.md" report-out/ 2>/dev/null; then
           cat report-out/xio.md >> "$GITHUB_STEP_SUMMARY"
           cat report-out/xio.md

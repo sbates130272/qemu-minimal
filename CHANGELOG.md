@@ -7,14 +7,21 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - **`quick-start --flavor xio test --xio-test` runs rocm-xio's tests**, and
-  a new lane, `qemu-minimal-test-xio.yml`, runs it on main every day:
-  `xio-tester test-ep` in six forms, on both GPUs, and rocm-xio's own
-  `ctest` tests that need no hardware. Each prints `xio test <name>: ok` or
-  `FAIL` into the stack's `artifacts/xio.md`, and a failure fails the run.
-  The tests that have the GPU drive an NVMe queue are left out: on the
-  emulated GPU they fault and never exit. The role's rocm-xio pin moved to
-  `edb4ab6` (`feat/vfu-doorbell`), the commit the vfu-doorbell server image
-  is built from.
+  a new lane, `qemu-minimal-test-xio.yml`, runs it on main every day and on
+  pull requests that change the xio stack. Six stages: `xio-tester
+  test-ep` in six forms on both GPUs; rocm-xio's `ctest` tests that need no
+  hardware; its SDMA unit tests; its NVMe tests on QEMU's emulated drive,
+  where a GPU kernel rings the drive's doorbell; its NVMe Key Value tests
+  on the SPDK controller; and one GPU copying to host memory through SDMA. Each test
+  prints `xio test <name>: ok` or `FAIL` into the stack's
+  `artifacts/xio.md`, and a failure fails the run. The role's rocm-xio pin
+  moved to `fb388d5` (`feat/nvme-kv-ernic-rocjitsu`), the branch with
+  rocm-xio's changes for an emulated GPU, built as `Release`.
+- **The xio fleet sets `nvme.dbcs=off`, `nvme.ioeventfd=off` and
+  `vfio-user-pci.x-no-posted-writes=on`** through `<vm-qemu-args>`. With
+  QEMU's shadow doorbells on, a GPU kernel's store to the drive's doorbell
+  is ignored; `run-vm` turned them off only with `--pci-mmio-bridge`, which
+  the fleet no longer uses.
 
 - **`<vm-peer-mmio>` and `run-vm --peer-mmio`** start every vfio-user
   device of a guest with QEMU's `x-peer-mmio` property, so one device's

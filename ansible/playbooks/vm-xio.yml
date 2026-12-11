@@ -131,12 +131,18 @@
       register: xio_access
       changed_when: false
 
-    # The cases that pass on an emulated guest. Not the ones that have the
-    # GPU drive an NVMe queue: see the role's xio-tests.sh.
+    # rocm-xio's own tests: the test endpoint, SDMA, NVMe and NVMe Key
+    # Value, each driven from a GPU kernel. See the role's xio-tests.sh.
+    # The vfu-doorbell rig installs another branch of rocm-xio, which has
+    # the test endpoint and not what the others need.
     - name: Run the rocm-xio tests
       ansible.builtin.include_role:
         name: rocm_xio_setup
         tasks_from: tests
+      vars:
+        rocm_xio_setup_tests_only: >-
+          {{ ['test-ep'] if (quickstart_vfu_doorbell | default(false) | bool)
+             else [] }}
 
     - name: Make the artifacts directory on the controller
       become: false
@@ -163,6 +169,14 @@
         dest: "{{ quickstart_artifacts_dir }}/xio.md"
         mode: "0644"
       delegate_to: localhost
+
+    - name: Fetch what each test printed
+      become: false
+      ansible.builtin.fetch:
+        src: "{{ rocm_xio_setup_tests_log_dir | default('/var/tmp/xio-tests') }}.tar.gz"
+        dest: "{{ quickstart_artifacts_dir }}/xio-test-logs.tar.gz"
+        flat: true
+      failed_when: false
 
     - name: Fail when a rocm-xio test failed
       ansible.builtin.assert:
