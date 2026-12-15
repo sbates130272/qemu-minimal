@@ -4,7 +4,7 @@
 # Regenerate after changing qemu/stacks/rocm-golden.xml:
 #   qemu-tool gen-compose --xml qemu/stacks/rocm-golden.xml
 #
-# xml-sha256: 1a26fb9388473e1fe6f03a5712527e537b642cb02a9e2a1f783c4a740c2b98a7  # pre-commit: ignore
+# xml-sha256: e48cdfa3f77653eac00a7a3c9789d5351a86ddb9305d3c1e5e54553cb9f62e64  # pre-commit: ignore
 
 x-logging: &logging
   driver: json-file
@@ -441,7 +441,7 @@ services:
       context: ./tapsetup
       args:
         - AMD_CERT
-    image: "qemu-tool/ernic-tapsetup:1"
+    image: "qemu-tool/ernic-tapsetup:2"
     pull_policy: build
     logging: *logging
     network_mode: "service:ernic-1"
@@ -463,7 +463,7 @@ services:
       context: ./tapsetup
       args:
         - AMD_CERT
-    image: "qemu-tool/ernic-tapsetup:1"
+    image: "qemu-tool/ernic-tapsetup:2"
     pull_policy: build
     logging: *logging
     network_mode: "service:ernic-2"

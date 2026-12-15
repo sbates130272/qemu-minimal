@@ -103,6 +103,16 @@ METRICS = (
 # main. That step is the change and not a regression or a win in the code
 # under test.
 NOTES = (
+    ("2026-12-15", "all",
+     "The guests are the first image baked at the new server pins "
+     "(`rocm-golden-20261215.g22926c9`): rocm-ernic `2bf1d19` and SDXI "
+     "`fc99487` drivers, on the mainline 7.2.6 kernel."),
+    ("2026-12-11", "all",
+     "Every stack and workflow moved to the batesste-ci-images set "
+     "`20261209.gf1eefd7`: the peer-mmio QEMU in place of the fork, and "
+     "new NIC, GPU, SDXI and SPDK servers. That QEMU has no NVMe "
+     "`vram-dev`, so `<vm-nvme-vram>` is off; hipFile's direct path is "
+     "fast without it there."),
     ("2026-11-18", "hipFile fio",
      "fio is built from the 3.43 release, the first with the libhipfile "
      "engine, where it was a master commit between 3.42 and 3.43. It is "

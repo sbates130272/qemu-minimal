@@ -712,7 +712,7 @@ the XSD has a bullet of its own.
   with one repeated (267 documents, all three answers), every decimal
   digit Python knows in a single integer, an integer one digit past
   `int()`'s limit, and 400 generated addresses. **Every flat setting is
-  held to its kind, whether or not a document sets it**: 27 of the 85 are
+  held to its kind, whether or not a document sets it**: 28 of the 85 are
   in no listed document and no shipped file, and typing one of those as
   another kind, in either renderer, used to pass the suite. One test reads
   each setting's declaration in both rendered schemas (`kind.<kind>` and
@@ -2872,13 +2872,15 @@ before this, and what was measured on them.
   personal branches of their repositories
   (`users/stebates/dma-register-store-by-message`,
   `users/stebates/emulation-sdxi`), which a rebase would orphan.
-- **`<backing-ref>` is `qemu-tool-qcow-images:rocm-golden-20261209.g44200ca`**
-  in all five fleets, the first image in the new repository: the mainline
-  kernel, the networkd udev rule, and the pins main had at `44200ca`
-  (`90434a2`, `dfd76f2`). That is behind the servers, so each fleet sets
-  `<image-allow-guest-lag>true`; remove it with the `<backing-ref>` move
-  that follows the first publish from this change. **No bake has run at
-  the new pins.**
+- **`<backing-ref>` is `qemu-tool-qcow-images:rocm-golden-20261215.g22926c9`**
+  in all five fleets since 2026-12-15, the first pinned guest baked at the
+  new pins, and `<image-allow-guest-lag>` is gone. It was
+  `rocm-golden-20261209.g44200ca` with the lag element from #276 until
+  then: the first image in the new repository, baked at the pins main had
+  at `44200ca` (`90434a2`, `dfd76f2`). `storage_setup`'s two
+  `rocm-ernic-netcfg` restarts went with the move: the image has the
+  networkd udev rule (`networkctl` lists the NIC `unmanaged`, seen on a
+  guest).
 - **The workflows install with `uv`**: the job image has uv 0.13.13 and
   sets `UV_TOOL_DIR=/opt/uv-tools` and `UV_TOOL_BIN_DIR=/usr/local/bin`.
   `uv tool install --force ./qemu` there replaces the image's own
@@ -2916,6 +2918,34 @@ the role's options (`GDA_ERNIC` and `GDA_IONIC` off):
   never returns. The owner's diagnosis: an atomic instruction of the
   gfx1250 ISA in the emulator, a rocjitsu matter and not this stack's. A
   lane must not run those until it is fixed.
+
+**Run, 2026-12-15, the dev host (WSL2, Docker Desktop), by hand, this
+tree**: the default fleet, two guests of `rocm-golden-20261215.g22926c9`
+at 8 vCPU. `test --sdxi-test --p4-test --hipfile-test --rocm-rdma-test
+--rocm-rdma-mode dmabuf` exit 0, ok=133 and ok=99, failed=0: ernic 1
+moved 65,536,000 bytes; NVMe 155.0/252.0 and 156.0/263.0 MiB/s; SDXI
+verified; P4 fp8 210.5 MB/s; hipFile 1018.5 and 1249.3 MB/s verified, fio
+1100.1 and 1198.4 MB/s; `rocm rdma: pass, mode dmabuf`, 555.10 MiB/s,
+58720256 bytes validated. One run each. That run needed the bridge fix
+below applied by hand; the first attempt failed at `ib_send_bw` with
+`Couldn't connect to 192.168.100.12:18515`.
+
+**Docker Desktop and the NIC container's bridge.** Docker Desktop sets
+`hairpin on` on every port of its bridge networks (read with `bridge -d
+link` in the engine's host namespace), so a guest's broadcast leaves its
+NIC container on the `l2` uplink and comes straight back in. `br0` there
+then learned the guest's MAC on the uplink (`bridge fdb show`: `72:6f:63:
+6d:00:01 dev eth0`) and dropped unicast frames for the guest as arriving
+on the port they would leave by. Seen: guest 2 received the ARP request
+and replied, the reply reached `eth0` of guest 1's NIC container and
+never `tap0`. A static fdb entry on `tap0` did not hold (it moved back
+to the uplink). `tapsetup/setup.sh` now runs `bridge link set dev "$L2"
+learning off` after the uplink joins the bridge: with two ports, a frame
+from the uplink can only be for the tap. The guest still receives its own
+broadcasts back on such a host; nothing was seen to go wrong with that
+(no `dadfailed` address). The image tag moved to `:2` so a host with a
+built `:1` builds again. A Docker engine with no hairpin, which is every
+CI runner and the earlier dev host, never had the fault.
 
 **Not run**: a bake at the new pins; `helios-tray` and `mi355x-server`;
 the vfu-doorbell rig with the new image; the storage and xio flavors on
@@ -5114,7 +5144,7 @@ the sparse kernel tree on this host has no `include/rdma`.
   form does not work on this image: `systemd-network-generator.service` is
   disabled there.
 - **The tap is set in the compose file, not in `setup.sh`**, so that the
-  tapsetup image, whose one tag (`qemu-tool/ernic-tapsetup:1`) every stack
+  tapsetup image, whose one tag (`qemu-tool/ernic-tapsetup:2`; it was `:1` until the uplink's learning was turned off on 2026-12-15) every stack
   on a host shares, is the same image with and without the setting, and
   `qemu/compose/*/tapsetup` did not change. The entrypoint relies on
   `setup.sh`'s default tap name, which is `_TAP_IF`; a test holds both.

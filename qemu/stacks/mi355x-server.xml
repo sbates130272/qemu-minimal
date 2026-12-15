@@ -31,12 +31,7 @@
   <!-- The guest qemu-minimal publishes (rocm-golden.xml says how it is
        baked), pinned by its dated tag: the day and the qemu-minimal commit
        of that publish, not the stamp of the three images above. -->
-  <backing-ref>docker.io/sbates130272/qemu-tool-qcow-images:rocm-golden-20261209.g44200ca</backing-ref>
-  <!-- The guest <backing-ref> names was baked before <ernic-ref> and
-       <sdxi-image> moved to these commits, and no guest at the new pins can
-       exist until this change is on main and published.  Remove this with
-       the <backing-ref> move that follows that publish. -->
-  <image-allow-guest-lag>true</image-allow-guest-lag>
+  <backing-ref>docker.io/sbates130272/qemu-tool-qcow-images:rocm-golden-20261215.g22926c9</backing-ref>
 
   <!-- ===================================================================
        Per-guest resources

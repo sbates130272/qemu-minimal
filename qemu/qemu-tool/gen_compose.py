@@ -81,7 +81,7 @@ _MESH_MAX = 64
 _MESH_PRACTICAL = 40
 _STAMP_RE = re.compile(r"\d{8}\.g[0-9a-f]+")
 _TAP_IF = "tap0"
-_TAPSETUP_IMAGE = "qemu-tool/ernic-tapsetup:1"
+_TAPSETUP_IMAGE = "qemu-tool/ernic-tapsetup:2"
 
 # Fourth octet within the infra family. Appending only: these are baked into a
 # generated prometheus.yml and into the ansible role's controller address, so
@@ -2277,7 +2277,7 @@ def render_compose(
             # exists in no registry anywhere -- so compose's default
             # pull-then-build greets every first run on a fresh host with
             #
-            #   ! Image qemu-tool/ernic-tapsetup:1  pull access denied for
+            #   ! Image qemu-tool/ernic-tapsetup:2  pull access denied for
             #     qemu-tool/ernic-tapsetup, repository does not exist or may
             #     require 'docker login': denied
             #

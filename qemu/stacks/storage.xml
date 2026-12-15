@@ -44,12 +44,7 @@
   <qemu-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c</qemu-ref>
   <ernic-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c</ernic-ref>
   <rocjitsu-ref>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0</rocjitsu-ref>
-  <backing-ref>docker.io/sbates130272/qemu-tool-qcow-images:rocm-golden-20261209.g44200ca</backing-ref>
-  <!-- The guest <backing-ref> names was baked before <ernic-ref> and
-       <sdxi-image> moved to these commits, and no guest at the new pins can
-       exist until this change is on main and published.  Remove this with
-       the <backing-ref> move that follows that publish. -->
-  <image-allow-guest-lag>true</image-allow-guest-lag>
+  <backing-ref>docker.io/sbates130272/qemu-tool-qcow-images:rocm-golden-20261215.g22926c9</backing-ref>
   <sdxi-image>docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-sdxi:20261209.gf1eefd7-sdxi.fc99487</sdxi-image>
   <!-- Built against the libvfio-user the QEMU above is (vfu.3719c3a),
        which is what it is held to. The xio fleet's image. -->
