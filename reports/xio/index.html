@@ -2613,9 +2613,9 @@
   <h1>xio Stack</h1>
 
 <p><code>quick-start --flavor xio test --xio-test</code>: rocm-xio built in a guest with two emulated GPUs, and its tests driving the test endpoint, NVMe, NVMe Key Value and SDMA from GPU kernels.</p>
-<p>From the <code>qemu-minimal - Test xio</code> lane, <a href="https://github.com/sbates130272/qemu-minimal/actions/runs/49666804247">run 49666804247</a>, commit <a href="https://github.com/sbates130272/qemu-minimal/commit/000479af93cf0298301517c3ab7db7be8e9d223b"><code>000479a</code></a>, 2026-12-15 23:00 UTC.</p>
+<p>From the <code>qemu-minimal - Test xio</code> lane, <a href="https://github.com/sbates130272/qemu-minimal/actions/runs/49666804247">run 49666804247</a>, commit <a href="https://github.com/sbates130272/qemu-minimal/commit/000479af93cf0298301517c3ab7db7be8e9d223b"><code>000479a</code></a>, 2026-12-15 23:23 UTC.</p>
 <h3 id="results-on-xio-1">Results on xio-1<a class="headerlink" href="#results-on-xio-1" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>xio: ready on xio-1: gpus=2, nvme=2, have=/dev/rocm-xio, have=/dev/xio-kv, have=/dev/xio-blk, access=rocm-xio 660, nvmeof=nvme2 block=nvme2n2 kv=ng2n1, /dev/rocm-xio usable by ubuntu; tests: FAIL, 9 of 11 passed, 1 known failure(s)
+<div class="highlight"><pre><span></span><code>xio: ready on xio-1: gpus=2, nvme=2, have=/dev/rocm-xio, have=/dev/xio-kv, have=/dev/xio-blk, access=rocm-xio 660, nvmeof=nvme2 block=nvme2n2 kv=ng2n1, /dev/rocm-xio usable by ubuntu; tests: pass, 10 of 11 passed, 1 known failure(s)
 xio test test-ep: ok
 xio test test-ep-verify: ok
 xio test test-ep-doorbell: ok
@@ -2624,7 +2624,7 @@ xio test test-ep-threads: ok
 xio test test-ep-second-gpu: ok
 xio test ctest: ok, 73 of 73 tests that need no hardware (left out: ^test-rocm-xio-check$) passed
 xio test sdma-unit: ok, 2 of 2 SDMA unit tests passed
-xio test nvme: FAIL: exit status 8: 97% tests passed, 1 tests failed out of 37; not passed: nvme-qid-recreate-stress
+xio test nvme: ok, 37 of 37 NVMe tests on /dev/nvme0n1 (left out: queues-[0-9]|nvme-qid-quiesce-stress|nvme-qid-recreate-gpu-stress|nvme-smoke-batch-128) passed
 xio test kv: ok, 8 of 8 NVMe Key Value tests on /dev/nvme1 passed
 xio test sdma-to-host: KNOWN FAILURE: stopped after 30 s; Launching 10 SDMA (test: p2p, grid: 1 blocks x 1 threads)
 </code></pre></div>
