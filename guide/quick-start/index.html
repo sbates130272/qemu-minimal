@@ -2353,6 +2353,8 @@
       
         
       
+        
+      
     
     
     
@@ -2422,6 +2424,34 @@
     
   
     Storage Stack
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reports/xio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    xio Stack
   
 
     
@@ -2629,7 +2659,7 @@
 </dd>
 <dt><code>--xio-test</code></dt>
 <dd>
-<p>On the <code>xio</code> flavor, also install rocm-xio in the guest and check it: build <code>xio-tester</code> and the rocm-xio kernel module at the pinned commit, load the module, give the login user <em>/dev/rocm-xio</em> through the <code>rocm-xio</code> group, connect the guest to the NVMe-oF controller in its second NIC, and require two GPUs, <em>/dev/rocm-xio</em>, <em>/dev/xio-kv</em>, <em>/dev/xio-blk</em> and the NVMe-oF controller's block and KV namespaces. Off by default: without it the xio flavor's <code>test</code> verb stages the GPU firmware and probes amdgpu, and builds nothing. Refused on any other flavor. Only meaningful with the <code>test</code> or <code>all</code> verbs.</p>
+<p>On the <code>xio</code> flavor, also install rocm-xio in the guest and check it: build <code>xio-tester</code> and the rocm-xio kernel module at the pinned commit, load the module, give the login user <em>/dev/rocm-xio</em> through the <code>rocm-xio</code> group, connect the guest to the NVMe-oF controller in its second NIC, and require two GPUs, <em>/dev/rocm-xio</em>, <em>/dev/xio-kv</em>, <em>/dev/xio-blk</em> and the NVMe-oF controller's block and KV namespaces. It then runs rocm-xio's own tests: <code>xio-tester test-ep</code> in six forms, its ctest tests that need no hardware, its SDMA unit tests and one GPU copying to host memory, its NVMe tests on QEMU's emulated drive, and its NVMe Key Value tests on the SPDK controller. A failed test fails the run. GPU-to-GPU SDMA and GPU-driven RDMA are not run. Off by default: without it the xio flavor's <code>test</code> verb stages the GPU firmware and probes amdgpu, and builds nothing. Refused on any other flavor. Only meaningful with the <code>test</code> or <code>all</code> verbs.</p>
 </dd>
 <dt><code>--filesystem</code> <em>DIR</em></dt>
 <dd>
