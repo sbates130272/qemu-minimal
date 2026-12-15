@@ -3176,16 +3176,75 @@ runs it**, since 2026-12-10. Where the section above says the pin is
   Every command has `ROCXIO_ROCJITSU=1` and `HSA_FORCE_FINE_GRAIN_PCIE=1`.
   A ctest stage fails on no tests and on a skipped test: a skip there is a
   test that did not run.
-- **GPU-to-GPU SDMA is not a test, and why is known.** rocm-xio picks an
-  engine from `xgmi_physical_id` and an MI300X table, or from the
-  `rec_sdma_eng_id_mask` of a KFD io_link; two PCIe GPUs with no xGMI have
-  neither, and it throws `No valid SDMA engine found for GPU pair` before
-  any queue is made (`src/endpoints/sdma-ep/anvil.hip`, read at
-  `edb4ab6`). Same-GPU falls back to engine 0, so `--to-host` should get
-  past the selection; that is read and has not been seen on a guest. The script runs `sdma-ep p2p` once with `ROCM_XIO_SDMA_DEBUG=1`
-  into `sdma-p2p-debug.log` and does not judge it. The ctest tests
-  `example-sdma-ep-p2p` and `-bench` are compile-only. A fallback to
-  engine 0 for such a pair is a change for rocm-xio.
+- **GPU-to-GPU SDMA has no engine to pick, confirmed on a guest.**
+  rocm-xio picks an engine from `xgmi_physical_id` and an MI300X table,
+  or from the `rec_sdma_eng_id_mask` of a KFD io_link; two PCIe GPUs with
+  no xGMI have neither. Seen on a guest, 2026-12-11, with
+  `ROCM_XIO_SDMA_DEBUG=1`: `recommended_engine_link srcNodeId=1
+  dstNodeId=2 ioLinkType=2 weight=40 recSdmaEngIdMask=0x0
+  fallbackEngineId=none`, then `No valid SDMA engine found for GPU pair`,
+  before any queue is made. Both nodes report `num_sdma_engines 2`, so a
+  fallback to engine 0 for such a pair would be legitimate; that is a
+  change for rocm-xio. The script runs `sdma-ep p2p` once with
+  `ROCM_XIO_SDMA_DEBUG=1` into `sdma-p2p-debug.log` and does not judge
+  it. The ctest tests `example-sdma-ep-p2p` and `-bench` are
+  compile-only.
+- **Same-GPU (`--to-host`) hangs because the GPU kernel's doorbell store
+  faults inside the emulator, and nobody is told.** Root-caused on the dev
+  host, 2026-12-11, with a debugger on the rocjitsu server (`c1beef0`, the
+  binary has symbols) and on the hung `xio-tester`. The chain, each step
+  seen:
+  1. The kernel places its first `COPY_LINEAR` packet in the ring and
+     writes the queue's write pointer: read from the hung process, the
+     ring holds `op=1 count=0xfff src dst` and `wptr` is `0x1c`, 28 bytes,
+     one packet. The read pointer is 0 and no second packet is placed.
+  2. Its next instruction is the doorbell store
+     (`sdma_device.hpp`, `submitPacket`): a 64-bit store through the GPU
+     page table to the queue's doorbell. amdgpu maps a doorbell page
+     `VALID | SYSTEM` at the doorbell BAR's bus address
+     (`amdgpu_ttm_tt_pde_flags`, `AMDGPU_PL_DOORBELL`), so the store is to
+     guest-physical `0x38000004808`: this GPU's own BAR 2
+     (`0x38000000000`, 2 MiB) plus the queue's doorbell offset `0x4808`.
+     Caught at `VfioDeviceHost::copy_guest_memory(guest_phys=0x38000004808,
+     length=8, to_guest=1)` with the value `0x1c`, called from
+     `GlobalMemPipeline::initiate_global_access`.
+  3. rocjitsu sends every system-domain access to guest memory through its
+     vfio-user DMA table (`PciPhysicalMemoryAccess::write`), and has no
+     case for an address inside its own BARs. QEMU's x-peer-mmio announces
+     the BARs of the OTHER devices and never the container's own ("the
+     server would otherwise deadlock on its own socket", `peer-mmio.c`).
+     So the address is in no window: not a register store by message, not
+     mappable, and the access is `Faulted`.
+  4. `ComputeUnitCore::handle_memory_access_failure(outcome=2)` then
+     `handle_terminal_vm_fault` then `abort_dispatch`: the wave is killed.
+     `GpuPciDevice::enqueue_vm_fault_interrupt` is never called, since the
+     page-table walk succeeded and only a failed walk is reported, and
+     nothing is logged at the default level. The guest gets no page-fault
+     interrupt (dmesg is silent) and the dispatch's completion signal is
+     never set, so `hipDeviceSynchronize` waits for ever.
+  - **The emulator's SDMA engine itself works.** With the test hung, the
+    same value written to the same doorbell from the CPU (through QEMU,
+    so as a BAR write) moved the read pointer from 0 to `0x1c` at once.
+    A queue KFD adds through MES has its doorbell in `Explicit` mode
+    (`mes_block_model.cpp`): the engine runs only when a write arrives at
+    the doorbell BAR, which a CPU write does and a GPU store cannot.
+  - **`nvme-ep` is not affected** because its doorbell is another
+    device's BAR, which QEMU does announce.
+  - **The fix is rocjitsu's**: treat a system-domain address inside the
+    function's own BARs as an access to that BAR (for the doorbell BAR,
+    the notification a BAR write makes), which is what the hardware does.
+    Separately, a physical access that fails after a good walk should
+    reach the guest as a fault, not as a hang. There is no work-around in
+    rocm-xio or here: `sdma-ep` has the GPU ring its own doorbell by
+    design, and QEMU cannot announce a device's BAR to itself.
+  - `sdma-gpu` stays in the stage list, last, and the lane stays red on it
+    until that is fixed: a GPU test that fails is not dropped from these
+    lanes for that reason alone.
+  - Two things learned on the way. `cat /sys/kernel/debug/kfd/hqds` in
+    the guest is a NULL dereference in `hqd_sdma_dump_v12_1`
+    (amdgpu-dkms 7.2.3) while an SDMA queue exists; `mqds` is safe. And a
+    debugger killed while attached to rocjitsu takes the server, and the
+    guest with it: let it detach.
 - **GPU-driven RDMA (`rdma-ep`) is not run.** `--provider rocm-ernic` and
   `-DGDA_ERNIC=ON` are for a driver that no longer exists; the provider
   for this NIC is `GDA_IONIC`, which wants direct-verbs symbols the
@@ -3215,14 +3274,22 @@ runs it**, since 2026-12-10. Where the section above says the pin is
   a pull request's run does not cancel main's. No badge metrics and no
   site page. `TheLane` holds it.
 
-**Seen**: the lane's first run, on PR 277 on 2026-12-11 at the earlier pin
+**Seen on PR 277, 2026-12-11, two runs.** The first, at the earlier pin
 (`edb4ab6`, `test-ep` and `ctest` only): 7 of 7 in nine minutes, the six
-`test-ep` forms and `ctest` 75 of 75. **Not run**: anything at `fb388d5`;
-the `sdma`, `nvme` and `kv` stages; the Release build; the three QEMU
-globals; the watchdog against a process that really cannot be killed. They
-were written on a host with no Docker and tested against stand-ins. The
-tasks and the record are run under `ansible-playbook` on localhost in the
-unit suite.
+`test-ep` forms and `ctest` 75 of 75. The second, at `fb388d5` with the
+Release build, the three QEMU globals and all six stages: 10 of 11 in
+18 minutes — `test-ep`, `ctest` (73 of 73), `sdma` unit tests (2 of 2),
+`nvme` (37 of 37) and `kv` (8 of 8) passed; `sdma-gpu` was stopped by the
+watchdog after 240 s. No GPU page fault anywhere in either run; the
+NVMe fix (`nvme.dbcs=off`) held.
+
+**Reproduced and root-caused by hand the same day**, on the dev host once
+Docker worked there: `sdma-gpu`'s hang traced into the emulator (above),
+and `test-ep` and `nvme-ep` run directly under `strace` to confirm each
+launches a real HIP kernel on the emulated GPU and completes. **Not run**: `kv` by
+hand (only through the lane); the watchdog against a process that
+really cannot be killed, as opposed to one `--to-host`'s `timeout`
+simply ends.
 
 ### The vfu-doorbell overlay
 
