@@ -3117,6 +3117,194 @@ with a guest attached; the stack on any other host or in CI
 on the new role (locally it reports only the `schema[meta]` finding for
 `noble` that this host reports for every role).
 
+### The xio tests and the test-xio lane
+
+**`--xio-test` also runs rocm-xio's tests, and `qemu-minimal-test-xio.yml`
+runs it**, since 2026-12-10. Where the section above says the pin is
+`feat/nvme-kv-ernic-rocjitsu` at `3f5a992`, RelWithDebInfo, or that
+`<vm-pci-mmio-bridge>` is set, that is the stack before this.
+
+- **The pin is `fb388d551d2a271bba773c576a2d091bbfee611a`**, the head of
+  `feat/nvme-kv-ernic-rocjitsu` on 2026-12-11, fetched by commit. That
+  branch has rocm-xio's changes for an emulated GPU, NVMe Key Value
+  support, and its own scripts for a qemu-tool guest
+  (`scripts/test/vm-guest-test-*.sh`), whose commands, environment and
+  exclusions `xio-tests.sh` copies. rocm-xio's own lanes run it on the same
+  image set this repository pins (`scripts/test/qemu-tool-images.xml`
+  there). It is a feature branch: a rebase orphans the commit. It is not
+  a descendant of `feat/vfu-doorbell` (`edb4ab6`, where this pin was for a
+  day): the vfu-doorbell overlay names that branch itself with `<xio-ref>`.
+- **The build is `Release`** (`rocm_xio_setup_build_type`), with
+  `-DOFFLOAD_ARCH` and `-DBUILD_TESTING=ON`, as rocm-xio's scripts build
+  it. `OFFLOAD_ARCH` is what chooses the SDMA packet format; without it
+  that depended on `rocminfo` at configure time. The build type is in
+  `/etc/rocm-xio.json`, so a guest built the old way rebuilds.
+- **`xio.xml` sets three QEMU globals through `<vm-qemu-args>`**:
+  `nvme.dbcs=off`, `nvme.ioeventfd=off` and
+  `vfio-user-pci.x-no-posted-writes=on`, which is what rocm-xio's own
+  overlay for this QEMU sets. QEMU's NVMe has shadow doorbells on by
+  default and then ignores a store to BAR0, so a GPU kernel's doorbell
+  does nothing. `run-vm` turns them off only under `--pci-mmio-bridge`
+  (`run_vm.py`), which the fleet dropped with the image move; that is the
+  best explanation of the GPU fault and hang seen on 2026-12-09, and it is
+  read from source, not shown. Only the xio fleet sets them: the other
+  fleets' NVMe figures were measured with shadow doorbells on.
+- **`rocm_xio_setup`'s `tests` tasks** run `files/xio-tests.sh` in the
+  guest as root and collect one line a test, `xio test <name>: ok` or
+  `xio test <name>: FAIL: ...`. Every test runs; the script exits 0 and
+  the lines decide. `vm-xio.yml` includes the tasks after the access
+  check, writes the lines into `<artifacts>/xio.md` under the `xio: ready`
+  line (which ends `; tests: pass, N of M passed`), fetches each test's
+  whole output as `xio-test-logs.tar.gz`, and only then asserts. No line
+  at all is a failure.
+- **Six stages**, `rocm_xio_setup_tests_stages`, run in this order:
+
+  | Stage | What runs |
+  |---|---|
+  | `test-ep` | `xio-tester test-ep -n 128` plain, `--verify`, `--doorbell 64`, both, `-t 4`, and with `HIP_VISIBLE_DEVICES=1`; a case passes when it exits 0 and prints `Test completed successfully` |
+  | `ctest` | `ctest -LE hardware`, less `rocm_xio_setup_tests_ctest_exclude` (`test-rocm-xio-check`, which failed in the guest with no output) |
+  | `sdma` | `ctest -L sdma` |
+  | `nvme` | `poll_queues=1` and the QEMU drive unbound and bound again, then `ctest -L nvme -LE kv` less `rocm_xio_setup_tests_nvme_exclude`, with `ROCXIO_NVME_DEVICE` the drive |
+  | `kv` | `ctest -L kv` with `ROCXIO_NVME_KV_CTRL` the controller whose serial is `XIO-KV` and `ROCXIO_NVME_KV_NSID=1` |
+  | `sdma-gpu` | `xio-tester sdma-ep p2p --to-host --iterations 10 --verify --verbose` |
+
+  `sdma-gpu` is last on purpose: rocm-xio's own lane for this guest runs
+  its SDMA job with no GPU ("sdma-ep's GPU path is not exercised under
+  rocjitsu yet", its `test-vm.yml`), so nothing says it passes, and a
+  fault there must not cost `nvme` and `kv`.
+
+  Every command has `ROCXIO_ROCJITSU=1` and `HSA_FORCE_FINE_GRAIN_PCIE=1`.
+  A ctest stage fails on no tests and on a skipped test: a skip there is a
+  test that did not run.
+- **GPU-to-GPU SDMA has no engine to pick, confirmed on a guest.**
+  rocm-xio picks an engine from `xgmi_physical_id` and an MI300X table,
+  or from the `rec_sdma_eng_id_mask` of a KFD io_link; two PCIe GPUs with
+  no xGMI have neither. Seen on a guest, 2026-12-11, with
+  `ROCM_XIO_SDMA_DEBUG=1`: `recommended_engine_link srcNodeId=1
+  dstNodeId=2 ioLinkType=2 weight=40 recSdmaEngIdMask=0x0
+  fallbackEngineId=none`, then `No valid SDMA engine found for GPU pair`,
+  before any queue is made. Both nodes report `num_sdma_engines 2`, so a
+  fallback to engine 0 for such a pair would be legitimate; that is a
+  change for rocm-xio. The script runs `sdma-ep p2p` once with
+  `ROCM_XIO_SDMA_DEBUG=1` into `sdma-p2p-debug.log` and does not judge
+  it. The ctest tests `example-sdma-ep-p2p` and `-bench` are
+  compile-only.
+- **Same-GPU (`--to-host`) hangs because the GPU kernel's doorbell store
+  faults inside the emulator, and nobody is told.** Root-caused on the dev
+  host, 2026-12-11, with a debugger on the rocjitsu server (`c1beef0`, the
+  binary has symbols) and on the hung `xio-tester`. The chain, each step
+  seen:
+  1. The kernel places its first `COPY_LINEAR` packet in the ring and
+     writes the queue's write pointer: read from the hung process, the
+     ring holds `op=1 count=0xfff src dst` and `wptr` is `0x1c`, 28 bytes,
+     one packet. The read pointer is 0 and no second packet is placed.
+  2. Its next instruction is the doorbell store
+     (`sdma_device.hpp`, `submitPacket`): a 64-bit store through the GPU
+     page table to the queue's doorbell. amdgpu maps a doorbell page
+     `VALID | SYSTEM` at the doorbell BAR's bus address
+     (`amdgpu_ttm_tt_pde_flags`, `AMDGPU_PL_DOORBELL`), so the store is to
+     guest-physical `0x38000004808`: this GPU's own BAR 2
+     (`0x38000000000`, 2 MiB) plus the queue's doorbell offset `0x4808`.
+     Caught at `VfioDeviceHost::copy_guest_memory(guest_phys=0x38000004808,
+     length=8, to_guest=1)` with the value `0x1c`, called from
+     `GlobalMemPipeline::initiate_global_access`.
+  3. rocjitsu sends every system-domain access to guest memory through its
+     vfio-user DMA table (`PciPhysicalMemoryAccess::write`), and has no
+     case for an address inside its own BARs. QEMU's x-peer-mmio announces
+     the BARs of the OTHER devices and never the container's own ("the
+     server would otherwise deadlock on its own socket", `peer-mmio.c`).
+     So the address is in no window: not a register store by message, not
+     mappable, and the access is `Faulted`.
+  4. `ComputeUnitCore::handle_memory_access_failure(outcome=2)` then
+     `handle_terminal_vm_fault` then `abort_dispatch`: the wave is killed.
+     `GpuPciDevice::enqueue_vm_fault_interrupt` is never called, since the
+     page-table walk succeeded and only a failed walk is reported, and
+     nothing is logged at the default level. The guest gets no page-fault
+     interrupt (dmesg is silent) and the dispatch's completion signal is
+     never set, so `hipDeviceSynchronize` waits for ever.
+  - **The emulator's SDMA engine itself works.** With the test hung, the
+    same value written to the same doorbell from the CPU (through QEMU,
+    so as a BAR write) moved the read pointer from 0 to `0x1c` at once.
+    A queue KFD adds through MES has its doorbell in `Explicit` mode
+    (`mes_block_model.cpp`): the engine runs only when a write arrives at
+    the doorbell BAR, which a CPU write does and a GPU store cannot.
+  - **`nvme-ep` is not affected** because its doorbell is another
+    device's BAR, which QEMU does announce.
+  - **The fix is rocjitsu's**: treat a system-domain address inside the
+    function's own BARs as an access to that BAR (for the doorbell BAR,
+    the notification a BAR write makes), which is what the hardware does.
+    Separately, a physical access that fails after a good walk should
+    reach the guest as a fault, not as a hang. There is no work-around in
+    rocm-xio or here: `sdma-ep` has the GPU ring its own doorbell by
+    design, and QEMU cannot announce a device's BAR to itself.
+  - **It is a known failure since 2026-12-15, by the owner's decision**:
+    `rocm_xio_setup_tests_known_failures` is `[sdma-to-host]`. The test
+    still runs, last, every time. `xio-tests.sh` prints its failure as
+    `xio test sdma-to-host: KNOWN FAILURE: ...`; the tasks count such a
+    line as neither a pass nor a failure, the `xio: ready` line ends
+    `, 1 known failure(s)`, and the lane prints a warning annotation for
+    it. When it passes, its line says to take it off the list, with a
+    warning of its own. Only a test named in the list is excused: any
+    other failure fails the run as before. Take it off the list when
+    `<rocjitsu-ref>` moves to an image with the fix. A known failure
+    is given `rocm_xio_setup_tests_known_timeout`, 30 s, in place of the
+    240 s the others get: it is known to hang, and a working run takes
+    seconds. The 30 s limit has run against stand-ins only.
+  - Two things learned on the way. `cat /sys/kernel/debug/kfd/hqds` in
+    the guest is a NULL dereference in `hqd_sdma_dump_v12_1`
+    (amdgpu-dkms 7.2.3) while an SDMA queue exists; `mqds` is safe. And a
+    debugger killed while attached to rocjitsu takes the server, and the
+    guest with it: let it detach.
+- **GPU-driven RDMA (`rdma-ep`) is not run.** `--provider rocm-ernic` and
+  `-DGDA_ERNIC=ON` are for a driver that no longer exists; the provider
+  for this NIC is `GDA_IONIC`, which wants direct-verbs symbols the
+  guest's `/usr/local` libionic lacks. rocm-xio's patch series for them
+  does not apply cleanly on top of the SRQ series (tried on a scratch
+  tree: three hunks reject). Never run rocm-xio's `install-rdma-core` or
+  its ionic DKMS scripts in a golden guest: the first adds a second
+  rdma-core, the second replaces the SRQ + P4 driver.
+- **A test that cannot be killed does not hang the run.** A GPU fault has
+  left `xio-tester` a zombie with a thread stuck in the kernel, which no
+  signal ends and which whoever waits for it waits on for ever.
+  `bounded()` runs each command in a session of its own, watches
+  `/proc/<pid>` and never calls `wait` on a process it has not seen
+  finish; it sends SIGINT, then SIGKILL, to the command's whole session (a
+  ctest test under `timeout` is in a group of its own), and a process left
+  after that, or a zombie with a thread still in the kernel anywhere in
+  the guest, is reported, with every later test reported as not run.
+  `rocm_xio_setup_tests_only` replaces the stage list for one caller: the
+  vfu-doorbell rig, whose rocm-xio is another branch, runs `test-ep` alone.
+- **The lane** is the storage lane's shape: `quick-start --flavor xio up`
+  and `test --xio-test` in the fleet's QEMU image with `--in-network`, the
+  `xio_fleet` network joined, `xio.md` in the step summary and the
+  `report-xio` artifact, which also holds the logs. Push to main on the
+  stack's paths, daily, by dispatch, and on a pull request that changes
+  the xio fleet, its playbook, the rocm-xio role or the workflow (not for
+  a change to qemu-tool alone). The concurrency group carries the ref, so
+  a pull request's run does not cancel main's. `TheLane` holds it. The
+  README has a status badge for it, and the site has a page,
+  `reports/xio`, made from the `report-xio` artifact's `xio.md` like the
+  other three reports (`REPORTS` in `render-site-reports.py`, a
+  `fetch_report` line and a `workflow_run` trigger in publish-pages, the
+  nav, and a committed placeholder). No tracked performance metric.
+
+**Seen on PR 277, 2026-12-11, two runs.** The first, at the earlier pin
+(`edb4ab6`, `test-ep` and `ctest` only): 7 of 7 in nine minutes, the six
+`test-ep` forms and `ctest` 75 of 75. The second, at `fb388d5` with the
+Release build, the three QEMU globals and all six stages: 10 of 11 in
+18 minutes — `test-ep`, `ctest` (73 of 73), `sdma` unit tests (2 of 2),
+`nvme` (37 of 37) and `kv` (8 of 8) passed; `sdma-gpu` was stopped by the
+watchdog after 240 s. No GPU page fault anywhere in either run; the
+NVMe fix (`nvme.dbcs=off`) held.
+
+**Reproduced and root-caused by hand the same day**, on the dev host once
+Docker worked there: `sdma-gpu`'s hang traced into the emulator (above),
+and `test-ep` and `nvme-ep` run directly under `strace` to confirm each
+launches a real HIP kernel on the emulated GPU and completes. **Not run**: `kv` by
+hand (only through the lane); the watchdog against a process that
+really cannot be killed, as opposed to one `--to-host`'s `timeout`
+simply ends.
+
 ### The vfu-doorbell overlay
 
 `qemu/overlays/vfu-doorbell.xml` is an overlay, not a fifth stack: it adds a
@@ -9881,13 +10069,14 @@ page said about the tracked numbers is on the Publishing page.
   definition lists and nested lists were checked in the built HTML only as
   far as counting `<dt>` elements.
 
-**The Reports section.** Three pages and an index, one page a report:
+**The Reports section.** Four pages and an index, one page a report:
 
 | Page | Artifact | Uploaded by | Holds |
 |---|---|---|---|
 | `reports/storage` | `report-storage` | Report for storage | the test table, and what each client's tests printed |
 | `reports/rocm-golden` | `report-rocm-golden` | Report for vm-rocm-golden | what quick-start's tests said of each guest (`<stack>/artifacts/*.md`), and the guest report each of the four benchmark steps wrote |
 | `reports/vm-basic` | `vm-report-1vm` | Report for vm-basic | its one guest report |
+| `reports/xio` | `report-xio` | Test xio | what the rocm-xio tests said in the xio guest (`xio.md`); added 2026-12-15 |
 
 - **The names are in one table**, `REPORTS` in the script: the slug (page
   and input directory), the artifact, the lane's workflow `name:` and the

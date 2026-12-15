@@ -37,6 +37,7 @@ jobs:
             ansible/playbooks/roles/rocjitsu_setup/files/hipfile-target-check.sh \
             ansible/playbooks/roles/fio_hipfile_setup/files/fio-fetch.sh \
             ansible/playbooks/roles/rocm_xio_setup/files/rocm-xio-fetch.sh \
+            ansible/playbooks/roles/rocm_xio_setup/files/xio-tests.sh \
             ansible/playbooks/roles/hipobject_setup/files/hipobject-fetch.sh \
             ansible/playbooks/roles/storage_setup/files/*.sh
 

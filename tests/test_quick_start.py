@@ -818,6 +818,7 @@ class WorkflowWorkspaceTest(unittest.TestCase):
         workflows = (
             ".github/workflows/qemu-minimal-report-for-vm-rocm-golden.yml",
             ".github/workflows/qemu-minimal-report-for-storage.yml",
+            ".github/workflows/qemu-minimal-test-xio.yml",
         )
         for name in workflows:
             with self.subTest(workflow=name):

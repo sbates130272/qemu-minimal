@@ -11,6 +11,7 @@
 [![Basic Report](https://img.shields.io/github/actions/workflow/status/sbates130272/qemu-minimal/qemu-minimal-report-for-vm-basic.yml?branch=main&label=report-for-vm-basic&style=flat-square)](https://github.com/sbates130272/qemu-minimal/actions/workflows/qemu-minimal-report-for-vm-basic.yml)
 [![Rocm-golden Report](https://img.shields.io/github/actions/workflow/status/sbates130272/qemu-minimal/qemu-minimal-report-for-vm-rocm-golden.yml?branch=main&label=report-for-vm-rocm-golden&style=flat-square)](https://github.com/sbates130272/qemu-minimal/actions/workflows/qemu-minimal-report-for-vm-rocm-golden.yml)
 [![Storage Report](https://img.shields.io/github/actions/workflow/status/sbates130272/qemu-minimal/qemu-minimal-report-for-storage.yml?branch=main&label=report-for-storage&style=flat-square)](https://github.com/sbates130272/qemu-minimal/actions/workflows/qemu-minimal-report-for-storage.yml)
+[![Xio Test](https://img.shields.io/github/actions/workflow/status/sbates130272/qemu-minimal/qemu-minimal-test-xio.yml?branch=main&label=test-xio&style=flat-square)](https://github.com/sbates130272/qemu-minimal/actions/workflows/qemu-minimal-test-xio.yml)
 
 <!-- Performance endpoint badges: colour is a verdict from Pages publish JSON -->
 [![rocjitsu GEMM](https://img.shields.io/endpoint?url=https%3A%2F%2Fsbates130272.github.io%2Fqemu-minimal%2Fperf%2Fbadge-gemm.json&style=flat-square)](https://sbates130272.github.io/qemu-minimal/perf/)
@@ -718,7 +719,39 @@ qemu-tool ssh xio-1 -- xio-tester --list-endpoints  # no sudo needed
 commit, loads the module, lets the login user open `/dev/rocm-xio` through
 the `rocm-xio` group, connects the guest to the NVMe-oF controller in its
 second NIC, and checks for `/dev/rocm-xio`, `/dev/xio-kv`, `/dev/xio-blk`
-and that controller's block and KV namespaces.
+and that controller's block and KV namespaces. It then runs rocm-xio's own
+tests, in six stages:
+
+| Stage | What runs |
+|---|---|
+| `test-ep` | `xio-tester test-ep` plain, with `--verify`, with a doorbell, on four threads and on the second GPU |
+| `ctest` | rocm-xio's `ctest` tests that need no hardware |
+| `sdma` | the SDMA unit tests |
+| `nvme` | rocm-xio's NVMe tests on QEMU's emulated drive: a GPU kernel builds the commands and rings the drive's doorbell |
+| `kv` | its NVMe Key Value tests on the SPDK controller |
+| `sdma-gpu` | one GPU copying to host memory through SDMA (`sdma-ep p2p --to-host --verify`) |
+
+Each test prints one line, `xio test <name>: ok` or `FAIL`, into the
+stack's `artifacts/xio.md`, with every test's whole output beside it in
+`xio-test-logs.tar.gz`, and a failure fails the run.
+
+**Known failure: `sdma-gpu` (`sdma-to-host`).** The GPU kernel rings its
+SDMA queue's doorbell with a store that lands in the GPU's own doorbell
+BAR, which the emulator (rocjitsu) cannot yet deliver to itself: the store
+faults, the emulator drops the dispatch without telling the guest, and the
+test is stopped after its time limit. The test still runs every time and is
+shown as `KNOWN FAILURE`, with a warning on the lane's run, but does not
+fail the run; `rocm_xio_setup_tests_known_failures` is the list, and a test
+on it is given 30 seconds, not the others' four minutes. It comes off the
+list when rocjitsu is fixed. The latest run's results are on the site's
+[xio report page](https://sbates130272.github.io/qemu-minimal/reports/xio/).
+
+GPU-to-GPU SDMA is not
+run: rocm-xio picks an SDMA engine from an xGMI link, which two emulated
+PCIe GPUs do not have. GPU-driven RDMA is not run either: it needs the
+guest's rdma-core rebuilt with rocm-xio's patches. The
+[test-xio](.github/workflows/qemu-minimal-test-xio.yml) lane runs all of
+this on main every day and on pull requests that change the xio stack.
 
 `--vfu-doorbell` adds rocm-xio's vfu-doorbell rig: a ringee and a ringer, two
 more vfio-user devices in the guest. Give it to the verb that brings the stack
