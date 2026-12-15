@@ -73,9 +73,8 @@ All notable changes to this project will be documented in this file.
   SPDK `5e718ba`; the vfu-doorbell servers come from
   `batesste-ci-images-ubuntu-vfu-doorbell`, not from an image rocm-xio's CI
   builds. `ernic_source_pin` and `sdxi_source_pin` moved with them. The
-  fleets pull `qemu-tool-qcow-images:rocm-golden-20261209.g44200ca`, which
-  was baked at the earlier pins, so each sets `<image-allow-guest-lag>`
-  until an image baked from this is published. That QEMU has no NVMe
+  fleets pull `qemu-tool-qcow-images:rocm-golden-20261215.g22926c9`, the
+  first guest image baked at those pins to be pinned. That QEMU has no NVMe
   `vram-dev` property and no `pci-mmio-bridge` device, so no shipped fleet
   sets `<vm-nvme-vram>` or `<vm-pci-mmio-bridge>` now; both elements
   remain for a QEMU that has them. A fleet of your own that names the
@@ -112,6 +111,15 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **Guests of a stack reach each other over Ethernet under Docker
+  Desktop.** Docker Desktop reflects a frame back to the bridge port it
+  came from, so the small bridge in each NIC container saw the guest's own
+  broadcasts arrive from the shared network, took the guest to be out
+  there, and dropped every unicast frame meant for it: ARP was never
+  answered and the RDMA test between guests could not connect. The
+  bridge's uplink port no longer learns addresses. The helper image that
+  sets the bridge up is now `qemu-tool/ernic-tapsetup:2`, so a host that
+  built `:1` builds it again at the next `up`.
 - **A guest's emulated NIC keeps its address when systemd-networkd
   restarts.** networkd also claimed the NIC, through netplan's `en*` file,
   and a restart of it dropped the address the image's boot unit had set.

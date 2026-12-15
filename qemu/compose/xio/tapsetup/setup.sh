@@ -89,6 +89,15 @@ ip link set "$BR" up
 
 ip link set "$TAP" master "$BR"
 ip link set "$L2" master "$BR"
+# The uplink never learns addresses. The bridge has two ports, so a frame
+# from the uplink can only be for the tap, and flooding it there is right.
+# Learning does harm where the network behind the uplink reflects a frame
+# back to the port it came from: Docker Desktop sets hairpin mode on its
+# bridge ports, the guest's own broadcast comes back in on the uplink, the
+# bridge then believes the guest lives out there, and every unicast frame
+# for the guest is dropped. Seen 2026-12-15: ARP requests crossed, the
+# replies did not.
+bridge link set dev "$L2" learning off
 ip link set "$L2" up
 
 echo "tapsetup: bridged $TAP and $L2 on $BR"

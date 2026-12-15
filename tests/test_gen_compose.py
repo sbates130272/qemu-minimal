@@ -504,7 +504,7 @@ class TestRender(unittest.TestCase):
         `qemu-tool/ernic-tapsetup` exists in no registry, so compose's
         default pull-then-build greets a first run on a fresh host with
 
-            ! Image qemu-tool/ernic-tapsetup:1  pull access denied ...
+            ! Image qemu-tool/ernic-tapsetup:2  pull access denied ...
               repository does not exist or may require 'docker login'
 
         It is harmless -- the build follows -- and it reads exactly like a
@@ -1282,9 +1282,23 @@ class TestErnicMtu(unittest.TestCase):
                 ["/bin/sh", "-c",
                  "/usr/local/bin/setup.sh && ip link set tap0 mtu 9000"])
             # The image and its build are the ones every stack shares.
-            self.assertEqual(service["image"], "qemu-tool/ernic-tapsetup:1")
+            self.assertEqual(service["image"], "qemu-tool/ernic-tapsetup:2")
             self.assertEqual(service["cap_add"], ["NET_ADMIN"])
             self.assertTrue(service["read_only"])
+
+    def test_the_uplink_port_never_learns(self):
+        """Docker Desktop reflects a guest's broadcast back in on the uplink
+        (hairpin on its bridge ports); a bridge that learned from it sent
+        the guest's unicast frames back out the uplink, where they are
+        dropped. Every stack's copy turns learning off there, after the
+        uplink joins the bridge."""
+        for path in sorted((REPO_ROOT / "qemu" / "compose").glob(
+                "*/tapsetup/setup.sh")):
+            with self.subTest(stack=path.parent.parent.name):
+                text = path.read_text()
+                joined = text.index('ip link set "$L2" master "$BR"')
+                off = text.index('bridge link set dev "$L2" learning off')
+                self.assertGreater(off, joined)
 
     def test_setup_sh_makes_the_tap_the_entrypoint_names(self):
         script = (REPO_ROOT / "qemu/compose/rocm-golden/tapsetup"

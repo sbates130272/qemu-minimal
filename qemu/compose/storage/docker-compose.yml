@@ -4,7 +4,7 @@
 # Regenerate after changing qemu/stacks/storage.xml:
 #   qemu-tool gen-compose --xml qemu/stacks/storage.xml
 #
-# xml-sha256: 87cc4ef511a0269539cf29f7a046005a1ec82ea8893b98ce68ab0503207a37e8  # pre-commit: ignore
+# xml-sha256: b34cf7f46f67c5fc2a3bbfed294aa0becda6012e6627a2ca67fc06a8275a1cb3  # pre-commit: ignore
 
 x-logging: &logging
   driver: json-file
@@ -495,7 +495,7 @@ services:
       context: ./tapsetup
       args:
         - AMD_CERT
-    image: "qemu-tool/ernic-tapsetup:1"
+    image: "qemu-tool/ernic-tapsetup:2"
     pull_policy: build
     logging: *logging
     network_mode: "service:ernic-1-1"
@@ -517,7 +517,7 @@ services:
       context: ./tapsetup
       args:
         - AMD_CERT
-    image: "qemu-tool/ernic-tapsetup:1"
+    image: "qemu-tool/ernic-tapsetup:2"
     pull_policy: build
     logging: *logging
     network_mode: "service:ernic-2-1"

@@ -4,7 +4,7 @@
 # Regenerate after changing qemu/stacks/helios-tray.xml:
 #   qemu-tool gen-compose --xml qemu/stacks/helios-tray.xml
 #
-# xml-sha256: e393de00e3f4d71c6e8fd1f2979147f648cc584484be1e91d551dfe1e97bdb1e  # pre-commit: ignore
+# xml-sha256: 36984f117328b9c5b760c0cb7b5bae962e62ee99a1aa42a3ebcbe47e62469871  # pre-commit: ignore
 
 x-logging: &logging
   driver: json-file
@@ -647,7 +647,7 @@ services:
       context: ./tapsetup
       args:
         - AMD_CERT
-    image: "qemu-tool/ernic-tapsetup:1"
+    image: "qemu-tool/ernic-tapsetup:2"
     pull_policy: build
     logging: *logging
     network_mode: "service:ernic-1-1"
@@ -669,7 +669,7 @@ services:
       context: ./tapsetup
       args:
         - AMD_CERT
-    image: "qemu-tool/ernic-tapsetup:1"
+    image: "qemu-tool/ernic-tapsetup:2"
     pull_policy: build
     logging: *logging
     network_mode: "service:ernic-1-2"
@@ -691,7 +691,7 @@ services:
       context: ./tapsetup
       args:
         - AMD_CERT
-    image: "qemu-tool/ernic-tapsetup:1"
+    image: "qemu-tool/ernic-tapsetup:2"
     pull_policy: build
     logging: *logging
     network_mode: "service:ernic-1-3"
@@ -713,7 +713,7 @@ services:
       context: ./tapsetup
       args:
         - AMD_CERT
-    image: "qemu-tool/ernic-tapsetup:1"
+    image: "qemu-tool/ernic-tapsetup:2"
     pull_policy: build
     logging: *logging
     network_mode: "service:ernic-1-4"
@@ -735,7 +735,7 @@ services:
       context: ./tapsetup
       args:
         - AMD_CERT
-    image: "qemu-tool/ernic-tapsetup:1"
+    image: "qemu-tool/ernic-tapsetup:2"
     pull_policy: build
     logging: *logging
     network_mode: "service:ernic-1-5"
@@ -757,7 +757,7 @@ services:
       context: ./tapsetup
       args:
         - AMD_CERT
-    image: "qemu-tool/ernic-tapsetup:1"
+    image: "qemu-tool/ernic-tapsetup:2"
     pull_policy: build
     logging: *logging
     network_mode: "service:ernic-1-6"
@@ -779,7 +779,7 @@ services:
       context: ./tapsetup
       args:
         - AMD_CERT
-    image: "qemu-tool/ernic-tapsetup:1"
+    image: "qemu-tool/ernic-tapsetup:2"
     pull_policy: build
     logging: *logging
     network_mode: "service:ernic-1-7"
@@ -801,7 +801,7 @@ services:
       context: ./tapsetup
       args:
         - AMD_CERT
-    image: "qemu-tool/ernic-tapsetup:1"
+    image: "qemu-tool/ernic-tapsetup:2"
     pull_policy: build
     logging: *logging
     network_mode: "service:ernic-1-8"
