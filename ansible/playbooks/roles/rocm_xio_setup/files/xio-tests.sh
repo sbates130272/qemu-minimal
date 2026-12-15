@@ -3,9 +3,12 @@
 #
 #   xio test <name>: ok[, detail]
 #   xio test <name>: FAIL: <why>
+#   xio test <name>: KNOWN FAILURE: <why>   (a test named in KNOWN)
 #
 # usage: xio-tests.sh SOURCE_DIR JOBS STAGES CTEST_EXCLUDE NVME_EXCLUDE \
-#                     TIMEOUT LOG_DIR KV_SERIAL
+#                     TIMEOUT LOG_DIR KV_SERIAL [KNOWN]
+#
+# KNOWN is a comma-separated list of test names whose failure is expected.
 #
 # STAGES is a comma-separated list, run in this order whatever order it is
 # given in:
@@ -42,12 +45,32 @@ nvme_exclude=${5-}
 limit=${6:-240}
 logs=${7:-/var/tmp/xio-tests}
 kv_serial=${8:-XIO-KV}
+known=${9-}
 
 build="$src/build"
 tester="$build/xio-tester"
 poll=${XIO_TESTS_POLL:-2}
 grace=${XIO_TESTS_GRACE:-20}
 stuck=""
+
+# Print one result line. A test named in the known failures still runs and
+# its failure is still shown, as KNOWN FAILURE, which the caller does not
+# count against the run; one that passes says to take it off the list.
+say() {
+    local line=$1 name
+    name=${line#xio test }
+    name=${name%%:*}
+    case ",$known," in
+    *",$name,"*)
+        case $line in
+        "xio test $name: FAIL: "*)
+            line="xio test $name: KNOWN FAILURE: ${line#xio test "$name": FAIL: }" ;;
+        "xio test $name: ok"*)
+            line="$line (listed as a known failure: take it off the list)" ;;
+        esac ;;
+    esac
+    echo "$line"
+}
 
 # What rocm-xio's scripts export for an emulated GPU.
 export ROCXIO_ROCJITSU=1 HSA_FORCE_FINE_GRAIN_PCIE=1
@@ -153,7 +176,7 @@ why_of() {
 }
 
 not_run() {
-    echo "xio test $1: FAIL: not run: $stuck left a process that cannot be killed"
+    say "xio test $1: FAIL: not run: $stuck left a process that cannot be killed"
 }
 
 # One xio-tester run. It passed when it exited 0 and, for the test
@@ -167,11 +190,11 @@ case_() {
     fi
     bounded "$limit" "$log" "$@"
     if [ "$rc" -eq 0 ] && { [ -z "$want" ] || grep -q "$want" "$log"; }; then
-        echo "xio test $name: ok"
+        say "xio test $name: ok"
     elif [ "$rc" -eq 0 ]; then
-        echo "xio test $name: FAIL: exit status 0 without \"$want\": $(last_of "$log")"
+        say "xio test $name: FAIL: exit status 0 without \"$want\": $(last_of "$log")"
     else
-        echo "xio test $name: FAIL: $(why_of "$log" "$limit")"
+        say "xio test $name: FAIL: $(why_of "$log" "$limit")"
     fi
 }
 
@@ -195,18 +218,18 @@ ctest_() {
     skipped=$(grep -cE '\*\*\*(Skipped|Not Run)' "$log")
     if [ "$rc" -eq 0 ] && [ -n "$summary" ] && [ "$failed" = 0 ] &&
             [ "${total:-0}" -gt 0 ] && [ "$skipped" -eq 0 ]; then
-        echo "xio test $name: ok, $total of $total $what passed"
+        say "xio test $name: ok, $total of $total $what passed"
     elif [ "$rc" -eq 124 ] || [ "$rc" -eq 125 ]; then
-        echo "xio test $name: FAIL: $(why_of "$log" "$max")"
+        say "xio test $name: FAIL: $(why_of "$log" "$max")"
     else
         names=$(sed -n 's/^[[:space:]]*[0-9]* - \([^ ]*\) (.*/\1/p' "$log" |
                 tr '\n' ' ' | cut -c1-300)
-        echo "xio test $name: FAIL: exit status $rc: ${summary:-no summary from ctest}$([ "$skipped" -gt 0 ] && echo ", $skipped skipped")${names:+; not passed: $names}"
+        say "xio test $name: FAIL: exit status $rc: ${summary:-no summary from ctest}$([ "$skipped" -gt 0 ] && echo ", $skipped skipped")${names:+; not passed: $names}"
     fi
 }
 
 if [ ! -x "$tester" ]; then
-    echo "xio test setup: FAIL: no $tester; build rocm-xio first"
+    say "xio test setup: FAIL: no $tester; build rocm-xio first"
     exit 0
 fi
 
@@ -242,7 +265,7 @@ fi
 if wants ctest || wants sdma || wants nvme || wants kv; then
     bounded 1800 "$logs/build.log" cmake --build "$build" "-j$jobs"
     if [ "$rc" -ne 0 ]; then
-        echo "xio test build: FAIL: the test programs did not build: $(why_of "$logs/build.log" 1800)"
+        say "xio test build: FAIL: the test programs did not build: $(why_of "$logs/build.log" 1800)"
         exit 0
     fi
 fi
@@ -262,7 +285,7 @@ if wants nvme; then
     if [ -n "$stuck" ]; then
         not_run nvme
     elif [ ! -b "$blk" ]; then
-        echo "xio test nvme: FAIL: /dev/xio-blk is not a block device"
+        say "xio test nvme: FAIL: /dev/xio-blk is not a block device"
     else
         # Give the kernel's NVMe driver a polled queue to spare, which is
         # the one rocm-xio takes: set the parameter and bind the drive again.
@@ -282,7 +305,7 @@ if wants nvme; then
         } >"$logs/nvme-rebind.log" 2>&1
         blk=$(readlink -f /dev/xio-blk 2>/dev/null)
         if [ ! -b "$blk" ]; then
-            echo "xio test nvme: FAIL: the drive did not come back after it was bound again: $(last_of "$logs/nvme-rebind.log")"
+            say "xio test nvme: FAIL: the drive did not come back after it was bound again: $(last_of "$logs/nvme-rebind.log")"
         else
             set -- -L nvme -LE kv
             [ -n "$nvme_exclude" ] && set -- "$@" -E "$nvme_exclude"
@@ -301,7 +324,7 @@ if wants kv; then
     if [ -n "$stuck" ]; then
         not_run kv
     elif [ ! -e "$kv" ]; then
-        echo "xio test kv: FAIL: no NVMe controller with serial $kv_serial"
+        say "xio test kv: FAIL: no NVMe controller with serial $kv_serial"
     else
         ROCXIO_NVME_KV_CTRL=$kv ROCXIO_NVME_KV_NSID=1 \
             ctest_ kv 1000 "NVMe Key Value tests on $kv" -L kv

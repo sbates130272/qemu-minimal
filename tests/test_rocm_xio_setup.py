@@ -589,7 +589,7 @@ class TestScript(unittest.TestCase):
 
     def _run(self, *, stages="test-ep,ctest,sdma,sdma-gpu", tester="ok", build=0,
              ctest="pass", exclude="^test-rocm-xio-check$", limit="30",
-             env=None):
+             env=None, known=""):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "src/build").mkdir(parents=True)
@@ -637,7 +637,7 @@ class TestScript(unittest.TestCase):
             run_env.update(env or {})
             done = subprocess.run(
                 ["bash", str(TESTS), str(root / "src"), "4", stages, exclude,
-                 "queues-[0-9]", limit, str(root / "logs"), "XIO-KV"],
+                 "queues-[0-9]", limit, str(root / "logs"), "XIO-KV", known],
                 capture_output=True, text=True, env=run_env, timeout=180)
             said = calls.read_text() if calls.exists() else ""
             logs = sorted(p.name for p in (root / "logs").glob("*"))
@@ -691,6 +691,42 @@ class TestScript(unittest.TestCase):
         self.assertNotIn("p2p-debug", done.stdout)
         self.assertIn("xio test sdma-to-host: FAIL: exit status 1: "
                       "No valid SDMA engine", done.stdout)
+
+    def test_a_known_failure_still_runs_and_is_shown_as_one(self):
+        """It does not fail the run, it is not hidden, and when it starts
+        passing its line says to take it off the list."""
+        done, said, _ = self._run(stages="sdma-gpu", tester="sdma-fails",
+                                  known="sdma-to-host")
+        self.assertIn("tester sdma-ep p2p --to-host", said)
+        self.assertEqual(done.stdout.splitlines(),
+                         ["xio test sdma-to-host: KNOWN FAILURE: exit status "
+                          "1: No valid SDMA engine"])
+        # Any other test that fails is still a failure.
+        done, _, _ = self._run(stages="test-ep", tester="fails",
+                               known="sdma-to-host")
+        self.assertIn("xio test test-ep: FAIL: exit status 3", done.stdout)
+        self.assertNotIn("KNOWN", done.stdout)
+        done, _, _ = self._run(stages="sdma-gpu", known="sdma-to-host")
+        self.assertEqual(done.stdout.splitlines(),
+                         ["xio test sdma-to-host: ok (listed as a known "
+                          "failure: take it off the list)"])
+
+    def test_the_known_failures_are_sdma_on_the_gpu_and_nothing_else(self):
+        d = _defaults()
+        self.assertEqual(d["rocm_xio_setup_tests_known_failures"],
+                         ["sdma-to-host"])
+        tasks = yaml.safe_load((ROLE / "tasks/tests.yml").read_text())
+        self.assertIn("rocm_xio_setup_tests_known_failures",
+                      tasks[0]["ansible.builtin.script"]["cmd"])
+        count = tasks[2]["ansible.builtin.set_fact"]
+        # Counted apart, and neither a pass nor a failure.
+        self.assertIn("KNOWN FAILURE: ", count["rocm_xio_setup_tests_known"])
+        self.assertIn("(ok|KNOWN FAILURE: )",
+                      count["rocm_xio_setup_tests_failed"])
+        self.assertNotIn("KNOWN", count["rocm_xio_setup_tests_passed"])
+        lane = LANE.read_text()
+        self.assertIn("::warning title=Known rocm-xio failure, not counted::",
+                      lane)
 
     def test_the_stages_run_in_one_order_and_only_those_asked_for(self):
         done, said, _ = self._run(stages="sdma-gpu,test-ep")

@@ -3237,9 +3237,17 @@ runs it**, since 2026-12-10. Where the section above says the pin is
     reach the guest as a fault, not as a hang. There is no work-around in
     rocm-xio or here: `sdma-ep` has the GPU ring its own doorbell by
     design, and QEMU cannot announce a device's BAR to itself.
-  - `sdma-gpu` stays in the stage list, last, and the lane stays red on it
-    until that is fixed: a GPU test that fails is not dropped from these
-    lanes for that reason alone.
+  - **It is a known failure since 2026-12-15, by the owner's decision**:
+    `rocm_xio_setup_tests_known_failures` is `[sdma-to-host]`. The test
+    still runs, last, every time. `xio-tests.sh` prints its failure as
+    `xio test sdma-to-host: KNOWN FAILURE: ...`; the tasks count such a
+    line as neither a pass nor a failure, the `xio: ready` line ends
+    `, 1 known failure(s)`, and the lane prints a warning annotation for
+    it. When it passes, its line says to take it off the list, with a
+    warning of its own. Only a test named in the list is excused: any
+    other failure fails the run as before. Take it off the list when
+    `<rocjitsu-ref>` moves to an image with the fix. It costs the lane
+    its 240 s limit a run until then.
   - Two things learned on the way. `cat /sys/kernel/debug/kfd/hqds` in
     the guest is a NULL dereference in `hqd_sdma_dump_v12_1`
     (amdgpu-dkms 7.2.3) while an SDMA queue exists; `mqds` is safe. And a

@@ -176,6 +176,15 @@ jobs:
         if cp "${STACK_DIR}/artifacts/xio.md" report-out/ 2>/dev/null; then
           cat report-out/xio.md >> "$GITHUB_STEP_SUMMARY"
           cat report-out/xio.md
+          # A known failure does not fail the lane; say so where it is seen.
+          grep -E '^xio test [^:]+: KNOWN FAILURE: ' report-out/xio.md |
+            while IFS= read -r line; do
+              echo "::warning title=Known rocm-xio failure, not counted::${line}"
+            done || true
+          grep -E 'listed as a known failure' report-out/xio.md |
+            while IFS= read -r line; do
+              echo "::warning title=A known rocm-xio failure now passes::${line}"
+            done || true
         else
           echo "::warning::the playbook left no ${STACK_DIR}/artifacts/xio.md"
         fi

@@ -733,7 +733,18 @@ tests, in six stages:
 
 Each test prints one line, `xio test <name>: ok` or `FAIL`, into the
 stack's `artifacts/xio.md`, with every test's whole output beside it in
-`xio-test-logs.tar.gz`, and a failure fails the run. GPU-to-GPU SDMA is not
+`xio-test-logs.tar.gz`, and a failure fails the run.
+
+**Known failure: `sdma-gpu` (`sdma-to-host`).** The GPU kernel rings its
+SDMA queue's doorbell with a store that lands in the GPU's own doorbell
+BAR, which the emulator (rocjitsu) cannot yet deliver to itself: the store
+faults, the emulator drops the dispatch without telling the guest, and the
+test is stopped after its time limit. The test still runs every time and is
+shown as `KNOWN FAILURE`, with a warning on the lane's run, but does not
+fail the run; `rocm_xio_setup_tests_known_failures` is the list. It comes
+off the list when rocjitsu is fixed.
+
+GPU-to-GPU SDMA is not
 run: rocm-xio picks an SDMA engine from an xGMI link, which two emulated
 PCIe GPUs do not have. GPU-driven RDMA is not run either: it needs the
 guest's rdma-core rebuilt with rocm-xio's patches. The

@@ -101,6 +101,17 @@ rocm_xio_setup_tests_stages:
 # has no Key Value tests and none of the emulation changes the NVMe tests
 # need.
 rocm_xio_setup_tests_only: []
+# Tests whose failure is expected, by the name in their result line. Each
+# still runs, and its failure is shown as KNOWN FAILURE and does not fail
+# the run; when one passes its line says to take it off this list.
+#
+# sdma-to-host: the GPU kernel rings its SDMA queue's doorbell with a store
+# through the GPU page table, which lands in the GPU's own doorbell BAR.
+# rocjitsu sends such a store to guest memory, where its own BAR is not, so
+# the store faults; it then drops the dispatch without telling the guest,
+# and the test waits until it is stopped. To be fixed in rocjitsu.
+rocm_xio_setup_tests_known_failures:
+  - sdma-to-host
 # Left out of the `ctest` stage, a ctest regular expression:
 # test-rocm-xio-check fails in the guest with no output, and why is not
 # known.

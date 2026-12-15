@@ -22,6 +22,7 @@
       {{ rocm_xio_setup_tests_timeout | int }}
       {{ rocm_xio_setup_tests_log_dir | quote }}
       {{ rocm_xio_setup_kv_serial | quote }}
+      {{ rocm_xio_setup_tests_known_failures | join(',') | quote }}
   vars:
     rocm_xio_setup_tests_run_stages: >-
       {{ rocm_xio_setup_tests_only if rocm_xio_setup_tests_only | length > 0
@@ -47,8 +48,12 @@
     rocm_xio_setup_tests_passed: >-
       {{ rocm_xio_setup_test_lines
          | select('match', 'xio test [^:]+: ok') | list | length }}
+    rocm_xio_setup_tests_known: >-
+      {{ rocm_xio_setup_test_lines
+         | select('match', 'xio test [^:]+: KNOWN FAILURE: ') | list | length }}
     rocm_xio_setup_tests_failed: >-
       {{ (rocm_xio_setup_tests_run.rc | default(1)) != 0
          or rocm_xio_setup_test_lines | length == 0
          or (rocm_xio_setup_test_lines
-             | reject('match', 'xio test [^:]+: ok') | list | length > 0) }}
+             | reject('match', 'xio test [^:]+: (ok|KNOWN FAILURE: )')
+             | list | length > 0) }}

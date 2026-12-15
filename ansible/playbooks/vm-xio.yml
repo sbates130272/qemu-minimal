@@ -161,7 +161,7 @@
           ## rocm-xio on {{ inventory_hostname }}
 
           ```
-          xio: ready on {{ inventory_hostname }}: {{ rocm_xio_setup_seen.stdout_lines | join(', ') }}, {{ rocm_xio_setup_nvmeof_seen.stdout | trim }}, /dev/rocm-xio {{ xio_access.stdout | trim }}; tests: {{ 'FAIL' if rocm_xio_setup_tests_failed | bool else 'pass' }}, {{ rocm_xio_setup_tests_passed }} of {{ rocm_xio_setup_test_lines | length }} passed
+          xio: ready on {{ inventory_hostname }}: {{ rocm_xio_setup_seen.stdout_lines | join(', ') }}, {{ rocm_xio_setup_nvmeof_seen.stdout | trim }}, /dev/rocm-xio {{ xio_access.stdout | trim }}; tests: {{ 'FAIL' if rocm_xio_setup_tests_failed | bool else 'pass' }}, {{ rocm_xio_setup_tests_passed }} of {{ rocm_xio_setup_test_lines | length }} passed{{ (', ' ~ rocm_xio_setup_tests_known ~ ' known failure(s)') if rocm_xio_setup_tests_known | int > 0 else '' }}
           {% for line in rocm_xio_setup_test_lines %}
           {{ line }}
           {% endfor %}
@@ -189,7 +189,8 @@
              | default('the test script printed no result', true) }}
         success_msg: >-
           {{ rocm_xio_setup_tests_passed }} of
-          {{ rocm_xio_setup_test_lines | length }} rocm-xio tests passed
+          {{ rocm_xio_setup_test_lines | length }} rocm-xio tests passed,
+          {{ rocm_xio_setup_tests_known }} known failure(s)
 
 # Off unless asked for: `quick-start --flavor xio test --vfu-doorbell` passes
 # quickstart_vfu_doorbell=true, and also --xio-test, since the tools build from
