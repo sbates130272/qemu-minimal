@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "rocjitsu GEMM",
-  "message": "1.75 MFLOP/s (-34%)",
-  "color": "red"
+  "message": "3.39 MFLOP/s (+30%)",
+  "color": "brightgreen"
 }
