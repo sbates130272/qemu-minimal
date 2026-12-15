@@ -2581,8 +2581,8 @@
   <h1>Performance Trends</h1>
 
 <p>The numbers the benchmark lanes measure, kept as a history on <code>gh-pages</code> and
-redrawn at every publish. Last published from <code>22926c9b</code> at
-<strong>2026-12-15 22:13 UTC</strong>.</p>
+redrawn at every publish. Last published from <code>cfd9f9d2</code> at
+<strong>2026-12-15 23:26 UTC</strong>.</p>
 <h2 id="latest">Latest<a class="headerlink" href="#latest" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3016,6 +3016,16 @@ after the change reached main, is the change named here.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2026-12-15</td>
+<td>all</td>
+<td>The guests are the first image baked at the new server pins (<code>rocm-golden-20261215.g22926c9</code>): rocm-ernic <code>2bf1d19</code> and SDXI <code>fc99487</code> drivers, on the mainline 7.2.6 kernel.</td>
+</tr>
+<tr>
+<td>2026-12-11</td>
+<td>all</td>
+<td>Every stack and workflow moved to the batesste-ci-images set <code>20261209.gf1eefd7</code>: the peer-mmio QEMU in place of the fork, and new NIC, GPU, SDXI and SPDK servers. That QEMU has no NVMe <code>vram-dev</code>, so <code>&lt;vm-nvme-vram&gt;</code> is off; hipFile's direct path is fast without it there.</td>
+</tr>
 <tr>
 <td>2026-11-18</td>
 <td>hipFile fio</td>
