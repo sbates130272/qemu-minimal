@@ -23,6 +23,7 @@
       {{ rocm_xio_setup_tests_log_dir | quote }}
       {{ rocm_xio_setup_kv_serial | quote }}
       {{ rocm_xio_setup_tests_known_failures | join(',') | quote }}
+      {{ rocm_xio_setup_tests_known_timeout | int }}
   vars:
     rocm_xio_setup_tests_run_stages: >-
       {{ rocm_xio_setup_tests_only if rocm_xio_setup_tests_only | length > 0

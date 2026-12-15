@@ -24,6 +24,9 @@ name: qemu-minimal - Test xio
 #   artifact     holds
 #   report-xio   xio.md: the devices found and what each test said, and
 #                xio-test-logs.tar.gz: each test's whole output
+#
+# publish-pages fetches report-xio BY NAME for the site's Reports section,
+# so that name must keep being uploaded.
 on:
   push:
     branches:

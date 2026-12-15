@@ -3246,8 +3246,10 @@ runs it**, since 2026-12-10. Where the section above says the pin is
     it. When it passes, its line says to take it off the list, with a
     warning of its own. Only a test named in the list is excused: any
     other failure fails the run as before. Take it off the list when
-    `<rocjitsu-ref>` moves to an image with the fix. It costs the lane
-    its 240 s limit a run until then.
+    `<rocjitsu-ref>` moves to an image with the fix. A known failure
+    is given `rocm_xio_setup_tests_known_timeout`, 30 s, in place of the
+    240 s the others get: it is known to hang, and a working run takes
+    seconds. The 30 s limit has run against stand-ins only.
   - Two things learned on the way. `cat /sys/kernel/debug/kfd/hqds` in
     the guest is a NULL dereference in `hqd_sdma_dump_v12_1`
     (amdgpu-dkms 7.2.3) while an SDMA queue exists; `mqds` is safe. And a
@@ -3279,8 +3281,12 @@ runs it**, since 2026-12-10. Where the section above says the pin is
   stack's paths, daily, by dispatch, and on a pull request that changes
   the xio fleet, its playbook, the rocm-xio role or the workflow (not for
   a change to qemu-tool alone). The concurrency group carries the ref, so
-  a pull request's run does not cancel main's. No badge metrics and no
-  site page. `TheLane` holds it.
+  a pull request's run does not cancel main's. `TheLane` holds it. The
+  README has a status badge for it, and the site has a page,
+  `reports/xio`, made from the `report-xio` artifact's `xio.md` like the
+  other three reports (`REPORTS` in `render-site-reports.py`, a
+  `fetch_report` line and a `workflow_run` trigger in publish-pages, the
+  nav, and a committed placeholder). No tracked performance metric.
 
 **Seen on PR 277, 2026-12-11, two runs.** The first, at the earlier pin
 (`edb4ab6`, `test-ep` and `ctest` only): 7 of 7 in nine minutes, the six
@@ -10063,13 +10069,14 @@ page said about the tracked numbers is on the Publishing page.
   definition lists and nested lists were checked in the built HTML only as
   far as counting `<dt>` elements.
 
-**The Reports section.** Three pages and an index, one page a report:
+**The Reports section.** Four pages and an index, one page a report:
 
 | Page | Artifact | Uploaded by | Holds |
 |---|---|---|---|
 | `reports/storage` | `report-storage` | Report for storage | the test table, and what each client's tests printed |
 | `reports/rocm-golden` | `report-rocm-golden` | Report for vm-rocm-golden | what quick-start's tests said of each guest (`<stack>/artifacts/*.md`), and the guest report each of the four benchmark steps wrote |
 | `reports/vm-basic` | `vm-report-1vm` | Report for vm-basic | its one guest report |
+| `reports/xio` | `report-xio` | Test xio | what the rocm-xio tests said in the xio guest (`xio.md`); added 2026-12-15 |
 
 - **The names are in one table**, `REPORTS` in the script: the slug (page
   and input directory), the artifact, the lane's workflow `name:` and the

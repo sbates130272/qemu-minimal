@@ -637,7 +637,8 @@ class TestScript(unittest.TestCase):
             run_env.update(env or {})
             done = subprocess.run(
                 ["bash", str(TESTS), str(root / "src"), "4", stages, exclude,
-                 "queues-[0-9]", limit, str(root / "logs"), "XIO-KV", known],
+                 "queues-[0-9]", limit, str(root / "logs"), "XIO-KV", known,
+                 "2"],
                 capture_output=True, text=True, env=run_env, timeout=180)
             said = calls.read_text() if calls.exists() else ""
             logs = sorted(p.name for p in (root / "logs").glob("*"))
@@ -710,6 +711,19 @@ class TestScript(unittest.TestCase):
         self.assertEqual(done.stdout.splitlines(),
                          ["xio test sdma-to-host: ok (listed as a known "
                           "failure: take it off the list)"])
+
+    def test_a_known_failure_that_hangs_is_given_its_own_short_limit(self):
+        done, _, _ = self._run(stages="sdma-gpu", tester="hangs", limit="600",
+                               known="sdma-to-host")
+        self.assertEqual(done.stdout.splitlines()[-1][:62],
+                         "xio test sdma-to-host: KNOWN FAILURE: stopped after "
+                         "2 s; "[:62])
+        self.assertEqual(_defaults()["rocm_xio_setup_tests_known_timeout"], 30)
+        self.assertLess(_defaults()["rocm_xio_setup_tests_known_timeout"],
+                        _defaults()["rocm_xio_setup_tests_timeout"])
+        tasks = yaml.safe_load((ROLE / "tasks/tests.yml").read_text())
+        self.assertIn("rocm_xio_setup_tests_known_timeout",
+                      tasks[0]["ansible.builtin.script"]["cmd"])
 
     def test_the_known_failures_are_sdma_on_the_gpu_and_nothing_else(self):
         d = _defaults()

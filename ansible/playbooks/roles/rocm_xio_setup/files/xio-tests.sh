@@ -6,9 +6,11 @@
 #   xio test <name>: KNOWN FAILURE: <why>   (a test named in KNOWN)
 #
 # usage: xio-tests.sh SOURCE_DIR JOBS STAGES CTEST_EXCLUDE NVME_EXCLUDE \
-#                     TIMEOUT LOG_DIR KV_SERIAL [KNOWN]
+#                     TIMEOUT LOG_DIR KV_SERIAL [KNOWN [KNOWN_TIMEOUT]]
 #
-# KNOWN is a comma-separated list of test names whose failure is expected.
+# KNOWN is a comma-separated list of test names whose failure is expected,
+# and KNOWN_TIMEOUT the seconds one of them is given: there is no point in
+# waiting the whole TIMEOUT for a test that is known to hang.
 #
 # STAGES is a comma-separated list, run in this order whatever order it is
 # given in:
@@ -46,6 +48,7 @@ limit=${6:-240}
 logs=${7:-/var/tmp/xio-tests}
 kv_serial=${8:-XIO-KV}
 known=${9-}
+known_limit=${10:-30}
 
 build="$src/build"
 tester="$build/xio-tester"
@@ -182,12 +185,13 @@ not_run() {
 # One xio-tester run. It passed when it exited 0 and, for the test
 # endpoint, said so.
 case_() {
-    local name=$1 want=$2 log="$logs/$1.log"
+    local name=$1 want=$2 log="$logs/$1.log" limit=$limit
     shift 2
     if [ -n "$stuck" ]; then
         not_run "$name"
         return
     fi
+    case ",$known," in *",$name,"*) limit=$known_limit ;; esac
     bounded "$limit" "$log" "$@"
     if [ "$rc" -eq 0 ] && { [ -z "$want" ] || grep -q "$want" "$log"; }; then
         say "xio test $name: ok"

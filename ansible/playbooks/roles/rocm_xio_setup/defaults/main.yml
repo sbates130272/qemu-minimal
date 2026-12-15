@@ -112,6 +112,10 @@ rocm_xio_setup_tests_only: []
 # and the test waits until it is stopped. To be fixed in rocjitsu.
 rocm_xio_setup_tests_known_failures:
   - sdma-to-host
+# Seconds a known failure is given, in place of the timeout below: a test
+# that is known to hang is not waited on for long. Enough to see it pass
+# the day it does; a working run takes a few seconds.
+rocm_xio_setup_tests_known_timeout: 30
 # Left out of the `ctest` stage, a ctest regular expression:
 # test-rocm-xio-check fails in the guest with no output, and why is not
 # known.

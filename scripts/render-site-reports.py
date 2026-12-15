@@ -47,6 +47,17 @@ REPORTS = (
         "files": (("storage-report.md", "Summary"),),
     },
     {
+        "slug": "xio",
+        "title": "xio Stack",
+        "artifact": "report-xio",
+        "lane": "qemu-minimal - Test xio",
+        "about": "`quick-start --flavor xio test --xio-test`: rocm-xio built "
+                 "in a guest with two emulated GPUs, and its tests driving "
+                 "the test endpoint, NVMe, NVMe Key Value and SDMA from GPU "
+                 "kernels.",
+        "files": (("xio.md", "Tests"),),
+    },
+    {
         "slug": "rocm-golden",
         "title": "rocm-golden Stack",
         "artifact": "report-rocm-golden",

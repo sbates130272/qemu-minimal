@@ -33,6 +33,8 @@ on:
       - qemu-minimal - Report for storage
       # vm-report-1vm, the vm-basic guest's report.
       - qemu-minimal - Report for vm-basic
+      # report-xio, what the rocm-xio tests said in the xio guest.
+      - qemu-minimal - Test xio
     types:
       - completed
   push:
@@ -166,6 +168,7 @@ jobs:
 
           mkdir -p reports-in
           fetch_report report-storage storage
+          fetch_report report-xio xio
           fetch_report report-rocm-golden rocm-golden
           fetch_report vm-report-1vm vm-basic
 

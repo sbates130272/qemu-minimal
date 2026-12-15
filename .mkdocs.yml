@@ -159,6 +159,7 @@ nav:
   - Reports:
       - reports/index.md
       - Storage Stack: reports/storage.md
+      - xio Stack: reports/xio.md
       - rocm-golden Stack: reports/rocm-golden.md
       - vm-basic Guest: reports/vm-basic.md
 

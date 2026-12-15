@@ -158,7 +158,7 @@
       become: false
       ansible.builtin.copy:
         content: |
-          ## rocm-xio on {{ inventory_hostname }}
+          ## Results on {{ inventory_hostname }}
 
           ```
           xio: ready on {{ inventory_hostname }}: {{ rocm_xio_setup_seen.stdout_lines | join(', ') }}, {{ rocm_xio_setup_nvmeof_seen.stdout | trim }}, /dev/rocm-xio {{ xio_access.stdout | trim }}; tests: {{ 'FAIL' if rocm_xio_setup_tests_failed | bool else 'pass' }}, {{ rocm_xio_setup_tests_passed }} of {{ rocm_xio_setup_test_lines | length }} passed{{ (', ' ~ rocm_xio_setup_tests_known ~ ' known failure(s)') if rocm_xio_setup_tests_known | int > 0 else '' }}

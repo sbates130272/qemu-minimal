@@ -741,8 +741,10 @@ BAR, which the emulator (rocjitsu) cannot yet deliver to itself: the store
 faults, the emulator drops the dispatch without telling the guest, and the
 test is stopped after its time limit. The test still runs every time and is
 shown as `KNOWN FAILURE`, with a warning on the lane's run, but does not
-fail the run; `rocm_xio_setup_tests_known_failures` is the list. It comes
-off the list when rocjitsu is fixed.
+fail the run; `rocm_xio_setup_tests_known_failures` is the list, and a test
+on it is given 30 seconds, not the others' four minutes. It comes off the
+list when rocjitsu is fixed. The latest run's results are on the site's
+[xio report page](https://sbates130272.github.io/qemu-minimal/reports/xio/).
 
 GPU-to-GPU SDMA is not
 run: rocm-xio picks an SDMA engine from an xGMI link, which two emulated
