@@ -36,10 +36,13 @@ jobs:
           DEB_VERSION=$(sed -n '1s/^[^ ]* (\([^)]*\)).*/\1/p' qemu/debian/changelog)
           MAN_VERSION=$(sed -n '1s/^\.TH QEMU\\-TOOL 1 "[^"]*" "qemu-tool \([^"]*\)".*/\1/p' qemu/qemu-tool/man/qemu-tool.1)
 
+          PKG_VERSION=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' qemu/qemu-tool/_version.py)
+
           echo "tag:              ${TAG_VERSION}"
           echo "pyproject.toml:   ${PY_VERSION}"
           echo "debian/changelog: ${DEB_VERSION}"
           echo "man page:         ${MAN_VERSION}"
+          echo "_version.py:      ${PKG_VERSION}"
 
           rc=0
           if [ "${TAG_VERSION}" != "${PY_VERSION}" ]; then
@@ -54,15 +57,19 @@ jobs:
             echo "::error::tag ${GITHUB_REF_NAME} does not match qemu/qemu-tool/man/qemu-tool.1 '${MAN_VERSION}'"
             rc=1
           fi
+          if [ "${TAG_VERSION}" != "${PKG_VERSION}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match qemu/qemu-tool/_version.py '${PKG_VERSION}'"
+            rc=1
+          fi
           if ! grep -q "^## \[${GITHUB_REF_NAME}\] - " CHANGELOG.md; then
             echo "::error::CHANGELOG.md has no '## [${GITHUB_REF_NAME}] - <date>' heading"
             rc=1
           fi
           if [ "${rc}" -ne 0 ]; then
-            echo "::error::run scripts/release.sh ${TAG_VERSION} to stamp all four"
+            echo "::error::run scripts/release.sh ${TAG_VERSION} to stamp all five"
             exit 1
           fi
-          echo "all four agree on ${TAG_VERSION}"
+          echo "all five agree on ${TAG_VERSION}"
 
   build-python:
     name: Build Python Dists

@@ -39,7 +39,8 @@ BUILD = "mkdocs build --config-file .mkdocs.yml --strict"
 # Modules that are on no page, each with the reason docs/api/index.md gives.
 # A module goes here only when there is nothing in it to show.
 EXCLUDED = {
-    "qemu_tool": "sets __version__ and nothing else",
+    "qemu_tool": "re-exports __version__ and nothing else",
+    "qemu_tool._version": "sets __version__ and nothing else",
     "qemu_tool.__main__": "calls cli.main() and nothing else",
 }
 

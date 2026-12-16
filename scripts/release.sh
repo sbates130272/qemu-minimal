@@ -4,7 +4,7 @@
 #
 # <version> is a bare X.Y.Z with no leading "v"; the tag gets the v.
 #
-# Four files carry the version and all four have to agree, because the
+# Five files carry the version and all five have to agree, because the
 # release workflow refuses to publish a tag that disagrees with them --
 # v1.3.0 shipped untagged precisely because nothing enforced that. The
 # debian/changelog stanza is generated from the CHANGELOG.md [Unreleased]
@@ -37,6 +37,7 @@ PYPROJECT=qemu/pyproject.toml
 DEB_CHANGELOG=qemu/debian/changelog
 CHANGELOG=CHANGELOG.md
 MAN_PAGE=qemu/qemu-tool/man/qemu-tool.1
+VERSION_PY=qemu/qemu-tool/_version.py
 TAG="v${VERSION}"
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
@@ -147,7 +148,7 @@ if [ "${DRY_RUN}" = "--dry-run" ]; then
   exit 0
 fi
 
-# The dirty-tree check above means these four files are the only thing we
+# The dirty-tree check above means these five files are the only thing we
 # can have touched, so restoring them is always safe and never loses work.
 COMMITTED=no
 TEST_LOG=$(mktemp "${TMPDIR:-/tmp}/qemu-minimal-release-tests.XXXXXX")
@@ -159,7 +160,7 @@ restore() {
   fi
   # HEAD, not the index: by the time a commit can fail these are staged, and
   # a bare "git checkout --" would restore them from the index it just wrote.
-  git checkout HEAD -- "${PYPROJECT}" "${DEB_CHANGELOG}" "${CHANGELOG}" "${MAN_PAGE}" 2>/dev/null || true
+  git checkout HEAD -- "${PYPROJECT}" "${DEB_CHANGELOG}" "${CHANGELOG}" "${MAN_PAGE}" "${VERSION_PY}" 2>/dev/null || true
   echo "release: failed, working tree restored" >&2
 }
 trap restore EXIT
@@ -167,6 +168,10 @@ trap restore EXIT
 sed -i "0,/^version = \"${CURRENT}\"$/s//version = \"${VERSION}\"/" "${PYPROJECT}"
 [ "$(sed -n 's/^version = "\(.*\)"$/\1/p' "${PYPROJECT}" | head -1)" = "${VERSION}" ] ||
   die "failed to stamp ${PYPROJECT}"
+
+sed -i "s/^__version__ = \".*\"$/__version__ = \"${VERSION}\"/" "${VERSION_PY}"
+[ "$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "${VERSION_PY}")" = "${VERSION}" ] ||
+  die "failed to stamp ${VERSION_PY}"
 
 sed -i "1s/${MAN_TH_RE}/\\1\"${MAN_MONTH}\" \"qemu-tool ${VERSION}\"/" "${MAN_PAGE}"
 [ "$(sed -n 1p "${MAN_PAGE}")" = "${MAN_TH}" ] || die "failed to stamp ${MAN_PAGE}"
@@ -202,7 +207,7 @@ mv "${CHANGELOG}.new" "${CHANGELOG}"
 # ran tests/ between the stamp and the tag. Gen Compose Check is the only
 # workflow that runs the suite and it runs on pull requests, which a release
 # commit is not. A failure leaves through the EXIT trap, which restores the
-# four files, so there is no commit and no tag to take back.
+# five files, so there is no commit and no tag to take back.
 echo "release: running the unit suite on the stamped tree..."
 ( cd "${ROOT}" && python3 -m unittest discover -s tests ) > "${TEST_LOG}" 2>&1 || {
   tail -n 40 "${TEST_LOG}" >&2
@@ -211,8 +216,8 @@ echo "release: running the unit suite on the stamped tree..."
 tail -n 3 "${TEST_LOG}"
 rm -f "${TEST_LOG}"
 
-git add "${PYPROJECT}" "${DEB_CHANGELOG}" "${CHANGELOG}" "${MAN_PAGE}"
-git commit -s -m "chore(release): ${TAG}" -m "Stamp ${VERSION} in ${PYPROJECT}, ${DEB_CHANGELOG}, ${CHANGELOG} and ${MAN_PAGE}."
+git add "${PYPROJECT}" "${DEB_CHANGELOG}" "${CHANGELOG}" "${MAN_PAGE}" "${VERSION_PY}"
+git commit -s -m "chore(release): ${TAG}" -m "Stamp ${VERSION} in ${PYPROJECT}, ${DEB_CHANGELOG}, ${CHANGELOG}, ${MAN_PAGE} and ${VERSION_PY}."
 COMMITTED=yes
 
 git tag -s "${TAG}" -m "qemu-minimal ${TAG}"
