@@ -2636,7 +2636,7 @@ with a hyphen. It is imported as <code>qemu_tool</code>, with an underscore, thr
 </tbody>
 </table>
 <h2 id="modules-left-out">Modules Left Out<a class="headerlink" href="#modules-left-out" title="Permanent link">&para;</a></h2>
-<p>Two modules are on no page, because there is nothing in them to show:</p>
+<p>Three modules are on no page, because there is nothing in them to show:</p>
 <table>
 <thead>
 <tr>
@@ -2647,7 +2647,11 @@ with a hyphen. It is imported as <code>qemu_tool</code>, with an underscore, thr
 <tbody>
 <tr>
 <td><code>qemu_tool</code> (<code>__init__.py</code>)</td>
-<td>Six lines that set <code>__version__</code> from the installed package's metadata. No docstring, and it defines nothing public: <code>__version__</code> starts with an underscore, and a page does not list the names a module imports.</td>
+<td>Two lines that import <code>__version__</code> from <code>_version</code>. No docstring, and it defines nothing public: a page does not list the names a module imports.</td>
+</tr>
+<tr>
+<td><code>qemu_tool._version</code></td>
+<td>One line that sets <code>__version__</code>, stamped by <code>scripts/release.sh</code>. No docstring, and <code>__version__</code> starts with an underscore.</td>
 </tr>
 <tr>
 <td><code>qemu_tool.__main__</code></td>
