@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "hipFile NFS RDMA",
-  "message": "117 MB/s (-18%)",
-  "color": "yellow"
+  "message": "80.8 MB/s (-44%)",
+  "color": "red"
 }
