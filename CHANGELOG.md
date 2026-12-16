@@ -4,6 +4,36 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Breaking
+
+Each of these is described in full under Changed.
+
+- **A stack rendered by this version needs this version to run it, and a
+  stack rendered by an earlier one should be rendered again.** The
+  containers mount the `qemu_tool` package through `QEMU_TOOL_PKG`, which
+  only this `qemu-tool compose` and `quick-start` supply; an earlier tool
+  driving a new render leaves the containers stopped with a message that
+  says so. `QEMU_TOOL_SRC` is no longer read.
+- **`<qemu-tool-src>` changed meaning and default.** It was the checkout
+  the containers built from, `../../..` by default; it is now empty by
+  default, and when set names a checkout whose package is mounted in
+  place of the running one. A fleet file that sets it to a path that is
+  not a checkout stops its containers.
+- **The published guest moved repository and tag shape**:
+  `docker.io/sbates130272/qemu-tool-qcow-images:rocm-golden-<YYYYMMDD>.g<sha7>`,
+  where it was `qemu-tool-rocm-golden:<YYYYMMDD>.g<sha7>`. Anything that
+  pulls `qemu-tool-rocm-golden:latest` gets the last image published
+  there, which will not move again.
+- **`rocm-golden` has no dma-buf kernel.** It boots the mainline 7.2.6
+  build; the io_uring dma-buf series is in `rocm-golden-dma-buf`.
+- **The guest check refuses every image published before
+  `rocm-golden-20261211`** in its default mode, and takes
+  `ROCM_GOLDEN_EXPECT_DMABUF=yes` for the second image.
+- **The shipped fleets need the peer-mmio QEMU image.** They no longer
+  set `<vm-nvme-vram>` or `<vm-pci-mmio-bridge>`, and the fork images are
+  gone from every fleet and workflow. A fleet of your own that names the
+  `-sbates-fork` images still renders.
+
 ### Added
 
 - **`quick-start --flavor xio test --xio-test` runs rocm-xio's tests**, and
