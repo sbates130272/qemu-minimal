@@ -73,7 +73,7 @@ jobs:
     container:
       # The one image ref that cannot come from the XML: GitHub resolves it
       # before any step can read a file. Keep it on the fleet's qemu-ref.
-      image: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c
+      image: ghcr.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c
       # /var/lib/qemu-tool is bind-mounted from the host at the same path so
       # the qcow2 pulled in here is the file the sibling qemu containers open:
       # compose bind mounts are resolved by the host docker daemon.

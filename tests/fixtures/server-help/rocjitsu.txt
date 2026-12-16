@@ -1,4 +1,4 @@
-# docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0
+# ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0
 Usage: rocjitsu [options] -- <app> [args...]
        rocjitsu [options] --daemon
        rocjitsu --attach <id_or_path> [options] -- <app> [args...]

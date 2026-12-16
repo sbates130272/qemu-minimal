@@ -1,4 +1,4 @@
-# docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c
+# ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c
 Usage: rocm-ernic [OPTIONS]
 Options:
   -s, --socket PATH    Socket path (default: /tmp/vfio-user-rocm-ernic.sock)

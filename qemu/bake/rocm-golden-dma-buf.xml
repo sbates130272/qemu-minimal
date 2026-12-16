@@ -37,14 +37,14 @@
   uname -r changes, a new <bake-kernel-release>:
 
     oras manifest fetch -\-descriptor \
-        docker.io/sbates130272/batesste-ci-images-linux-golden-kernel:<tag>
+        ghcr.io/sbates130272/batesste-ci-images-linux-golden-kernel:<tag>
 
   prints the digest.  tests/test_golden_dma_buf.py holds the two elements to
   each other and the image's check to this kernel.
 -->
 <fleet xmlns="http://qemu-tool/fleet/1.0">
   <bake-name>rocm-golden-dma-buf</bake-name>
-  <bake-kernel-ref>docker.io/sbates130272/batesste-ci-images-linux-golden-kernel:7.2.6-dmabuf5-b1@sha256:24bac936562c72081ecfbc865225012715ff351acb21de3d53bad3aa8b843e1e</bake-kernel-ref>  <!-- pre-commit: ignore -->
+  <bake-kernel-ref>ghcr.io/sbates130272/batesste-ci-images-linux-golden-kernel:7.2.6-dmabuf5-b1@sha256:24bac936562c72081ecfbc865225012715ff351acb21de3d53bad3aa8b843e1e</bake-kernel-ref>  <!-- pre-commit: ignore -->
   <!-- The comment that ends the line above is for the commit hook that
        looks for secrets, which takes 64 hex digits for one. -->
   <bake-kernel-release>7.2.6-dmabuf5</bake-kernel-release>

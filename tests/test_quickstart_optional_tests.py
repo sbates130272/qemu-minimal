@@ -65,11 +65,11 @@ QUICKSTART = REPO / "ansible/playbooks/vm-quickstart.yml"
 GOLDEN_FLEET = REPO / "qemu/stacks/rocm-golden.xml"
 # The QEMU the shipped fleet files pinned until 2026-11-18, and what a fleet
 # of someone's own may still pin: no P2P DMA between vfio-user devices.
-STOCK_QEMU = ("docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-"
+STOCK_QEMU = ("ghcr.io/sbates130272/batesste-ci-images-ubuntu-qemu-"
               "libvfio-user:20261112.gdca6903-qemu11.1.3-vfu.05bb5e5")
 # The QEMU the fleets pinned before the peer-mmio image: it handed every
 # vfio-user server the other devices' memory, and its NVMe had vram-dev.
-FORK_QEMU = ("docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-"
+FORK_QEMU = ("ghcr.io/sbates130272/batesste-ci-images-ubuntu-qemu-"
              "libvfio-user-sbates-fork:20261112.gdca6903-qemu.4cb9698"
              "-vfu.3719c3a")
 REPORT_SCRIPT = REPO / "scripts/generate-vm-report.sh"
