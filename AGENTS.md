@@ -5770,6 +5770,24 @@ test`), so amdgpu binding under this bake and the collector's series
 through Prometheus are unseen; a bake with no `--ca-cert`, which is every
 CI bake; and any lane.
 
+### 4.3.0, since 2026-12-16
+
+`ansible/requirements.yml` pins 4.3.0; it was 4.1.0. Read between the tags
+in the collection's repository (`git diff v4.1.0 v4.3.0`), not run:
+
+| What 4.2.0 and 4.3.0 add | Here |
+|---|---|
+| `fave_packages` removes old kernels and their DKMS leftovers (`kernel-cleanup.sh`) | **off.** `fave_packages_kernel_cleanup_enable` is false by default and no playbook here sets it, so it neither runs in a bake nor fights `image_slim`'s purge. Were it turned on: it keeps the running kernel and the newest two, and its patterns match Ubuntu ABIs and release names (`7.0.0-48-generic`), which the mainline `7.2.6-070206-generic` also fits |
+| `rocm_setup` raises the GPU-mappable memory limit (`rocm_setup_gtt_size_gib`) | off: deliberately undefined, for unified-memory hosts only |
+| `rocm_setup` fails on an empty `rocm-latest` version, and `rocm-latest` curls with retries | on, and only when a `latest` lookup is asked for; the bake pins `rocm_line_pin` |
+| `rocm_setup` drops a ROCm sources file only when one of its repos is named in apt's error | on; the old probe dropped it on any failure |
+| `rocm_setup` skips the GPU checks when every AMD GPU is bound to `vfio-pci` or `pci-stub` | on; a bake has no GPU |
+| `python3-argcomplete` named in `fave_packages`; `go_setup`, the lemonade changes and check-mode fixes | the first is taken, the rest are roles or modes no playbook here uses |
+
+`requirements.yml` is in the compiler-cache key, so the first bake after
+this is cold. **Not run**: a bake or a guest on 4.3.0. The playbook-test
+lane on the pull request that moved the pin is the first.
+
 ## quick-start: ssh with a full agent, and a second `up`
 
 Two faults a first-time user reported on 2026-11-26, both silent, both
