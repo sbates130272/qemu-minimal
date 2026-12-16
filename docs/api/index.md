@@ -40,11 +40,12 @@ with a hyphen. It is imported as `qemu_tool`, with an underscore, through
 
 ## Modules Left Out
 
-Two modules are on no page, because there is nothing in them to show:
+Three modules are on no page, because there is nothing in them to show:
 
 | Module | Why |
 | --- | --- |
-| `qemu_tool` (`__init__.py`) | Six lines that set `__version__` from the installed package's metadata. No docstring, and it defines nothing public: `__version__` starts with an underscore, and a page does not list the names a module imports. |
+| `qemu_tool` (`__init__.py`) | Two lines that import `__version__` from `_version`. No docstring, and it defines nothing public: a page does not list the names a module imports. |
+| `qemu_tool._version` | One line that sets `__version__`, stamped by `scripts/release.sh`. No docstring, and `__version__` starts with an underscore. |
 | `qemu_tool.__main__` | Four lines that call `cli.main()`, so that `python3 -m qemu_tool` works. No docstring, and it defines nothing: `main` is imported from `cli`, where it is shown. |
 
 `tests/test_api_docs.py` fails when a module of the package is on no page and
