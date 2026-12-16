@@ -156,8 +156,9 @@ Each of these is described in full under Changed.
   An apt install that upgrades a library networkd uses restarts it, which
   is how the storage flavor's client lost its mesh address and failed to
   reach the server. The image's udev rules now mark the NIC as managed by
-  something else (`ID_NET_MANAGED_BY`), and the storage playbook puts the
-  addresses back for guests of an image published before this.
+  something else (`ID_NET_MANAGED_BY`). The image the fleets pull has the
+  rule; a guest of an image published before `rocm-golden-20261209` does
+  not, and loses the address the same way.
 
 - **The source builds fetch their pinned commit by its id, not a branch by
   name.** perftest, hipObject and rocm-xio were each fetched as a branch
