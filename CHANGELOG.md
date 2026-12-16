@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **The batesste collection is 4.3.0**, from 4.1.0. Read between the two
+  tags: nothing a bake does by default changes. The collection's old-kernel
+  removal and its GPU memory limit are both off unless a host sets them, and
+  no playbook here does. `python3-argcomplete` is installed by name, a
+  `rocm-latest` lookup that comes back empty now fails the play before it
+  can write a ROCm sources file with no version in it, and a ROCm sources
+  file that breaks apt is dropped only when one of its own repositories is
+  named in the error. The compiler cache starts cold once, since
+  `requirements.yml` is in its key.
+
 ## [v4.0.0] - 2026-12-16
 
 ### Breaking

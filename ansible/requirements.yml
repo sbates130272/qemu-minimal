@@ -53,8 +53,19 @@ collections:
   # include one another by short name now; a collection role resolves that
   # inside its own collection ahead of the roles path. user_setup still
   # removes snapd without purging it, so the purge in vm-basic.yml stays.
+  #
+  # 4.3.0 (4.2.0 under it), read between the two tags on 2026-12-16, changes
+  # nothing a bake does by default. fave_packages removes old kernels and
+  # their DKMS leftovers only with fave_packages_kernel_cleanup_enable, which
+  # is false, so image_slim's purge stays the only one here. rocm_setup raises
+  # the GPU-mappable memory limit only when rocm_setup_gtt_size_gib is set,
+  # and it is not. What does apply: python3-argcomplete is installed by name,
+  # rocm-latest fails on an empty version and curls with retries, a ROCm
+  # sources file that breaks apt is dropped only when one of its own repos is
+  # named in the error, the GPU checks are skipped when every AMD GPU is bound
+  # to vfio-pci, and check mode no longer trips over read-only tasks.
   - name: sbates130272.batesste
-    version: "4.1.0"
+    version: "4.3.0"
   # rocm-ernic's collection, installed from the upstream git tree. Upstream
   # does not publish it to Galaxy. It did once, at 0.1.0 only and under
   # another namespace, and renamed it rocm.ernic when it stopped; CHANGELOG.md
