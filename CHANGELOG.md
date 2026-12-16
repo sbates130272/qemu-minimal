@@ -6,6 +6,16 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **Every server image, every job container and the golden kernel's
+  pinned ref are pulled from `ghcr.io/sbates130272`**, not Docker Hub.
+  Docker Hub answered CI's anonymous pulls with 429 and authentication
+  errors, and GitHub's registry does not. Each ref is the same digest on
+  both (checked for every ref a fleet or workflow names); only the registry
+  in the name changed, so the five stacks were regenerated and nothing else
+  about a render moved. The guest qcow2 (`<backing-ref>`, `<publish-ref>`)
+  is still on Docker Hub, which is where a publish pushes it, and so are
+  Grafana, Loki, Alloy, Prometheus and the `ubuntu` job image.
+
 - **The batesste collection is 4.3.0**, from 4.1.0. Read between the two
   tags: nothing a bake does by default changes. The collection's old-kernel
   removal and its GPU memory limit are both off unless a host sets them, and

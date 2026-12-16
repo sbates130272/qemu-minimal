@@ -362,7 +362,7 @@ class ForkImages(unittest.TestCase):
                 self.assertEqual(set(FORK_RE.findall(text)), fleet)
 
     def test_the_patterns_tell_the_two_apart(self):
-        images = "docker.io/sbates130272/batesste-ci-images-ubuntu-"
+        images = "ghcr.io/sbates130272/batesste-ci-images-ubuntu-"
         stock = images + ("qemu-libvfio-user:20261209.gf1eefd7-qemu11.1.4"
                           "-vfu.9d0916c")
         peer = images + ("qemu-libvfio-user-peer-mmio:20261209.gf1eefd7"
@@ -476,7 +476,7 @@ class GuestImage(unittest.TestCase):
                     f"{repo}:rocm-golden-20261117.g80c17f",
                     f"{old}:latest",
                     f"{old}:rocm-golden-20261117.g80c17f8",
-                    "docker.io/sbates130272/batesste-ci-images-ubuntu-qcow2-"
+                    "ghcr.io/sbates130272/batesste-ci-images-ubuntu-qcow2-"
                     "gen-ernic-rocjitsu:20261112.gdca6903-vm.resolute-qcow2",
                     "docker.io/someone/qemu-tool-rocm-golden:20261117.g80c17f8"):
             with self.subTest(ref=ref):

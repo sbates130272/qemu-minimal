@@ -72,7 +72,7 @@ jobs:
     # should cost a coffee, not an afternoon -- this gates merges.
     timeout-minutes: 45
     container:
-      image: docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c
+      image: ghcr.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c
       # Same three as report-for-vm-rocm-golden, for the same reasons:
       # /var/lib/qemu-tool bind-mounted at the same path so the qcow2 pulled
       # in here is the file the sibling qemu container opens (compose bind

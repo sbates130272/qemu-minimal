@@ -4,7 +4,7 @@
 # Regenerate after changing qemu/stacks/xio.xml:
 #   qemu-tool gen-compose --xml qemu/stacks/xio.xml
 #
-# xml-sha256: 69adabd7c41a820a84f870b8a2685d1e5a787672b1ef76de0b8531b560cd4e40  # pre-commit: ignore
+# xml-sha256: 105664ef3547bd5c88488f6e3e980d55f7398a6280e7b014640e2be1c028f087  # pre-commit: ignore
 
 x-logging: &logging
   driver: json-file
@@ -13,7 +13,7 @@ x-logging: &logging
     max-file: "3"
 
 x-ernic-common: &ernic-common
-  image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c"
+  image: "ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c"
   logging: *logging
   stop_signal: SIGKILL
   user: "${CONTAINER_USER:?set CONTAINER_USER=<uid>:<gid>}"
@@ -30,7 +30,7 @@ x-ernic-common: &ernic-common
     - ernic-stats:/run/ernic-stats
 
 x-qemu-common: &qemu-common
-  image: "docker.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c"
+  image: "ghcr.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c"
   logging: *logging
   volumes:
     - vfu-sockets:/run/vfu:ro
@@ -103,7 +103,7 @@ services:
   # ---- VM 1 GPU 1/2 (gpu0) ----
   rocjitsu-1-1:
     <<: *ernic-common
-    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0"
+    image: "ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0"
     networks:
       fleet:
         ipv4_address: 172.31.2.1
@@ -124,7 +124,7 @@ services:
   # ---- VM 1 GPU 2/2 (gpu1) ----
   rocjitsu-1-2:
     <<: *ernic-common
-    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0"
+    image: "ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0"
     networks:
       fleet:
         ipv4_address: 172.31.2.2
@@ -145,7 +145,7 @@ services:
   # ---- VM 1 SPDK NVMe (nvme-kv) ----
   spdk-1:
     <<: *ernic-common
-    image: "docker.io/sbates130272/batesste-ci-images-ubuntu-spdk-libvfio-user:20261209.gf1eefd7-spdk.5e718ba"
+    image: "ghcr.io/sbates130272/batesste-ci-images-ubuntu-spdk-libvfio-user:20261209.gf1eefd7-spdk.5e718ba"
     networks:
       fleet:
         ipv4_address: 172.31.5.1

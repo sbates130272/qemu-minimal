@@ -155,7 +155,7 @@ class Pins(unittest.TestCase):
 
     def test_default_firmware_image_is_the_one_the_golden_fleet_serves(self):
         defaults = (ROLES / "rocjitsu_setup/defaults/main.yml").read_text()
-        default = re.search(r"default\('(docker\.io/[^']*rocjitsu[^']*)'", defaults)
+        default = re.search(r"default\('(ghcr\.io/[^']*rocjitsu[^']*)'", defaults)
         self.assertIsNotNone(default, "no default rocjitsu image in the role")
         fleet = (REPO / "qemu/stacks/rocm-golden.xml").read_text()
         served = re.search(r"<rocjitsu-ref>([^<]+)</rocjitsu-ref>", fleet)

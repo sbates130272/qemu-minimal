@@ -519,7 +519,7 @@ class SdxiImageTest(unittest.TestCase):
             with self.subTest(fleet=fleet_file.name):
                 self.assertRegex(
                     fleet.sdxi_ref,
-                    r"^docker\.io/sbates130272/batesste-ci-images-ubuntu-"
+                    r"^ghcr\.io/sbates130272/batesste-ci-images-ubuntu-"
                     r"rocm-sdxi:\d{8}\.g[0-9a-f]+-sdxi\.[0-9a-f]+$")
 
     def test_nothing_is_built_locally(self):
