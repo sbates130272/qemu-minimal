@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="100%" role="img" aria-label="SDXI copy BW trend">
 <rect x="0.5" y="0.5" width="559" height="249" rx="10" fill="none" stroke="#7a859455"/>
 <text x="16" y="26" fill="#0071C5" font-family="system-ui,sans-serif" font-size="15" font-weight="700">SDXI copy BW</text>
-<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 1790.8 MB/s</text>
+<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 2822.6 MB/s</text>
 <line x1="92" y1="216.0" x2="544" y2="216.0" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="220.0" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">0</text>
 <line x1="92" y1="137.3" x2="544" y2="137.3" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="141.3" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">1.8 GB/s</text>
 <line x1="92" y1="58.6" x2="544" y2="58.6" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="62.6" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">3.61 GB/s</text>
-<line x1="92" y1="149.2" x2="544" y2="149.2" stroke="#0071C5" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
-<line x1="525.7" y1="46" x2="525.7" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="461.8" y1="46" x2="461.8" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="94.4" y1="46" x2="94.4" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<polyline fill="none" stroke="#0071C5" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,183.8 93.5,176.4 93.9,172.5 105.8,110.0 109.9,151.7 121.8,72.7 124.1,89.4 124.9,133.2 125.4,134.8 136.2,63.5 137.2,176.4 137.5,156.2 153.0,156.2 169.0,150.5 186.5,114.0 187.6,81.6 190.3,161.7 203.2,185.8 218.6,146.0 234.3,125.1 235.2,141.9 237.6,189.9 250.1,94.6 252.3,151.4 265.3,101.1 281.3,121.2 300.0,140.5 301.4,164.0 318.7,147.7 320.8,115.3 321.7,108.4 331.5,155.8 340.6,174.4 349.4,199.3 360.5,121.8 361.2,163.7 363.6,73.4 364.3,131.6 377.2,155.8 393.2,157.8 412.2,137.0 427.3,159.5 430.1,147.6 438.7,157.4 441.8,145.6 442.7,167.2 462.6,126.7 475.7,203.3 478.6,58.6 493.6,161.1 509.4,159.1 528.7,158.5 539.9,195.6 541.3,71.5 544.0,137.8"/>
-<circle cx="544.0" cy="137.8" r="4.5" fill="#0071C5"/>
+<line x1="92" y1="144.5" x2="544" y2="144.5" stroke="#0071C5" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
+<line x1="517.2" y1="46" x2="517.2" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="454.6" y1="46" x2="454.6" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="94.3" y1="46" x2="94.3" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<polyline fill="none" stroke="#0071C5" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,183.8 93.5,176.4 93.9,172.5 105.5,110.0 109.6,151.7 121.2,72.7 123.5,89.4 124.3,133.2 124.8,134.8 135.4,63.5 136.3,176.4 136.7,156.2 151.8,156.2 167.5,150.5 184.6,114.0 185.8,81.6 188.4,161.7 201.1,185.8 216.1,146.0 231.6,125.1 232.4,141.9 234.8,189.9 247.0,94.6 249.2,151.4 261.9,101.1 277.6,121.2 296.0,140.5 297.3,164.0 314.3,147.7 316.4,115.3 317.2,108.4 326.9,155.8 335.8,174.4 344.4,199.3 355.3,121.8 356.0,163.7 358.3,73.4 359.0,131.6 371.7,155.8 387.4,157.8 406.0,137.0 420.8,159.5 423.5,147.6 431.9,157.4 435.0,145.6 435.9,167.2 455.4,126.7 468.2,203.3 471.1,58.6 485.8,161.1 501.3,159.1 520.2,158.5 531.2,195.6 532.6,71.5 535.2,137.8 544.0,92.8"/>
+<circle cx="544.0" cy="92.8" r="4.5" fill="#0071C5"/>
 <text x="92" y="238" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-17</text>
-<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">55 readings</text>
+<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">56 readings</text>
 <text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-16</text>
 </svg>
