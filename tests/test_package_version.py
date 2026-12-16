@@ -33,7 +33,7 @@ class PackageVersion(unittest.TestCase):
             shutil.copytree(PACKAGE, Path(tmp) / "qemu_tool",
                             ignore=shutil.ignore_patterns("__pycache__"))
             done = subprocess.run(
-                [sys.executable, "-I", "-m", "qemu_tool", "--version"],
+                [sys.executable, "-m", "qemu_tool", "--version"],
                 cwd=tmp, env={"PYTHONPATH": tmp, "PATH": "/usr/bin:/bin"},
                 capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr)
