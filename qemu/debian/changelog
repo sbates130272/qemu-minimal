@@ -1,3 +1,156 @@
+python3-qemu-tool (4.0.0) unstable; urgency=low
+
+  [ Breaking ]
+  * **A stack rendered by this version needs this version to run it, and
+    a stack rendered by an earlier one should be rendered again.** The
+    containers mount the `qemu_tool` package through `QEMU_TOOL_PKG`,
+    which only this `qemu-tool compose` and `quick-start` supply; an
+    earlier tool driving a new render leaves the containers stopped
+    with a message that says so. `QEMU_TOOL_SRC` is no longer read.
+  * **`<qemu-tool-src>` changed meaning and default.** It was the checkout
+    the containers built from, `../../..` by default; it is now empty by
+    default, and when set names a checkout whose package is mounted in
+    place of the running one. A fleet file that sets it to a path that
+    is not a checkout stops its containers.
+  * **The published guest moved repository and tag shape**:
+    `docker.io/sbates130272/qemu-tool-qcow-images:rocm-golden-<YYYYMMDD>.g<sha7>`,
+    where it was `qemu-tool-rocm-golden:<YYYYMMDD>.g<sha7>`. Anything that
+    pulls `qemu-tool-rocm-golden:latest` gets the last image published
+    there, which will not move again.
+  * **`rocm-golden` has no dma-buf kernel.** It boots the mainline 7.2.6
+    build; the io_uring dma-buf series is in `rocm-golden-dma-buf`.
+  * **The guest check refuses every image published before
+    `rocm-golden-20261211`** in its default mode, and takes
+    `ROCM_GOLDEN_EXPECT_DMABUF=yes` for the second image.
+  * **The shipped fleets need the peer-mmio QEMU image.** They no longer
+    set `<vm-nvme-vram>` or `<vm-pci-mmio-bridge>`, and the fork images
+    are gone from every fleet and workflow. A fleet of your own that
+    names the `-sbates-fork` images still renders.
+  [ Added ]
+  * **`quick-start --flavor xio test --xio-test` runs rocm-xio's tests**,
+    and a new lane, `qemu-minimal-test-xio.yml`, runs it on main every
+    day and on pull requests that change the xio stack. Six stages:
+    `xio-tester test-ep` in six forms on both GPUs; rocm-xio's `ctest`
+    tests that need no hardware; its SDMA unit tests; its NVMe tests
+    on QEMU's emulated drive, where a GPU kernel rings the drive's
+    doorbell; its NVMe Key Value tests on the SPDK controller; and one
+    GPU copying to host memory through SDMA. Each test prints `xio test
+    <name>: ok` or `FAIL` into the stack's `artifacts/xio.md`, and a
+    failure fails the run. The role's rocm-xio pin moved to `fb388d5`
+    (`feat/nvme-kv-ernic-rocjitsu`), the branch with rocm-xio's changes
+    for an emulated GPU, built as `Release`.
+  * **One xio test is a known failure**: `sdma-to-host`, a GPU kernel
+    ringing its own SDMA doorbell, which the emulator cannot yet deliver.
+    It runs every time and is reported as `KNOWN FAILURE`, with a warning
+    on the lane, and does not fail the run. `rocm_xio_setup_tests_known_failures`
+    is the list.
+  * **The xio fleet sets `nvme.dbcs=off`, `nvme.ioeventfd=off` and
+    `vfio-user-pci.x-no-posted-writes=on`** through `<vm-qemu-args>`.
+    With QEMU's shadow doorbells on, a GPU kernel's store to the
+    drive's doorbell is ignored; `run-vm` turned them off only with
+    `--pci-mmio-bridge`, which the fleet no longer uses.
+  * **`<vm-peer-mmio>` and `run-vm --peer-mmio`** start every vfio-user
+    device of a guest with QEMU's `x-peer-mmio` property, so one device's
+    server can read and write another's memory: the NIC reaching a GPU
+    buffer registered as a dma-buf. It needs the `qemu-libvfio-user-peer-mmio`
+    image; `run-vm` asks the binary and leaves the property off when it
+    has none. Every shipped fleet sets it.
+  * **A second published image, `rocm-golden-dma-buf`**: the `rocm-golden`
+    bake with the io_uring dma-buf kernel in it, `7.2.6-dmabuf5`,
+    which reports `IORING_FEAT_REGBUF_TYPES` as fio's dma-buf path
+    requires. The publish workflow makes it from the clean bake of the
+    same run and publishes it after `rocm-golden`. Its settings are
+    `qemu/bake/rocm-golden-dma-buf.xml`; given to `quick-start` with
+    the default fleet, the same file puts that kernel into a local
+    stack's guests.
+  * **A kernel from an OCI artifact.** `<bake-kernel-ref>` and `gen-vm
+    --kernel-ref` name an artifact of kernel packages by digest
+    (`registry/repository[:tag]@sha256:...`); qemu-tool pulls it with
+    `oras` and installs it as it does a directory of packages. A tag
+    with no digest is refused.
+  * **`gen-vm --bake --ansible-only --derive-from FILE`** runs the
+    playbook in a copy-on-write image of a baked image, which is left
+    as it was, and makes the result a standalone image.
+  [ Changed ]
+  * **Published images go to one repository, `docker.io/sbates130272/qemu-tool-qcow-images`**,
+    and each tag begins with the image's name: `rocm-golden-<YYYYMMDD>.g<sha7>`,
+    `rocm-golden-latest`, `rocm-golden-qm.<sha7>`, and the same for
+    `rocm-golden-dma-buf`. `gen-compose` accepts a named dated tag as
+    a pin and refuses the named rolling ones, and `publish-qcow-prune`
+    keeps the newest tags of each image by itself. Images published
+    before this stay in `docker.io/sbates130272/qemu-tool-rocm-golden`,
+    under tags with no name in front.
+  * **Every fleet and workflow moved to the `20261209.gf1eefd7` server
+    images**, and there is no fork pair any more: QEMU is
+    `qemu-libvfio-user-peer-mmio` (`qemu.9ff9d82`, `vfu.9d0916c`),
+    the NIC server `rocm-ernic` at `2bf1d19`, rocjitsu `c1beef0`, SDXI
+    `fc99487` and SPDK `5e718ba`; the vfu-doorbell servers come from
+    `batesste-ci-images-ubuntu-vfu-doorbell`, not from an image rocm-xio's
+    CI builds. `ernic_source_pin` and `sdxi_source_pin` moved with them.
+    The fleets pull `qemu-tool-qcow-images:rocm-golden-20261215.g22926c9`,
+    the first guest image baked at those pins to be pinned. That QEMU has
+    no NVMe `vram-dev` property and no `pci-mmio-bridge` device, so no
+    shipped fleet sets `<vm-nvme-vram>` or `<vm-pci-mmio-bridge>` now;
+    both elements remain for a QEMU that has them. A fleet of your own
+    that names the `-sbates-fork` images still renders.
+  * **The workflows install with `uv`**, which the QEMU job image now
+    carries, where they used `pipx`.
+  * **A stack's containers install nothing.** Each qemu container, and
+    the stats exporter, used to build qemu-tool from a mounted checkout
+    or, with none, run `pipx install qemu-tool` at every start: whatever
+    version PyPI served that day, and a guest lost when the index did not
+    answer. They now mount, read-only, the `qemu_tool` package of the
+    `qemu-tool` that starts the stack and run it with the image's Python,
+    so the `run-vm` that boots a guest is the version you are running.
+    The variable `docker compose` interpolates is `QEMU_TOOL_PKG`, where
+    it was `QEMU_TOOL_SRC`; `qemu-tool compose` and `quick-start` supply
+    it. `<qemu-tool-src>` now defaults to empty, and when set names a
+    checkout whose package is mounted in place of the running one, for
+    a job container. A stack rendered by an earlier version keeps its
+    old entrypoint until it is rendered again. Plain `docker compose`
+    works unchanged in `qemu/compose/<stack>/` of a checkout; elsewhere
+    export `QEMU_TOOL_PKG`.
+  * **`rocm-golden` boots the mainline 7.2.6 kernel again.** The
+    playbook pins no kernel build; in 3.1.0 it pinned kernel-tools'
+    `7.2.6-dmabuf`. An image published from this on has no dma-buf series:
+    pull `qemu-tool-qcow-images:rocm-golden-dma-buf-<YYYYMMDD>.g<sha7>`
+    for that.
+  * **The guest check tells the two images apart.** By default it is
+    `rocm-golden`'s and fails a guest whose kernel carries the dma-buf
+    series; with `ROCM_GOLDEN_EXPECT_DMABUF=yes` it requires the series
+    and the feature bit.
+  [ Fixed ]
+  * **Guests of a stack reach each other over Ethernet under Docker
+    Desktop.** Docker Desktop reflects a frame back to the bridge port it
+    came from, so the small bridge in each NIC container saw the guest's
+    own broadcasts arrive from the shared network, took the guest to be
+    out there, and dropped every unicast frame meant for it: ARP was
+    never answered and the RDMA test between guests could not connect.
+    The bridge's uplink port no longer learns addresses. The helper
+    image that sets the bridge up is now `qemu-tool/ernic-tapsetup:2`,
+    so a host that built `:1` builds it again at the next `up`.
+  * **A guest's emulated NIC keeps its address when systemd-networkd
+    restarts.** networkd also claimed the NIC, through netplan's `en*`
+    file, and a restart of it dropped the address the image's boot unit
+    had set. An apt install that upgrades a library networkd uses restarts
+    it, which is how the storage flavor's client lost its mesh address
+    and failed to reach the server. The image's udev rules now mark the
+    NIC as managed by something else (`ID_NET_MANAGED_BY`). The image
+    the fleets pull has the rule; a guest of an image published before
+    `rocm-golden-20261209` does not, and loses the address the same way.
+  * **The source builds fetch their pinned commit by its id, not a branch
+    by name.** perftest, hipObject and rocm-xio were each fetched as a
+    branch and then held to a commit, so a push upstream failed the build:
+    the storage lane went red three times on hipObject's `develop`, and
+    the perftest branch stopped existing when linux-rdma/perftest#419 was
+    merged, which would have failed the next golden bake. The default
+    ref of `perftest_setup`, `hipobject_setup` and `rocm_xio_setup` is
+    now the commit, and perftest is fetched from `linux-rdma/perftest`,
+    where the same commit is on `master`. What is built does not change.
+    A ref given by name is still held to the commit.
+
+ -- Stephen Bates <sbates130272@users.noreply.github.com>  Wed, 16 Dec 2026 01:07:22 +0000
+
 python3-qemu-tool (3.1.0) unstable; urgency=low
 
   [ Added ]
