@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "SDXI copy BW",
-  "message": "2283.2 MB/s (+17%)",
-  "color": "brightgreen"
+  "message": "1385.1 MB/s (-36%)",
+  "color": "red"
 }
