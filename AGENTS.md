@@ -3847,6 +3847,17 @@ NVMe-oF 194 MB/s and hipFile from NFS over RDMA 153 MB/s. That is one run.
 The rates are one small transfer each and will move between runs: a red
 badge there is noise before it is a regression.
 
+**Since 2026-12-17 the storage lane drives its stack through
+`sbates130272/qemu-tool-action@v2`**, as the xio lane does (see "The xio
+tests and the test-xio lane"): `up` with `qemu-tool-source: ./qemu`,
+`flavor: storage`, `stack-name: storage`, `run-as: 1000`, `gpu: false` and
+`metrics: true`, then `operation: test`. `metrics: true` because the
+exporter check asks `storage-prometheus-1`; the stack name keeps that and
+`storage-qemu-N-1` as the container names. The lane runs on push to main,
+daily and by dispatch and **not on a pull request**, so a change to it is
+tried by dispatching it from the branch. Read from the action's source and
+not run: the first run of this form is the proof.
+
 **Not run**: any lane, and the flavor on any other host; guests at the
 fleet file's 4 vCPU; a hipObject object larger than 1 MiB (known issue 18's
 16 MiB limit is the mesh's, and the S3 NIC is not on the mesh; untried

@@ -1177,24 +1177,52 @@ class TheLane(unittest.TestCase):
                     "qemu-minimal-report-for-storage.yml").read_text()
         cls.flow = yaml.safe_load(cls.text)
 
+    ACTION = "sbates130272/qemu-tool-action@v2"
+
+    def _steps(self):
+        return {s.get("id"): s for s in self.flow["jobs"]["storage"]["steps"]}
+
     def test_it_runs_the_flavor_itself(self):
-        self.assertGreaterEqual(self.text.count("--flavor storage"), 3)
-        self.assertIn("qemu-tool quick-start up", self.text)
-        self.assertIn("qemu-tool quick-start test", self.text)
+        """Through qemu-tool-action: `quick-start up`, then `test`."""
+        up = self._steps()["fleet"]
+        self.assertEqual(up["uses"], self.ACTION)
+        self.assertEqual(up["with"]["flavor"], "storage")
+        self.assertNotIn("operation", up["with"])
+        test = self._steps()["storage-test"]
+        self.assertEqual(test["uses"], self.ACTION)
+        self.assertEqual(test["with"]["operation"], "test")
         self.assertNotIn("ansible-playbook", self.text)
 
-    def test_the_collections_are_installed_as_the_user_the_playbook_runs_as(self):
-        """Collections go under the installing user's HOME. vm-storage.yml
-        uses community.general's modprobe, so an install as root, in a HOME
-        the playbook never reads, stops the first run at that task."""
-        steps = {s.get("name"): s for s in
-                 self.flow["jobs"]["storage"]["steps"]}
-        install = steps["Install collections"]["run"]
-        test = steps["Configure the guests and run the storage tests"]["run"]
-        for run in (install, test):
-            self.assertIn('setpriv --reuid "$CIUSER_UID"', run)
-            self.assertIn('HOME="$CIUSER_HOME"', run)
-        self.assertIn("ansible-galaxy collection install", install)
+    def test_it_tests_this_checkouts_qemu_tool_and_playbooks(self):
+        up = self._steps()["fleet"]["with"]
+        self.assertEqual(up["qemu-tool-source"], "./qemu")
+        for other in ("qemu-tool-version", "qemu-tool-ref", "install"):
+            self.assertNotIn(other, up)
+
+    def test_the_stack_does_not_run_as_root_and_keeps_its_name(self):
+        """run-as is what nonroot-user and setpriv were. The stack's name is
+        its compose project, which the exporter check below addresses its
+        containers by (storage-prometheus-1, storage-qemu-1-1)."""
+        up = self._steps()["fleet"]["with"]
+        self.assertEqual(str(up["run-as"]), "1000")
+        self.assertEqual(up["stack-name"], "storage")
+        self.assertEqual(self.flow["env"]["STACK_DIR"],
+                         "/var/lib/qemu-tool/stacks/storage")
+        for gone in ("nonroot-user", "setpriv", "docker network connect"):
+            self.assertNotIn(gone, self.text)
+        self.assertIn("storage-prometheus-1", self.text)
+
+    def test_the_playbook_brings_the_gpu_up_and_prometheus_is_on(self):
+        """gpu: false, since vm-storage.yml stages the firmware itself;
+        metrics: true, since the exporter check asks Prometheus."""
+        up = self._steps()["fleet"]["with"]
+        self.assertIs(up["gpu"], False)
+        self.assertIs(up["metrics"], True)
+
+    def test_the_collections_come_from_requirements_yml(self):
+        """The action installs requirements.yml for the run-as account when
+        it runs `test`. vm-storage.yml uses community.general's modprobe, so
+        that file has to name every collection the role uses."""
         used = set()
         for path in (REPO / "ansible/playbooks/roles/storage_setup/tasks"
                      ).glob("*.yml"):

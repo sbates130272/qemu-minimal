@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- **The xio lane drives its stack through `qemu-tool-action@v2`** (2.5.0),
+- **The xio and storage lanes drive their stacks through `qemu-tool-action@v2`** (2.5.0),
   with this checkout's qemu-tool, where it had its own steps to install the
   tool, make a non-root user, start the stack, join its network, run the
   tests and take it down. The other lanes that boot a stack still have
