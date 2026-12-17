@@ -9,6 +9,7 @@
 <line x1="92" y1="58.6" x2="544" y2="58.6" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="62.6" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">64 MB/s</text>
 <line x1="92" y1="132.6" x2="544" y2="132.6" stroke="#b5651d" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
+<line x1="526.2" y1="46" x2="526.2" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
 <line x1="482.8" y1="46" x2="482.8" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
 <line x1="396.0" y1="46" x2="396.0" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
 <polyline fill="none" stroke="#b5651d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,95.5 109.4,113.2 111.7,172.7 129.9,146.4 151.5,126.0 177.4,146.2 178.2,134.1 204.7,139.5 206.8,105.8 219.3,124.8 232.6,143.7 243.5,116.9 258.5,98.4 260.4,111.2 262.9,134.1 263.7,139.5 282.3,178.6 303.6,58.6 369.1,117.1 370.4,120.6 374.7,167.3 398.3,109.0 415.0,108.5 419.9,146.9 440.4,143.0 461.7,128.7 488.5,124.0 502.9,108.0 504.3,126.7 508.4,141.5 520.0,88.8 522.3,164.4 523.0,168.3 524.9,123.3 540.7,159.2 542.0,113.7 542.6,98.7 544.0,162.6"/>
