@@ -361,6 +361,12 @@
 # killed either -- it exits on its own once the client finishes, and killing
 # a perftest mid-run leaves the guest RDMA device broken until the whole
 # stack is recreated.
+#
+# Both sides pass -F. Without it perftest exits 1 with "Can't produce a
+# report" when its CPU-frequency calibration is noisy (r^2 under 0.9, seen
+# on a busy runner), after the transfer has completed. With it the run exits
+# 0 and the rate is computed from a calibration that may be off, so the
+# figure is a check that bytes moved and not a benchmark.
 - name: Start the RDMA server on the last guest
   hosts: fleet[-1]
   gather_facts: false
@@ -379,7 +385,7 @@
       ansible.builtin.command:
         cmd: >-
           systemd-run --unit=quickstart-ib-send-bw --collect
-          /usr/bin/ib_send_bw -d {{ quickstart_ib_device }}
+          /usr/bin/ib_send_bw -d {{ quickstart_ib_device }} -F
           {% if quickstart_rdma_duration is defined %}
           --duration {{ quickstart_rdma_duration }}
           {% else %}
@@ -415,7 +421,7 @@
       ansible.builtin.command:
         cmd: >-
           timeout {{ (quickstart_rdma_duration | default(0) | int + 60) if quickstart_rdma_duration is defined else 300 }}
-          /usr/bin/ib_send_bw -d {{ quickstart_ib_device }}
+          /usr/bin/ib_send_bw -d {{ quickstart_ib_device }} -F
           {% if quickstart_rdma_duration is defined %}
           --duration {{ quickstart_rdma_duration }}
           {% else %}
