@@ -2581,8 +2581,8 @@
   <h1>Performance Trends</h1>
 
 <p>The numbers the benchmark lanes measure, kept as a history on <code>gh-pages</code> and
-redrawn at every publish. Last published from <code>6247b2dd</code> at
-<strong>2026-12-17 15:03 UTC</strong>.</p>
+redrawn at every publish. Last published from <code>0447f7fc</code> at
+<strong>2026-12-17 16:05 UTC</strong>.</p>
 <h2 id="latest">Latest<a class="headerlink" href="#latest" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2654,37 +2654,37 @@ redrawn at every publish. Last published from <code>6247b2dd</code> at
 <tr>
 <td>NVMe-oF in NIC</td>
 <td><img alt="NVMe-oF in NIC recent trend" src="spark-storage-nic-nvmeof.svg" /></td>
-<td>118 MB/s</td>
+<td>32.3 MB/s</td>
 <td>88.2 MB/s</td>
-<td><span class="perf-verdict perf-ok">within tolerance (+34%)</span></td>
+<td><span class="perf-verdict perf-regressed">regressed (-63%)</span></td>
 </tr>
 <tr>
 <td>NVMe-oF RDMA</td>
 <td><img alt="NVMe-oF RDMA recent trend" src="spark-storage-nvmeof.svg" /></td>
-<td>60.7 MB/s</td>
-<td>38 MB/s</td>
-<td><span class="perf-verdict perf-ok">within tolerance (+60%)</span></td>
+<td>14.5 MB/s</td>
+<td>40 MB/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-64%)</span></td>
 </tr>
 <tr>
 <td>NFS RDMA</td>
 <td><img alt="NFS RDMA recent trend" src="spark-storage-nfs.svg" /></td>
-<td>37.7 MB/s</td>
-<td>31.7 MB/s</td>
-<td><span class="perf-verdict perf-ok">within tolerance (+19%)</span></td>
+<td>23.1 MB/s</td>
+<td>32 MB/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-28%)</span></td>
 </tr>
 <tr>
 <td>hipFile NVMe-oF</td>
 <td><img alt="hipFile NVMe-oF recent trend" src="spark-storage-hipfile-nvmeof.svg" /></td>
-<td>129 MB/s</td>
-<td>82.6 MB/s</td>
-<td><span class="perf-verdict perf-ok">within tolerance (+56%)</span></td>
+<td>50.6 MB/s</td>
+<td>83 MB/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-39%)</span></td>
 </tr>
 <tr>
 <td>hipFile NFS RDMA</td>
 <td><img alt="hipFile NFS RDMA recent trend" src="spark-storage-hipfile-nfs.svg" /></td>
-<td>105 MB/s</td>
-<td>83.9 MB/s</td>
-<td><span class="perf-verdict perf-ok">within tolerance (+25%)</span></td>
+<td>44.4 MB/s</td>
+<td>81.5 MB/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-46%)</span></td>
 </tr>
 </tbody>
 </table>
@@ -2910,6 +2910,15 @@ metric measures, listed below.</p>
 </thead>
 <tbody>
 <tr>
+<td><code>0447f7fc</code></td>
+<td>2026-12-17 16:05 UTC</td>
+<td>32.3 MB/s</td>
+<td>14.5 MB/s</td>
+<td>23.1 MB/s</td>
+<td>50.6 MB/s</td>
+<td>44.4 MB/s</td>
+</tr>
+<tr>
 <td><code>6247b2dd</code></td>
 <td>2026-12-16 22:31 UTC</td>
 <td>118 MB/s</td>
@@ -2989,15 +2998,6 @@ metric measures, listed below.</p>
 <td>35.5 MB/s</td>
 <td>164 MB/s</td>
 <td>163 MB/s</td>
-</tr>
-<tr>
-<td><code>3f1cf438</code></td>
-<td>2026-12-13 01:10 UTC</td>
-<td>114 MB/s</td>
-<td>64 MB/s</td>
-<td>29.7 MB/s</td>
-<td>128 MB/s</td>
-<td>114 MB/s</td>
 </tr>
 </tbody>
 </table>
