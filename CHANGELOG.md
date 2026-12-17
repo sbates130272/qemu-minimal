@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- The quickstart-boot and kernel-inject lanes drive their stacks through `qemu-tool-action@v2.5.0`; the `nonroot-user` action is removed.
+- The fleets' `<backing-ref>` moves to `rocm-golden-20261216.g6247b2d`, the image baked from the batesste 4.3.0 collection.
+
 - The default RDMA test passes `-F` to `ib_send_bw` on both sides, so a noisy CPU-frequency calibration no longer fails a run whose transfer completed.
 - The xio tests build rocm-xio's example programs before the ctest stage counts (a cold HIP compile ran past the test's 120 s on a four-core runner) and raise the guest's `nvme_core.io_timeout` to 300 s before the NVMe stage (a starved read passed the kernel's 30 s and reset the controller).
 
