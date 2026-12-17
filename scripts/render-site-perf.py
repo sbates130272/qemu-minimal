@@ -103,6 +103,9 @@ METRICS = (
 # main. That step is the change and not a regression or a win in the code
 # under test.
 NOTES = (
+    ("2026-12-17", "all",
+     "The guests are the image baked from the 4.3.0 batesste collection "
+     "(`rocm-golden-20261216.g6247b2d`), at the same server pins."),
     ("2026-12-15", "all",
      "The guests are the first image baked at the new server pins "
      "(`rocm-golden-20261215.g22926c9`): rocm-ernic `2bf1d19` and SDXI "

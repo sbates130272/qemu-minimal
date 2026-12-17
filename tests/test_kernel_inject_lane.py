@@ -124,9 +124,23 @@ class Lane(unittest.TestCase):
         self.assertIn("scripts/kernel-inject-overlay.py \\\n"
                       "          qemu/bake/rocm-golden-dma-buf.xml", self.text)
 
-    def test_quick_start_is_given_the_checkout(self):
-        """The playbook is not in an installed qemu-tool."""
-        self.assertIn('--repo-root "$GITHUB_WORKSPACE"', self.text)
+    def test_it_drives_the_stack_through_the_action(self):
+        """The playbook is not in an installed qemu-tool: the action runs
+        quick-start from this checkout, whose tree it hands over."""
+        step = next(x for x in self.flow["jobs"]["kernel-inject"]["steps"]
+                    if x.get("id") == "fleet")
+        self.assertEqual(step["uses"], "sbates130272/qemu-tool-action@v2.5.0")
+        w = step["with"]
+        self.assertEqual(w["qemu-tool-source"], "./qemu")
+        self.assertEqual(w["stack-name"], "kernel-inject")
+        self.assertEqual(w["xml-overlay"], "${{ env.OVERLAY }}")
+        self.assertEqual(str(w["run-as"]), "1000")
+        self.assertEqual(str(w["vm-count"]), "1")
+        self.assertEqual(w["teardown"], "never")
+        self.assertEqual(w["extra-args"],
+                         "--repo-root .")
+        for gone in ("nonroot-user", "docker network connect"):
+            self.assertNotIn(gone, self.text)
 
     def test_the_guest_is_asked_which_kernel_it_runs(self):
         self.assertIn('[ "$RUNNING" = "$WANT_RELEASE" ]', self.text)

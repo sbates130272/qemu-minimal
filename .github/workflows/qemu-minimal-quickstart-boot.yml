@@ -93,31 +93,6 @@ jobs:
     - name: Check out code
       uses: actions/checkout@v7
 
-    # Run everything below as a non-root user. See the action for why the
-    # job container being root was hiding the configuration this branch is
-    # about, and for the /dev/kvm group that is easy to miss.
-    - name: Run as a non-root user
-      uses: ./.github/actions/nonroot-user
-
-    - name: Install qemu-tool
-      run: |
-        set -eu
-        # --force and UV_TOOL_BIN_DIR: the CI image ships a qemu-tool at
-        # /usr/local/bin that wins on PATH, so a plain install succeeds and
-        # every command below still runs the IMAGE's copy. The image's copy
-        # predates this subcommand, so asserting it resolves is also what
-        # catches the shadowing.
-        UV_TOOL_BIN_DIR=/usr/local/bin uv tool install --force ./qemu
-        RESOLVED=$(readlink -f "$(command -v qemu-tool)")
-        echo "qemu-tool resolves to: $RESOLVED"
-        case "$RESOLVED" in
-          /opt/qemu-tool/*)
-            echo "::error::the image's qemu-tool is shadowing the one just installed"
-            exit 1
-            ;;
-        esac
-        qemu-tool quick-start --help >/dev/null
-
     # One guest, no TAP. Written as an overlay rather than an edit:
     # --xml is repeatable and last wins, so qemu/stacks/rocm-golden.xml stays the
     # file a reader diffs and the file the README's Quick Start runs. It
@@ -142,49 +117,33 @@ jobs:
         XML
         cat "$OVERLAY"
 
-    # Boot it. `up` stops as soon as the rocm-ernic container is healthy, and
-    # --yes makes every prompt take its default (which is also what happens
-    # with no terminal -- passed anyway so the choice is visible).
-    # setpriv, not su: it keeps the environment this job already set up
-    # (GITHUB_ENV exports, PATH to the uv tool install) without a login shell
-    # re-reading profile scripts. --init-groups is what puts ciuser in the
-    # docker-socket group it was just added to.
+    # Boot it, through the action: it installs this checkout's qemu-tool,
+    # runs `quick-start up` as uid 1000 and joins the stack's network (the
+    # job is a container, so a host port is out of reach). The overlay is
+    # the one written above. teardown: never, because the steps at the end
+    # tear the stack down with `down --all`, which is itself under test.
+    # gpu: false: this lane boots and stops, and stages no firmware.
     - name: Boot one guest, as a non-root user
+      id: fleet
+      uses: sbates130272/qemu-tool-action@v2.5.0
+      with:
+        qemu-tool-source: ./qemu
+        flavor: default
+        xml-overlay: ${{ env.OVERLAY }}
+        stack-name: pr-boot
+        key-dir: ${{ env.KEY_DIR }}
+        run-as: 1000
+        vm-count: 1
+        gpu: false
+        teardown: never
+
+    # The stack runs as uid 1000, which the action's run-as made. The steps
+    # below that drive qemu-tool as that user need its uid and its home.
+    - name: Who the stack runs as
       run: |
         set -eu
-        setpriv --reuid "$CIUSER_UID" --regid "$CIUSER_UID" --init-groups \
-          env HOME="$CIUSER_HOME" \
-          qemu-tool quick-start up \
-            --xml "$FLEET_FILE" \
-            --xml "$OVERLAY" \
-            --stack-dir "$STACK_DIR" \
-            --key-dir "$KEY_DIR" \
-            --no-metrics \
-            --yes
-
-    # THE ASSERTION THIS LANE EXISTS FOR.
-    #
-    # `up` returning proves the rocm-ernic container bound its port -- its
-    # healthcheck reads /proc/net/tcp for a LISTEN -- and nothing more. It
-    # does not prove QEMU started, that the guest booted, or that the
-    # vfio-user socket was ever opened. Only the guest can answer that, so
-    # the lane asks the guest.
-    #
-    # The guest is published on a HOST port, which this job container cannot
-    # reach: the runner puts the job on its own bridge, and `--network` is
-    # not available in container.options. So join the stack's network and
-    # address the guest on it, by the fixed address the generator gave its
-    # container -- this stack resolves no service names at run time, on
-    # purpose.
-    #
-    # The first cut of this lane skipped the step, reasoning that with one
-    # guest and no TAP there was no fleet network to join. That was wrong
-    # twice over: the `fleet` network is always created (<ernic-tap> controls
-    # the separate `l2` one), and a host-published port is unreachable from
-    # here however many guests there are. The guest booted, sshd listened,
-    # and the lane spent ten minutes failing to reach it.
-    - name: Join the stack network
-      run: docker network connect pr-boot_fleet "$(cat /etc/hostname)"
+        echo "CIUSER_UID=1000" >> "$GITHUB_ENV"
+        echo "CIUSER_HOME=$(getent passwd 1000 | cut -d: -f6)" >> "$GITHUB_ENV"
 
     - name: The guest booted and has its emulated RDMA NIC
       run: |

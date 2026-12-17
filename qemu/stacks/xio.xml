@@ -36,7 +36,7 @@
   <qemu-ref>ghcr.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c</qemu-ref>
   <ernic-ref>ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c</ernic-ref>
   <rocjitsu-ref>ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0</rocjitsu-ref>
-  <backing-ref>docker.io/sbates130272/qemu-tool-qcow-images:rocm-golden-20261215.g22926c9</backing-ref>
+  <backing-ref>docker.io/sbates130272/qemu-tool-qcow-images:rocm-golden-20261216.g6247b2d</backing-ref>
   <!-- Built against the libvfio-user the QEMU above is (vfu.3719c3a),
        which is what it is held to. Its build stamp is its own: like the
        SDXI server it is not held to the other servers' stamp. -->

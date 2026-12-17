@@ -45,7 +45,7 @@
 [![Libvfio-user](https://img.shields.io/badge/libvfio--user-9d0916c-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio/tags)
 [![Rocm-ernic](https://img.shields.io/badge/rocm--ernic-2bf1d19-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/batesste-ci-images-ubuntu-rocm-ernic/tags)
 [![Rocjitsu](https://img.shields.io/badge/rocjitsu-c1beef0-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu/tags)
-[![Guest Qcow2](https://img.shields.io/badge/guest-rocm--golden--20261215.g22926c9-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/qemu-tool-qcow-images/tags)
+[![Guest Qcow2](https://img.shields.io/badge/guest-rocm--golden--20261216.g6247b2d-blue?style=flat-square)](https://hub.docker.com/r/sbates130272/qemu-tool-qcow-images/tags)
 
 <!-- What the rocm-golden guest is baked with: pins in ansible/playbooks/vm-rocm-golden.yml and <bake-release> in qemu/stacks/rocm-golden.xml -->
 [![Golden Guest OS](https://img.shields.io/badge/rocm--golden-Ubuntu%20resolute-blueviolet?style=flat-square&logo=ubuntu)](qemu/stacks/rocm-golden.xml)

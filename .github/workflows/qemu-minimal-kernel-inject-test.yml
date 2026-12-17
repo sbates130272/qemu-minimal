@@ -78,23 +78,6 @@ jobs:
     - name: Check out code
       uses: actions/checkout@v7
 
-    - name: Run as a non-root user
-      uses: ./.github/actions/nonroot-user
-
-    - name: Install qemu-tool
-      run: |
-        set -eu
-        UV_TOOL_BIN_DIR=/usr/local/bin uv tool install --force ./qemu
-        RESOLVED=$(readlink -f "$(command -v qemu-tool)")
-        echo "qemu-tool resolves to: $RESOLVED"
-        case "$RESOLVED" in
-          /opt/qemu-tool/*)
-            echo "::error::the image's qemu-tool is shadowing the one just installed"
-            exit 1
-            ;;
-        esac
-        qemu-tool gen-vm --help | grep -q -- --kernel-url
-
     # The overlay is written by a program and not a heredoc, so the three
     # values are checked as they are read and the pin has no second copy
     # here: with no input the kernel is read out of the dma-buf image's
@@ -108,25 +91,27 @@ jobs:
         cat "$OVERLAY"
 
     # The checkout is the ansible controller's source: the playbook is not
-    # in an installed qemu-tool. The kernel-only run boots in this container
-    # and gen-vm installs the collections for it as ciuser.
-    - name: Boot one guest on that kernel, as a non-root user
-      run: |
-        set -eu
-        chmod -R a+rX "$GITHUB_WORKSPACE"
-        setpriv --reuid "$CIUSER_UID" --regid "$CIUSER_UID" --init-groups \
-          env HOME="$CIUSER_HOME" \
-          qemu-tool quick-start up \
-            --xml "$FLEET_FILE" \
-            --xml "$OVERLAY" \
-            --repo-root "$GITHUB_WORKSPACE" \
-            --stack-dir "$STACK_DIR" \
-            --key-dir "$KEY_DIR" \
-            --no-metrics \
-            --yes
+    # in an installed qemu-tool, and the action finds a checkout itself only
+    # for its own kernel-* inputs, not for <bake-kernel-*> in an overlay, so
+    # it is handed to quick-start as --repo-root. The kernel-only run boots in this container and
+    # gen-vm installs the collections for it as the run-as user.
+    - name: Make the checkout readable by the stack's user
+      run: chmod -R a+rX "$GITHUB_WORKSPACE"
 
-    - name: Join the stack network
-      run: docker network connect kernel-inject_fleet "$(cat /etc/hostname)"
+    - name: Boot one guest on that kernel, as a non-root user
+      id: fleet
+      uses: sbates130272/qemu-tool-action@v2.5.0
+      with:
+        qemu-tool-source: ./qemu
+        flavor: default
+        xml-overlay: ${{ env.OVERLAY }}
+        stack-name: kernel-inject
+        key-dir: ${{ env.KEY_DIR }}
+        run-as: 1000
+        vm-count: 1
+        gpu: false
+        teardown: never
+        extra-args: --repo-root .
 
     - name: The guest runs the kernel and its drivers are built for it
       run: |

@@ -4,7 +4,7 @@
 # Regenerate after changing qemu/stacks/xio.xml:
 #   qemu-tool gen-compose --xml qemu/stacks/xio.xml
 #
-# xml-sha256: 105664ef3547bd5c88488f6e3e980d55f7398a6280e7b014640e2be1c028f087  # pre-commit: ignore
+# xml-sha256: 076ee565d37337f779dc92408592adf3ff2e159f1694d0c46f8c147353d10e9e  # pre-commit: ignore
 
 x-logging: &logging
   driver: json-file
