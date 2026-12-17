@@ -2582,7 +2582,7 @@
 
 <p>The numbers the benchmark lanes measure, kept as a history on <code>gh-pages</code> and
 redrawn at every publish. Last published from <code>d9795d02</code> at
-<strong>2026-12-17 19:18 UTC</strong>.</p>
+<strong>2026-12-17 19:41 UTC</strong>.</p>
 <h2 id="latest">Latest<a class="headerlink" href="#latest" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2654,37 +2654,37 @@ redrawn at every publish. Last published from <code>d9795d02</code> at
 <tr>
 <td>NVMe-oF in NIC</td>
 <td><img alt="NVMe-oF in NIC recent trend" src="spark-storage-nic-nvmeof.svg" /></td>
-<td>106 MB/s</td>
-<td>92.7 MB/s</td>
-<td><span class="perf-verdict perf-ok">within tolerance (+14%)</span></td>
+<td>45.1 MB/s</td>
+<td>101 MB/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-55%)</span></td>
 </tr>
 <tr>
 <td>NVMe-oF RDMA</td>
 <td><img alt="NVMe-oF RDMA recent trend" src="spark-storage-nvmeof.svg" /></td>
-<td>26.4 MB/s</td>
-<td>45.5 MB/s</td>
-<td><span class="perf-verdict perf-regressed">regressed (-42%)</span></td>
+<td>14.7 MB/s</td>
+<td>46 MB/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-68%)</span></td>
 </tr>
 <tr>
 <td>NFS RDMA</td>
 <td><img alt="NFS RDMA recent trend" src="spark-storage-nfs.svg" /></td>
-<td>47.7 MB/s</td>
-<td>28.6 MB/s</td>
-<td><span class="perf-verdict perf-ok">within tolerance (+67%)</span></td>
+<td>21.7 MB/s</td>
+<td>33.9 MB/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-36%)</span></td>
 </tr>
 <tr>
 <td>hipFile NVMe-oF</td>
 <td><img alt="hipFile NVMe-oF recent trend" src="spark-storage-hipfile-nvmeof.svg" /></td>
-<td>66.6 MB/s</td>
-<td>99.2 MB/s</td>
-<td><span class="perf-verdict perf-regressed">regressed (-33%)</span></td>
+<td>41.8 MB/s</td>
+<td>97 MB/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-57%)</span></td>
 </tr>
 <tr>
 <td>hipFile NFS RDMA</td>
 <td><img alt="hipFile NFS RDMA recent trend" src="spark-storage-hipfile-nfs.svg" /></td>
-<td>132 MB/s</td>
-<td>75.2 MB/s</td>
-<td><span class="perf-verdict perf-ok">within tolerance (+76%)</span></td>
+<td>53.6 MB/s</td>
+<td>92.7 MB/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-42%)</span></td>
 </tr>
 </tbody>
 </table>
@@ -2910,6 +2910,15 @@ metric measures, listed below.</p>
 </thead>
 <tbody>
 <tr>
+<td><code>d9795d02</code></td>
+<td>2026-12-17 19:41 UTC</td>
+<td>45.1 MB/s</td>
+<td>14.7 MB/s</td>
+<td>21.7 MB/s</td>
+<td>41.8 MB/s</td>
+<td>53.6 MB/s</td>
+</tr>
+<tr>
 <td><code>62e770e7</code></td>
 <td>2026-12-17 18:11 UTC</td>
 <td>106 MB/s</td>
@@ -2989,15 +2998,6 @@ metric measures, listed below.</p>
 <td>36.3 MB/s</td>
 <td>127 MB/s</td>
 <td>117 MB/s</td>
-</tr>
-<tr>
-<td><code>22926c9b</code></td>
-<td>2026-12-15 22:13 UTC</td>
-<td>198 MB/s</td>
-<td>85.2 MB/s</td>
-<td>43.9 MB/s</td>
-<td>166 MB/s</td>
-<td>157 MB/s</td>
 </tr>
 </tbody>
 </table>
