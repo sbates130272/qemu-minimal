@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "NVMe-oF RDMA",
-  "message": "14.5 MB/s (-64%)",
-  "color": "red"
+  "message": "119 MB/s (+240%)",
+  "color": "brightgreen"
 }

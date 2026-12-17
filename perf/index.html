@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2582,7 +2582,7 @@
 
 <p>The numbers the benchmark lanes measure, kept as a history on <code>gh-pages</code> and
 redrawn at every publish. Last published from <code>0447f7fc</code> at
-<strong>2026-12-17 16:05 UTC</strong>.</p>
+<strong>2026-12-17 17:30 UTC</strong>.</p>
 <h2 id="latest">Latest<a class="headerlink" href="#latest" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2654,37 +2654,37 @@ redrawn at every publish. Last published from <code>0447f7fc</code> at
 <tr>
 <td>NVMe-oF in NIC</td>
 <td><img alt="NVMe-oF in NIC recent trend" src="spark-storage-nic-nvmeof.svg" /></td>
-<td>32.3 MB/s</td>
-<td>88.2 MB/s</td>
-<td><span class="perf-verdict perf-regressed">regressed (-63%)</span></td>
+<td>182 MB/s</td>
+<td>85.5 MB/s</td>
+<td><span class="perf-verdict perf-ok">within tolerance (+113%)</span></td>
 </tr>
 <tr>
 <td>NVMe-oF RDMA</td>
 <td><img alt="NVMe-oF RDMA recent trend" src="spark-storage-nvmeof.svg" /></td>
-<td>14.5 MB/s</td>
-<td>40 MB/s</td>
-<td><span class="perf-verdict perf-regressed">regressed (-64%)</span></td>
+<td>119 MB/s</td>
+<td>35 MB/s</td>
+<td><span class="perf-verdict perf-ok">within tolerance (+240%)</span></td>
 </tr>
 <tr>
 <td>NFS RDMA</td>
 <td><img alt="NFS RDMA recent trend" src="spark-storage-nfs.svg" /></td>
-<td>23.1 MB/s</td>
-<td>32 MB/s</td>
-<td><span class="perf-verdict perf-regressed">regressed (-28%)</span></td>
+<td>41.6 MB/s</td>
+<td>30.6 MB/s</td>
+<td><span class="perf-verdict perf-ok">within tolerance (+36%)</span></td>
 </tr>
 <tr>
 <td>hipFile NVMe-oF</td>
 <td><img alt="hipFile NVMe-oF recent trend" src="spark-storage-hipfile-nvmeof.svg" /></td>
-<td>50.6 MB/s</td>
-<td>83 MB/s</td>
-<td><span class="perf-verdict perf-regressed">regressed (-39%)</span></td>
+<td>177 MB/s</td>
+<td>73.6 MB/s</td>
+<td><span class="perf-verdict perf-ok">within tolerance (+140%)</span></td>
 </tr>
 <tr>
 <td>hipFile NFS RDMA</td>
 <td><img alt="hipFile NFS RDMA recent trend" src="spark-storage-hipfile-nfs.svg" /></td>
-<td>44.4 MB/s</td>
-<td>81.5 MB/s</td>
-<td><span class="perf-verdict perf-regressed">regressed (-46%)</span></td>
+<td>146 MB/s</td>
+<td>74.2 MB/s</td>
+<td><span class="perf-verdict perf-ok">within tolerance (+97%)</span></td>
 </tr>
 </tbody>
 </table>
@@ -2911,6 +2911,15 @@ metric measures, listed below.</p>
 <tbody>
 <tr>
 <td><code>0447f7fc</code></td>
+<td>2026-12-17 17:30 UTC</td>
+<td>182 MB/s</td>
+<td>119 MB/s</td>
+<td>41.6 MB/s</td>
+<td>177 MB/s</td>
+<td>146 MB/s</td>
+</tr>
+<tr>
+<td><code>0447f7fc</code></td>
 <td>2026-12-17 16:05 UTC</td>
 <td>32.3 MB/s</td>
 <td>14.5 MB/s</td>
@@ -2989,15 +2998,6 @@ metric measures, listed below.</p>
 <td>37.4 MB/s</td>
 <td>50.3 MB/s</td>
 <td>168 MB/s</td>
-</tr>
-<tr>
-<td><code>3f1cf438</code></td>
-<td>2026-12-14 00:40 UTC</td>
-<td>166 MB/s</td>
-<td>87.8 MB/s</td>
-<td>35.5 MB/s</td>
-<td>164 MB/s</td>
-<td>163 MB/s</td>
 </tr>
 </tbody>
 </table>
