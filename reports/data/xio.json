@@ -1,11 +1,11 @@
 {
  "files": {
-  "xio.md": "## Results on xio-1\n\n```\nxio: ready on xio-1: gpus=2, nvme=2, have=/dev/rocm-xio, have=/dev/xio-kv, have=/dev/xio-blk, access=rocm-xio 660, nvmeof=nvme2 block=nvme2n2 kv=ng2n1, /dev/rocm-xio usable by ubuntu; tests: pass, 10 of 11 passed, 1 known failure(s)\nxio test test-ep: ok\nxio test test-ep-verify: ok\nxio test test-ep-doorbell: ok\nxio test test-ep-doorbell-verify: ok\nxio test test-ep-threads: ok\nxio test test-ep-second-gpu: ok\nxio test ctest: ok, 73 of 73 tests that need no hardware (left out: ^test-rocm-xio-check$) passed\nxio test sdma-unit: ok, 2 of 2 SDMA unit tests passed\nxio test nvme: ok, 37 of 37 NVMe tests on /dev/nvme0n1 (left out: queues-[0-9]|nvme-qid-quiesce-stress|nvme-qid-recreate-gpu-stress|nvme-smoke-batch-128) passed\nxio test kv: ok, 8 of 8 NVMe Key Value tests on /dev/nvme1 passed\nxio test sdma-to-host: KNOWN FAILURE: stopped after 30 s; Launching 10 SDMA (test: p2p, grid: 1 blocks x 1 threads)\n```\n"
+  "xio.md": "## Results on xio-1\n\n```\nxio: ready on xio-1: gpus=2, nvme=2, have=/dev/rocm-xio, have=/dev/xio-kv, have=/dev/xio-blk, access=rocm-xio 660, nvmeof=nvme2 block=nvme2n1 kv=ng2n2, /dev/rocm-xio usable by ubuntu; tests: pass, 10 of 11 passed, 1 known failure(s)\nxio test test-ep: ok\nxio test test-ep-verify: ok\nxio test test-ep-doorbell: ok\nxio test test-ep-doorbell-verify: ok\nxio test test-ep-threads: ok\nxio test test-ep-second-gpu: ok\nxio test ctest: ok, 73 of 73 tests that need no hardware (left out: ^test-rocm-xio-check$) passed\nxio test sdma-unit: ok, 2 of 2 SDMA unit tests passed\nxio test nvme: ok, 37 of 37 NVMe tests on /dev/nvme0n1 (left out: queues-[0-9]|nvme-qid-quiesce-stress|nvme-qid-recreate-gpu-stress|nvme-smoke-batch-128) passed\nxio test kv: ok, 8 of 8 NVMe Key Value tests on /dev/nvme1 passed\nxio test sdma-to-host: KNOWN FAILURE: stopped after 30 s; Launching 10 SDMA (test: p2p, grid: 1 blocks x 1 threads)\n```\n"
  },
  "meta": {
   "artifact": "report-xio",
-  "created_at": "2026-12-17T16:28:09Z",
-  "run_id": 50097488674,
-  "sha": "0447f7fc086621df5eaed0359d4052dadb1faac1"
+  "created_at": "2026-12-17T18:49:17Z",
+  "run_id": 50127622276,
+  "sha": "a64cf82524f5bce1f68b00563ebdba71e3963227"
  }
 }
