@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "rocjitsu hipFile",
-  "message": "1.32 GB/s (+124%)",
-  "color": "brightgreen"
+  "message": "559 MB/s (-25%)",
+  "color": "red"
 }
