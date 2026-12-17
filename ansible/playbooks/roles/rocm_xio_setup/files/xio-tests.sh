@@ -275,6 +275,16 @@ if wants ctest || wants sdma || wants nvme || wants kv; then
 fi
 
 if wants ctest; then
+    # Each example test builds its HIP programs against the installed
+    # rocm-xio when it runs, which is two minutes of compiling on a runner
+    # with four cores and runs past the test's own limit. Run them first,
+    # up to three times, so that what is compiled is kept: the run that
+    # counts then finds them built. Not a result: the ctest stage judges.
+    for _ in 1 2 3; do
+        bounded 900 "$logs/prebuild.log" ctest --test-dir "$build" \
+            -R '^example-' --timeout 600
+        [ "$rc" -eq 0 ] && break
+    done
     set -- -LE hardware --timeout "$limit"
     [ -n "$ctest_exclude" ] && set -- "$@" -E "$ctest_exclude"
     ctest_ ctest 1800 "tests that need no hardware${ctest_exclude:+ (left out: $ctest_exclude)}" "$@"
@@ -297,6 +307,11 @@ if wants nvme; then
         bdf=$(basename "$(readlink -f "/sys/class/nvme/$ctrl/device")")
         {
             echo "drive $blk, controller $ctrl, at $bdf"
+            # The kernel's 30 s I/O timeout resets a controller whose read
+            # waited that long, and on a starved runner the stress tests'
+            # reads do. The drive is bound again just below, which is when
+            # the queues take the value.
+            echo 300 >/sys/module/nvme_core/parameters/io_timeout
             echo 1 >/sys/module/nvme/parameters/poll_queues
             echo "$bdf" >/sys/bus/pci/drivers/nvme/unbind
             echo "$bdf" >/sys/bus/pci/drivers/nvme/bind
