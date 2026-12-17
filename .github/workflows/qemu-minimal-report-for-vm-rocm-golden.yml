@@ -44,7 +44,6 @@ on:
       - 'scripts/check-guest-exporters.py'
       - 'scripts/check-guest-cpu.sh'
       - 'scripts/vm-report/**'
-      - '.github/actions/nonroot-user/action.yml'
       - '.github/workflows/qemu-minimal-report-for-vm-rocm-golden.yml'
       - '.github/workflows/qemu-minimal-publish-pages.yml'
   # Daily at 01:00 MST.
@@ -61,7 +60,8 @@ concurrency:
 
 env:
   FLEET_FILE: qemu/stacks/rocm-golden.xml
-  # The compose project name is this directory's basename: rocm-golden.
+  # Where the action puts a stack named rocm-golden. The compose project
+  # name is this directory's basename.
   STACK_DIR: /var/lib/qemu-tool/stacks/rocm-golden
   KEY_DIR: /var/lib/qemu-tool/rocm-golden-key
 
@@ -86,17 +86,6 @@ jobs:
     - name: Check out code
       uses: actions/checkout@v7
 
-    # A root caller resolves CONTAINER_USER to 0:0, which is not the
-    # configuration an operator has. See the action.
-    - name: Run the stack as a non-root user
-      uses: ./.github/actions/nonroot-user
-      with:
-        chown: >-
-          /var/lib/qemu-tool
-          /var/lib/qemu-tool/images
-          /var/lib/qemu-tool/stacks
-          $GITHUB_WORKSPACE
-
     # The published qcow2 is large and decompresses to about the same again.
     - name: Free disk space
       run: |
@@ -105,56 +94,39 @@ jobs:
         docker image prune -af || true
         df -h /
 
-    # --force and UV_TOOL_BIN_DIR, because the CI image already ships a qemu-tool
-    # at /usr/local/bin that wins on PATH. Assert it rather than trust it.
-    - name: Install qemu-tool
-      run: |
-        set -eu
-        UV_TOOL_BIN_DIR=/usr/local/bin uv tool install --force ./qemu
-        RESOLVED=$(readlink -f "$(command -v qemu-tool)")
-        echo "qemu-tool resolves to: $RESOLVED"
-        case "$RESOLVED" in
-          /opt/qemu-tool/*)
-            echo "::error::the image's qemu-tool is shadowing the one just installed"
-            exit 1
-            ;;
-        esac
-        qemu-tool quick-start --help >/dev/null
-
-    - name: Install collections
-      run: ansible-galaxy collection install --no-deps -r ansible/requirements.yml
-
+    # qemu-tool-action, with this checkout's qemu-tool (qemu-tool-source) and
+    # the default flavor, which is rocm-golden.xml unmodified. A job container
+    # is root, so run-as has qemu-tool run as uid 1000 and the stack's
+    # containers with it; the action joins this container to the stack's
+    # network and takes the stack down when the job ends, printing each
+    # container's last lines.
+    #
+    # key-dir keeps the keypair where the steps below read it. gpu: false,
+    # because the playbook of `test` installs the firmware stubs and probes
+    # amdgpu itself. metrics: true, because the sidecar and exporter checks
+    # below ask Prometheus, Loki and Alloy.
     - name: Fetch the guest image and bring the stack up
-      run: |
-        setpriv --reuid "$CIUSER_UID" --regid "$CIUSER_UID" --init-groups \
-          env HOME="$CIUSER_HOME" \
-          qemu-tool quick-start up \
-            --xml "$FLEET_FILE" \
-            --stack-dir "$STACK_DIR" \
-            --key-dir "$KEY_DIR" \
-            --in-network \
-            --yes
-
-    # The guests are published on HOST ports, which this job container cannot
-    # reach: the runner puts it on its own bridge and `--network` is not
-    # available in container.options. Join the fleet network and address the
-    # guests on it instead.
-    - name: Join the fleet network
-      run: docker network connect rocm-golden_fleet "$(cat /etc/hostname)"
+      id: fleet
+      uses: sbates130272/qemu-tool-action@v2.5.0
+      with:
+        qemu-tool-source: ./qemu
+        flavor: default
+        stack-name: rocm-golden
+        key-dir: ${{ env.KEY_DIR }}
+        run-as: 1000
+        gpu: false
+        metrics: true
+        log-lines: 200
 
     # Installs the firmware stubs and udev rules, addresses the ernics, probes
     # amdgpu, and proves the GPU, inter-guest RDMA and NVMe before anything is
     # timed. A benchmark number from a guest that failed this means nothing.
+    # The playbooks are this checkout's, with its collections installed for
+    # uid 1000.
     - name: Configure the guests and run the functional tests
-      run: |
-        setpriv --reuid "$CIUSER_UID" --regid "$CIUSER_UID" --init-groups \
-          env HOME="$CIUSER_HOME" \
-          qemu-tool quick-start test \
-            --xml "$FLEET_FILE" \
-            --stack-dir "$STACK_DIR" \
-            --key-dir "$KEY_DIR" \
-            --in-network \
-            --yes
+      uses: sbates130272/qemu-tool-action@v2.5.0
+      with:
+        operation: test
 
     # Prometheus, Grafana, Loki and Alloy are part of what quick-start brings
     # up, so a lane that never looked at them would pass with half the stack
@@ -439,23 +411,6 @@ jobs:
                 "${GUEST_USER}@${guest#* }" || rc=1
         done
         exit "$rc"
-
-    - name: Show logs on failure
-      if: failure()
-        || steps.rocjitsu-bench.outcome == 'failure'
-        || steps.hipfile-fio-bench.outcome == 'failure'
-        || steps.ernic-p4-bench.outcome == 'failure'
-        || steps.sdxi-bench.outcome == 'failure'
-      run: |
-        qemu-tool compose --stack-dir "$STACK_DIR" logs --tail 200 || true
-
-    - name: Take the stack down
-      if: always()
-      run: |
-        qemu-tool quick-start down \
-          --stack-dir "$STACK_DIR" \
-          --xml "$FLEET_FILE" \
-          --yes || true
 
     # continue-on-error above keeps the job green, so fail it explicitly when
     # a benchmark failed -- otherwise a hung GEMM looks like a clean run.

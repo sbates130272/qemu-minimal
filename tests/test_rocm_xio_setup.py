@@ -969,7 +969,7 @@ class TheLane(unittest.TestCase):
         cls.flow = yaml.safe_load(cls.text)
         cls.steps = cls.flow["jobs"]["xio"]["steps"]
 
-    ACTION = "sbates130272/qemu-tool-action@v2"
+    ACTION = "sbates130272/qemu-tool-action@v2.5.0"
 
     def _step(self, ident):
         return next(s for s in self.steps if s.get("id") == ident)

@@ -1177,7 +1177,7 @@ class TheLane(unittest.TestCase):
                     "qemu-minimal-report-for-storage.yml").read_text()
         cls.flow = yaml.safe_load(cls.text)
 
-    ACTION = "sbates130272/qemu-tool-action@v2"
+    ACTION = "sbates130272/qemu-tool-action@v2.5.0"
 
     def _steps(self):
         return {s.get("id"): s for s in self.flow["jobs"]["storage"]["steps"]}

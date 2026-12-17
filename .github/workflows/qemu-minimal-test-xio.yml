@@ -112,7 +112,7 @@ jobs:
     # nothing here reads them.
     - name: Fetch the guest image and bring the stack up
       id: fleet
-      uses: sbates130272/qemu-tool-action@v2
+      uses: sbates130272/qemu-tool-action@v2.5.0
       with:
         qemu-tool-source: ./qemu
         flavor: xio
@@ -129,7 +129,7 @@ jobs:
     - name: Build rocm-xio in the guest and run its tests
       id: xio-test
       continue-on-error: true
-      uses: sbates130272/qemu-tool-action@v2
+      uses: sbates130272/qemu-tool-action@v2.5.0
       with:
         operation: test
         extra-args: --xio-test

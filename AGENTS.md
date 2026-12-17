@@ -3318,7 +3318,7 @@ runs it**, since 2026-12-10. Where the section above says the pin is
   `fetch_report` line and a `workflow_run` trigger in publish-pages, the
   nav, and a committed placeholder). No tracked performance metric.
 - **Since 2026-12-17 the lane drives the stack through
-  `sbates130272/qemu-tool-action@v2`** (2.5.0, the first for qemu-tool 4),
+  `sbates130272/qemu-tool-action@v2.5.0`** (2.5.0, the first for qemu-tool 4),
   the first lane here that does. Two steps of the action replace the
   `nonroot-user` action, the install, the collections, `quick-start up`,
   the network join, `quick-start test`, the log dump and `quick-start
@@ -3848,7 +3848,7 @@ The rates are one small transfer each and will move between runs: a red
 badge there is noise before it is a regression.
 
 **Since 2026-12-17 the storage lane drives its stack through
-`sbates130272/qemu-tool-action@v2`**, as the xio lane does (see "The xio
+`sbates130272/qemu-tool-action@v2.5.0`**, as the xio lane does (see "The xio
 tests and the test-xio lane"): `up` with `qemu-tool-source: ./qemu`,
 `flavor: storage`, `stack-name: storage`, `run-as: 1000`, `gpu: false` and
 `metrics: true`, then `operation: test`. `metrics: true` because the
@@ -10615,6 +10615,19 @@ again, now that `rocm-golden.xml` is it.
 
 `report-for-vm-basic` still exists as a post-merge test. Its report
 artifact, `vm-report-1vm`, is what the site's vm-basic report page shows.
+
+**Since 2026-12-17 this lane drives its stack through
+`sbates130272/qemu-tool-action@v2.5.0`**, as the xio and storage lanes do (see
+"The xio tests and the test-xio lane"): `up` with `qemu-tool-source: ./qemu`,
+`flavor: default` (rocm-golden.xml unmodified), `stack-name: rocm-golden`,
+`key-dir` the lane's `KEY_DIR`, `run-as: 1000`, `gpu: false` and
+`metrics: true`, then `operation: test`. `key-dir` keeps the keypair and
+`vm-info.json` where the benchmark steps read them, and `stack-name` the
+stack directory and the container names (`rocm-golden-qemu-1-1`,
+`rocm-golden-prometheus-1`) they use. The action's post step takes the stack
+down; the lane's own `down` and its log dump are gone, since the action
+prints each container's last 200 lines. Read from the action's source and
+not run until the first dispatch of this form.
 
 **`quickstart-boot` is the PR-time half.** The daily lane finds a broken
 quickstart the morning after the merge; `Gen Compose Check` renders

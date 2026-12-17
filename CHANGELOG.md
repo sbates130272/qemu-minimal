@@ -6,11 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- **The xio and storage lanes drive their stacks through `qemu-tool-action@v2`** (2.5.0),
+- **The xio, storage and rocm-golden report lanes drive their stacks through `qemu-tool-action@v2.5.0`** (2.5.0),
   with this checkout's qemu-tool, where it had its own steps to install the
   tool, make a non-root user, start the stack, join its network, run the
-  tests and take it down. The other lanes that boot a stack still have
-  theirs.
+  tests and take it down. quickstart-boot and the kernel-inject lane still
+  have theirs.
 - **Every server image, every job container and the golden kernel's
   pinned ref are pulled from `ghcr.io/sbates130272`**, not Docker Hub.
   Docker Hub answered CI's anonymous pulls with 429 and authentication

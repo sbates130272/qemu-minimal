@@ -406,6 +406,36 @@ class Lane(unittest.TestCase):
         self.steps = yaml.safe_load(self.text)["jobs"]["benchmark"]["steps"]
         self.names = [step.get("name") for step in self.steps]
 
+    ACTION = "sbates130272/qemu-tool-action@v2.5.0"
+
+    def _flow(self):
+        return yaml.safe_load(self.text)
+
+    def test_it_drives_the_stack_through_qemu_tool_action(self):
+        """`up` on the default flavor, then `test`, with this checkout's tool
+        and playbooks, the stack run as uid 1000 and its name, directory and
+        key directory the ones the steps below read."""
+        up = next(s for s in self.steps if s.get("id") == "fleet")
+        self.assertEqual(up["uses"], self.ACTION)
+        with_ = up["with"]
+        self.assertEqual(with_["flavor"], "default")
+        self.assertEqual(with_["stack-name"], "rocm-golden")
+        self.assertEqual(with_["qemu-tool-source"], "./qemu")
+        self.assertEqual(str(with_["run-as"]), "1000")
+        self.assertIs(with_["gpu"], False)
+        self.assertIs(with_["metrics"], True)
+        self.assertEqual(with_["key-dir"], "${{ env.KEY_DIR }}")
+        env = self._flow()["env"]
+        self.assertEqual(env["STACK_DIR"],
+                         "/var/lib/qemu-tool/stacks/rocm-golden")
+        test = self.steps[self.names.index(
+            "Configure the guests and run the functional tests")]
+        self.assertEqual(test["uses"], self.ACTION)
+        self.assertEqual(test["with"]["operation"], "test")
+        for gone in ("nonroot-user", "setpriv", "docker network connect",
+                     "quick-start down"):
+            self.assertNotIn(gone, self.text)
+
     def test_the_lane_checks_the_guest_exporters_after_the_tests(self):
         at = self.names.index("Check the guest exporters Prometheus scrapes")
         # After the playbook, which is when a guest's exporters are as up as
