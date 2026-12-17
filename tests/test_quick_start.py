@@ -817,7 +817,6 @@ class WorkflowWorkspaceTest(unittest.TestCase):
     def test_report_lanes_chown_the_container_workspace(self):
         workflows = (
             ".github/workflows/qemu-minimal-report-for-vm-rocm-golden.yml",
-            ".github/workflows/qemu-minimal-report-for-storage.yml",
         )
         for name in workflows:
             with self.subTest(workflow=name):

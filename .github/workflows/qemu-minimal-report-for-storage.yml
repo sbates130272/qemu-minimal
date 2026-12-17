@@ -34,7 +34,6 @@ on:
       - 'qemu/pyproject.toml'
       - 'scripts/storage-report.py'
       - 'scripts/check-guest-exporters.py'
-      - '.github/actions/nonroot-user/action.yml'
       - '.github/workflows/qemu-minimal-report-for-storage.yml'
   # Daily at 02:00 MST, an hour after the rocm-golden report.
   schedule:
@@ -50,9 +49,9 @@ concurrency:
 
 env:
   FLEET_FILE: qemu/stacks/storage.xml
-  # The compose project name is this directory's basename: storage.
+  # Where the action puts a stack named storage. The compose project name is
+  # this directory's basename.
   STACK_DIR: /var/lib/qemu-tool/stacks/storage
-  KEY_DIR: /var/lib/qemu-tool/storage-key
 
 jobs:
   storage:
@@ -75,17 +74,6 @@ jobs:
     - name: Check out code
       uses: actions/checkout@v7
 
-    # A root caller resolves CONTAINER_USER to 0:0, which is not the
-    # configuration an operator has. See the action.
-    - name: Run the stack as a non-root user
-      uses: ./.github/actions/nonroot-user
-      with:
-        chown: >-
-          /var/lib/qemu-tool
-          /var/lib/qemu-tool/images
-          /var/lib/qemu-tool/stacks
-          $GITHUB_WORKSPACE
-
     # The published qcow2 is large and decompresses to about the same again.
     # The 25 NVMe drives are sparse and cost what the tests write.
     - name: Free disk space
@@ -95,63 +83,37 @@ jobs:
         docker image prune -af || true
         df -h /
 
-    # --force and UV_TOOL_BIN_DIR, because the CI image already ships a qemu-tool
-    # at /usr/local/bin that wins on PATH. Assert it rather than trust it.
-    - name: Install qemu-tool
-      run: |
-        set -eu
-        UV_TOOL_BIN_DIR=/usr/local/bin uv tool install --force ./qemu
-        RESOLVED=$(readlink -f "$(command -v qemu-tool)")
-        echo "qemu-tool resolves to: $RESOLVED"
-        case "$RESOLVED" in
-          /opt/qemu-tool/*)
-            echo "::error::the image's qemu-tool is shadowing the one just installed"
-            exit 1
-            ;;
-        esac
-        qemu-tool quick-start --flavor storage --help >/dev/null
-
-    # As the user the playbook runs as. Collections go under that user's
-    # HOME, and vm-storage.yml uses modules from them (community.general's
-    # modprobe): installed as root they are in a HOME the playbook never
-    # reads, and it stops at the first such task.
-    - name: Install collections
-      run: |
-        setpriv --reuid "$CIUSER_UID" --regid "$CIUSER_UID" --init-groups \
-          env HOME="$CIUSER_HOME" \
-          ansible-galaxy collection install --no-deps -r ansible/requirements.yml
-
+    # qemu-tool-action, with this checkout's qemu-tool (qemu-tool-source). A
+    # job container is root, so run-as has qemu-tool run as uid 1000 and the
+    # stack's containers with it; the action joins this container to the
+    # stack's network and takes the stack down when the job ends.
+    #
+    # gpu: false, because the flavor's playbook stages the client's GPU
+    # firmware and probes amdgpu itself. metrics: true, because the exporter
+    # check below asks the stack's Prometheus.
     - name: Fetch the guest image and bring the stack up
-      run: |
-        setpriv --reuid "$CIUSER_UID" --regid "$CIUSER_UID" --init-groups \
-          env HOME="$CIUSER_HOME" \
-          qemu-tool quick-start up \
-            --flavor storage \
-            --stack-dir "$STACK_DIR" \
-            --key-dir "$KEY_DIR" \
-            --in-network \
-            --yes
-
-    # The guests are published on HOST ports, which this job container cannot
-    # reach. Join the fleet network and address the guests on it instead.
-    - name: Join the fleet network
-      run: docker network connect storage_fleet "$(cat /etc/hostname)"
+      id: fleet
+      uses: sbates130272/qemu-tool-action@v2
+      with:
+        qemu-tool-source: ./qemu
+        flavor: storage
+        stack-name: storage
+        run-as: 1000
+        gpu: false
+        metrics: true
+        log-lines: 200
 
     # Sets the server up, builds hipObject on the client, connects the client
-    # to every store and runs every test. A failed test fails this step and
-    # still leaves what each test said, which the report below is made from.
+    # to every store and runs every test, with this checkout's playbooks and
+    # its collections installed for uid 1000 (vm-storage.yml uses modules
+    # from them). A failed test fails this step and still leaves what each
+    # test said, which the report below is made from.
     - name: Configure the guests and run the storage tests
       id: storage-test
       continue-on-error: true
-      run: |
-        setpriv --reuid "$CIUSER_UID" --regid "$CIUSER_UID" --init-groups \
-          env HOME="$CIUSER_HOME" \
-          qemu-tool quick-start test \
-            --flavor storage \
-            --stack-dir "$STACK_DIR" \
-            --key-dir "$KEY_DIR" \
-            --in-network \
-            --yes
+      uses: sbates130272/qemu-tool-action@v2
+      with:
+        operation: test
 
     - name: Write the report and the badges
       id: storage-report
@@ -217,19 +179,6 @@ jobs:
         echo "$out"
         echo "::error::$(echo "$out" | tail -1)"
         exit 1
-
-    - name: Show logs on failure
-      if: failure() || steps.storage-test.outcome == 'failure'
-      run: |
-        qemu-tool compose --stack-dir "$STACK_DIR" logs --tail 200 || true
-
-    - name: Take the stack down
-      if: always()
-      run: |
-        qemu-tool quick-start down \
-          --flavor storage \
-          --stack-dir "$STACK_DIR" \
-          --yes || true
 
     # continue-on-error above keeps the job green, so fail it explicitly:
     # otherwise a failed test looks like a clean run. publish-pages runs on
