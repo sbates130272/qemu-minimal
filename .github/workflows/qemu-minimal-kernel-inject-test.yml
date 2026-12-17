@@ -91,8 +91,9 @@ jobs:
         cat "$OVERLAY"
 
     # The checkout is the ansible controller's source: the playbook is not
-    # in an installed qemu-tool, and the action passes the tree its source
-    # is in as --repo-root. The kernel-only run boots in this container and
+    # in an installed qemu-tool, and the action finds a checkout itself only
+    # for its own kernel-* inputs, not for <bake-kernel-*> in an overlay, so
+    # it is handed to quick-start as --repo-root. The kernel-only run boots in this container and
     # gen-vm installs the collections for it as the run-as user.
     - name: Make the checkout readable by the stack's user
       run: chmod -R a+rX "$GITHUB_WORKSPACE"
@@ -110,6 +111,7 @@ jobs:
         vm-count: 1
         gpu: false
         teardown: never
+        extra-args: --repo-root ${{ github.workspace }}
 
     - name: The guest runs the kernel and its drivers are built for it
       run: |

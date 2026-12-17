@@ -137,6 +137,8 @@ class Lane(unittest.TestCase):
         self.assertEqual(str(w["run-as"]), "1000")
         self.assertEqual(str(w["vm-count"]), "1")
         self.assertEqual(w["teardown"], "never")
+        self.assertEqual(w["extra-args"],
+                         "--repo-root ${{ github.workspace }}")
         for gone in ("nonroot-user", "docker network connect"):
             self.assertNotIn(gone, self.text)
 
