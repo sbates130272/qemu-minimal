@@ -111,7 +111,7 @@ jobs:
         vm-count: 1
         gpu: false
         teardown: never
-        extra-args: --repo-root ${{ github.workspace }}
+        extra-args: --repo-root .
 
     - name: The guest runs the kernel and its drivers are built for it
       run: |
