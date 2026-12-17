@@ -10616,6 +10616,19 @@ again, now that `rocm-golden.xml` is it.
 `report-for-vm-basic` still exists as a post-merge test. Its report
 artifact, `vm-report-1vm`, is what the site's vm-basic report page shows.
 
+**Since 2026-12-17 this lane drives its stack through
+`sbates130272/qemu-tool-action@v2`**, as the xio and storage lanes do (see
+"The xio tests and the test-xio lane"): `up` with `qemu-tool-source: ./qemu`,
+`flavor: default` (rocm-golden.xml unmodified), `stack-name: rocm-golden`,
+`key-dir` the lane's `KEY_DIR`, `run-as: 1000`, `gpu: false` and
+`metrics: true`, then `operation: test`. `key-dir` keeps the keypair and
+`vm-info.json` where the benchmark steps read them, and `stack-name` the
+stack directory and the container names (`rocm-golden-qemu-1-1`,
+`rocm-golden-prometheus-1`) they use. The action's post step takes the stack
+down; the lane's own `down` and its log dump are gone, since the action
+prints each container's last 200 lines. Read from the action's source and
+not run until the first dispatch of this form.
+
 **`quickstart-boot` is the PR-time half.** The daily lane finds a broken
 quickstart the morning after the merge; `Gen Compose Check` renders
 `qemu/stacks/rocm-golden.xml` on every PR but starts nothing. This one boots
