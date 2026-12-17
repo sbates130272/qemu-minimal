@@ -3317,6 +3317,35 @@ runs it**, since 2026-12-10. Where the section above says the pin is
   other three reports (`REPORTS` in `render-site-reports.py`, a
   `fetch_report` line and a `workflow_run` trigger in publish-pages, the
   nav, and a committed placeholder). No tracked performance metric.
+- **Since 2026-12-17 the lane drives the stack through
+  `sbates130272/qemu-tool-action@v2`** (2.5.0, the first for qemu-tool 4),
+  the first lane here that does. Two steps of the action replace the
+  `nonroot-user` action, the install, the collections, `quick-start up`,
+  the network join, `quick-start test`, the log dump and `quick-start
+  down`:
+  - `up` with `qemu-tool-source: ./qemu`, so it is this checkout's tool and
+    not a release (the action's default is PyPI); `flavor: xio`;
+    `stack-name: xio`, which keeps the stack at
+    `/var/lib/qemu-tool/stacks/xio` where the report steps read it;
+    `run-as: 1000`; and `gpu: false`, because the flavor's playbook stages
+    the firmware and probes amdgpu, and the action doing it first would
+    leave that path untested.
+  - `operation: test` with `extra-args: --xio-test`, `continue-on-error`
+    as before. The action takes the playbooks from the tree the source is
+    in, installs its `requirements.yml` for the run-as account and passes
+    `--repo-root`.
+  - What differs from the hand-written steps: the action starts no
+    Prometheus or Grafana (`--no-metrics` unless `metrics: true`), always
+    passes `--clean-overlays`, keeps the key under
+    `/var/lib/qemu-tool/keys/xio`, and puts quick-start's report in the
+    step summary, so the lane adds `xio.md` there only when that report was
+    not written. The workspace is no longer handed to uid 1000, so the
+    report's commit line may be blank (`git` refuses a checkout another
+    user owns); the site's page reads `xio.md`, which has none.
+  - Teardown is the action's post step, after the upload. `TheLane` holds
+    the inputs. Read from the action's source at v2.5.0; its own CI boots a
+    container job with `run-as` and runs `operation: test` on a plain
+    runner, not the two together.
 
 **Seen on PR 277, 2026-12-11, two runs.** The first, at the earlier pin
 (`edb4ab6`, `test-ep` and `ctest` only): 7 of 7 in nine minutes, the six

@@ -969,14 +969,46 @@ class TheLane(unittest.TestCase):
         cls.flow = yaml.safe_load(cls.text)
         cls.steps = cls.flow["jobs"]["xio"]["steps"]
 
+    ACTION = "sbates130272/qemu-tool-action@v2"
+
+    def _step(self, ident):
+        return next(s for s in self.steps if s.get("id") == ident)
+
     def test_it_runs_the_flavor_itself_with_the_switch(self):
-        self.assertGreaterEqual(self.text.count("--flavor xio"), 3)
-        self.assertIn("qemu-tool quick-start up", self.text)
-        test = next(s for s in self.steps if s.get("id") == "xio-test")
-        self.assertIn("qemu-tool quick-start test", test["run"])
-        self.assertIn("--xio-test", test["run"])
-        self.assertIn("--in-network", test["run"])
+        """Through qemu-tool-action: `quick-start up`, then `test`."""
+        up = self._step("fleet")
+        self.assertEqual(up["uses"], self.ACTION)
+        self.assertEqual(up["with"]["flavor"], "xio")
+        self.assertNotIn("operation", up["with"])
+        test = self._step("xio-test")
+        self.assertEqual(test["uses"], self.ACTION)
+        self.assertEqual(test["with"]["operation"], "test")
+        self.assertIn("--xio-test", test["with"]["extra-args"].split())
         self.assertNotIn("ansible-playbook", self.text)
+
+    def test_it_tests_this_checkouts_qemu_tool_and_playbooks(self):
+        """Not a release from PyPI, which is the action's default. The
+        action takes the playbooks from the tree the source is in."""
+        up = self._step("fleet")["with"]
+        self.assertEqual(up["qemu-tool-source"], "./qemu")
+        for other in ("qemu-tool-version", "qemu-tool-ref", "install"):
+            self.assertNotIn(other, up)
+        names = [s.get("name") for s in self.steps]
+        self.assertLess(names.index("Check out code"),
+                        names.index("Fetch the guest image and bring the "
+                                    "stack up"))
+
+    def test_the_stack_does_not_run_as_root(self):
+        """A job container is root. run-as is what the nonroot-user action
+        and setpriv were; the action runs `test` as the same account."""
+        self.assertEqual(str(self._step("fleet")["with"]["run-as"]), "1000")
+        self.assertNotIn("nonroot-user", self.text)
+        self.assertNotIn("setpriv", self.text)
+
+    def test_the_playbook_brings_the_gpus_up(self):
+        """The action would stage the firmware and probe first, and the
+        flavor's playbook would then find nothing to do."""
+        self.assertIs(self._step("fleet")["with"]["gpu"], False)
 
     def test_it_runs_on_main_daily_by_hand_and_on_its_own_pull_requests(self):
         on = self.flow[True]
@@ -1000,17 +1032,15 @@ class TheLane(unittest.TestCase):
         image = self.flow["jobs"]["xio"]["container"]["image"]
         self.assertEqual(image, FleetXml.parse(FLEET).qemu_ref)
 
-    def test_it_joins_the_network_of_the_stack_it_started(self):
-        self.assertEqual(self.flow["env"]["STACK_DIR"].rsplit("/", 1)[1], "xio")
-        self.assertIn("docker network connect xio_fleet", self.text)
-
-    def test_the_collections_are_installed_as_the_user_the_playbook_runs_as(self):
-        by_name = {s.get("name"): s for s in self.steps}
-        for name in ("Install collections",
-                     "Build rocm-xio in the guest and run its tests"):
-            run = by_name[name]["run"]
-            self.assertIn('setpriv --reuid "$CIUSER_UID"', run)
-            self.assertIn('HOME="$CIUSER_HOME"', run)
+    def test_the_report_is_read_from_the_stack_the_action_made(self):
+        """<work-dir>/stacks/<stack-name>, and the action joins this
+        container to that stack's network itself."""
+        name = self._step("fleet")["with"]["stack-name"]
+        self.assertEqual(self.flow["env"]["STACK_DIR"],
+                         f"/var/lib/qemu-tool/stacks/{name}")
+        for moved in ("work-dir", "stack-dir", "in-network"):
+            self.assertNotIn(moved, self._step("fleet")["with"])
+        self.assertNotIn("docker network connect", self.text)
 
     def test_a_failed_test_still_uploads_and_still_fails_the_job(self):
         test = next(s for s in self.steps if s.get("id") == "xio-test")
@@ -1020,9 +1050,9 @@ class TheLane(unittest.TestCase):
         self.assertEqual(last["if"], "always()")
         self.assertIn("steps.xio-test.outcome", last["run"])
         self.assertIn("exit 1", last["run"])
-        down = self.steps[-2]
-        self.assertEqual(down["if"], "always()")
-        self.assertIn("quick-start down", down["run"])
+        # The action's post step takes the stack down, after the upload.
+        for step in self.steps:
+            self.assertNotEqual(step.get("with", {}).get("teardown"), "never")
 
     def test_the_readme_has_its_badge(self):
         readme = (REPO / "README.md").read_text()
