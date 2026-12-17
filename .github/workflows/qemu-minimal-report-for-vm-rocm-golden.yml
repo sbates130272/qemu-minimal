@@ -107,7 +107,7 @@ jobs:
     # below ask Prometheus, Loki and Alloy.
     - name: Fetch the guest image and bring the stack up
       id: fleet
-      uses: sbates130272/qemu-tool-action@v2
+      uses: sbates130272/qemu-tool-action@v2.5.0
       with:
         qemu-tool-source: ./qemu
         flavor: default
@@ -124,7 +124,7 @@ jobs:
     # The playbooks are this checkout's, with its collections installed for
     # uid 1000.
     - name: Configure the guests and run the functional tests
-      uses: sbates130272/qemu-tool-action@v2
+      uses: sbates130272/qemu-tool-action@v2.5.0
       with:
         operation: test
 

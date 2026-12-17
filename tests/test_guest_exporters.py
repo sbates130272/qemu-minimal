@@ -406,7 +406,7 @@ class Lane(unittest.TestCase):
         self.steps = yaml.safe_load(self.text)["jobs"]["benchmark"]["steps"]
         self.names = [step.get("name") for step in self.steps]
 
-    ACTION = "sbates130272/qemu-tool-action@v2"
+    ACTION = "sbates130272/qemu-tool-action@v2.5.0"
 
     def _flow(self):
         return yaml.safe_load(self.text)
