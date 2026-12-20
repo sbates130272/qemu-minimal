@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="100%" role="img" aria-label="NVMe-oF RDMA trend">
 <rect x="0.5" y="0.5" width="559" height="249" rx="10" fill="none" stroke="#7a859455"/>
 <text x="16" y="26" fill="#20a39e" font-family="system-ui,sans-serif" font-size="15" font-weight="700">NVMe-oF RDMA</text>
-<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 80.4 MB/s</text>
+<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 85.7 MB/s</text>
 <line x1="92" y1="216.0" x2="544" y2="216.0" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="220.0" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">0</text>
 <line x1="92" y1="137.3" x2="544" y2="137.3" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="141.3" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">59.5 MB/s</text>
 <line x1="92" y1="58.6" x2="544" y2="58.6" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="62.6" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">119 MB/s</text>
-<line x1="92" y1="121.6" x2="544" y2="121.6" stroke="#20a39e" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
-<line x1="491.5" y1="46" x2="491.5" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="451.6" y1="46" x2="451.6" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="371.7" y1="46" x2="371.7" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<polyline fill="none" stroke="#20a39e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,99.9 108.0,139.1 110.1,173.0 126.9,176.4 146.7,62.6 170.6,143.6 171.3,129.4 195.7,149.1 197.6,123.9 209.1,129.6 221.4,122.6 231.3,113.2 245.2,63.9 246.9,121.6 249.2,136.2 250.0,119.3 267.1,199.1 286.7,82.4 347.0,147.0 348.2,131.1 352.1,201.4 373.8,91.1 389.2,165.7 393.7,128.2 412.6,131.3 432.1,99.9 456.8,123.4 470.0,103.3 471.3,148.7 475.2,164.0 485.8,127.5 487.9,185.0 488.5,203.2 490.3,135.7 504.9,196.8 506.0,58.6 506.6,181.1 507.9,196.6 510.0,78.4 524.6,93.4 544.0,109.7"/>
-<circle cx="544.0" cy="109.7" r="4.5" fill="#20a39e"/>
+<line x1="92" y1="131.8" x2="544" y2="131.8" stroke="#20a39e" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
+<line x1="474.5" y1="46" x2="474.5" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="436.3" y1="46" x2="436.3" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="359.8" y1="46" x2="359.8" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<polyline fill="none" stroke="#20a39e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,99.9 107.3,139.1 109.4,173.0 125.4,176.4 144.4,62.6 167.3,143.6 167.9,129.4 191.3,149.1 193.1,123.9 204.1,129.6 215.9,122.6 225.4,113.2 238.7,63.9 240.3,121.6 242.5,136.2 243.3,119.3 259.6,199.1 278.4,82.4 336.1,147.0 337.3,131.1 341.0,201.4 361.8,91.1 376.5,165.7 380.8,128.2 399.0,131.3 417.7,99.9 441.3,123.4 454.0,103.3 455.2,148.7 458.9,164.0 469.1,127.5 471.0,185.0 471.7,203.2 473.3,135.7 487.3,196.8 488.4,58.6 489.0,181.1 490.2,196.6 492.2,78.4 506.2,93.4 524.8,109.7 544.0,102.6"/>
+<circle cx="544.0" cy="102.6" r="4.5" fill="#20a39e"/>
 <text x="92" y="238" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-26</text>
-<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">41 readings</text>
-<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-19</text>
+<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">42 readings</text>
+<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-20</text>
 </svg>
