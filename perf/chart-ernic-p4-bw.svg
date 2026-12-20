@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="100%" role="img" aria-label="ernic P4 FP8 BW trend">
 <rect x="0.5" y="0.5" width="559" height="249" rx="10" fill="none" stroke="#7a859455"/>
 <text x="16" y="26" fill="#ed6b21" font-family="system-ui,sans-serif" font-size="15" font-weight="700">ernic P4 FP8 BW</text>
-<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 126.3 MB/s</text>
+<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 103.7 MB/s</text>
 <line x1="92" y1="216.0" x2="544" y2="216.0" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="220.0" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">0</text>
 <line x1="92" y1="137.3" x2="544" y2="137.3" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="141.3" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">73.5 MB/s</text>
 <line x1="92" y1="58.6" x2="544" y2="58.6" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="62.6" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">147 MB/s</text>
-<line x1="92" y1="84.7" x2="544" y2="84.7" stroke="#ed6b21" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
-<line x1="507.2" y1="46" x2="507.2" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="478.7" y1="46" x2="478.7" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="421.8" y1="46" x2="421.8" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="92" y1="86.1" x2="544" y2="86.1" stroke="#ed6b21" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
+<line x1="494.4" y1="46" x2="494.4" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="466.8" y1="46" x2="466.8" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="411.6" y1="46" x2="411.6" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
 <line x1="94.1" y1="46" x2="94.1" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<polyline fill="none" stroke="#ed6b21" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,130.0 93.4,89.2 93.7,151.7 104.3,130.7 108.0,149.4 118.6,68.0 120.7,78.0 121.4,127.7 121.8,150.4 131.5,73.4 132.3,84.0 132.6,154.0 146.4,149.7 160.7,150.2 176.3,130.5 177.3,74.5 179.7,93.6 191.2,136.7 204.9,153.7 218.9,128.9 219.7,148.4 221.8,137.1 233.0,75.2 235.0,150.6 246.5,129.8 260.8,126.6 277.5,127.7 278.7,148.5 294.2,150.9 296.1,130.5 296.9,122.8 305.6,148.5 313.7,128.7 321.6,159.2 331.5,129.4 332.1,154.0 334.2,72.3 334.9,132.5 346.3,80.5 360.6,152.0 377.6,150.5 391.0,79.1 393.5,150.6 401.2,148.7 404.0,149.8 404.8,85.5 422.5,126.4 434.2,137.9 436.7,59.8 450.1,77.6 464.2,74.8 481.5,148.4 491.4,135.6 492.7,65.8 495.1,142.2 503.1,65.6 504.1,148.1 504.8,58.6 506.2,62.3 516.2,130.3 518.4,73.5 518.7,122.9 519.5,76.2 520.4,71.1 530.2,79.8 544.0,80.7"/>
-<circle cx="544.0" cy="80.7" r="4.5" fill="#ed6b21"/>
+<polyline fill="none" stroke="#ed6b21" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,130.0 93.3,89.2 93.7,151.7 103.9,130.7 107.5,149.4 117.8,68.0 119.8,78.0 120.4,127.7 120.9,150.4 130.2,73.4 131.1,84.0 131.4,154.0 144.7,149.7 158.5,150.2 173.7,130.5 174.7,74.5 177.0,93.6 188.1,136.7 201.4,153.7 215.0,128.9 215.8,148.4 217.8,137.1 228.6,75.2 230.6,150.6 241.8,129.8 255.6,126.6 271.8,127.7 272.9,148.5 287.9,150.9 289.8,130.5 290.5,122.8 299.0,148.5 306.9,128.7 314.5,159.2 324.1,129.4 324.6,154.0 326.8,72.3 327.4,132.5 338.5,80.5 352.3,152.0 368.8,150.5 381.8,79.1 384.2,150.6 391.6,148.7 394.4,149.8 395.1,85.5 412.3,126.4 423.6,137.9 426.1,59.8 439.1,77.6 452.8,74.8 469.4,148.4 479.1,135.6 480.4,65.8 482.7,142.2 490.4,65.6 491.4,148.1 492.1,58.6 493.4,62.3 503.1,130.3 505.3,73.5 505.5,122.9 506.3,76.2 507.1,71.1 516.7,79.8 530.1,80.7 544.0,104.9"/>
+<circle cx="544.0" cy="104.9" r="4.5" fill="#ed6b21"/>
 <text x="92" y="238" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-17</text>
-<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">66 readings</text>
-<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-19</text>
+<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">67 readings</text>
+<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-20</text>
 </svg>
