@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "ernic P4 FP8 BW",
-  "message": "103.7 MB/s (-14%)",
-  "color": "yellow"
+  "message": "91.3 MB/s (-27%)",
+  "color": "red"
 }
