@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "NVMe-oF in NIC",
-  "message": "128 MB/s (-4%)",
+  "message": "277 MB/s (+85%)",
   "color": "brightgreen"
 }
