@@ -103,9 +103,9 @@ class Mapping(unittest.TestCase):
         """
         named = FleetConfig(qemu_tool_src="/var/lib/qemu-tool/src/")
         self.assertEqual(compose.tool_package(named),
-                         "/var/lib/qemu-tool/src/qemu/qemu-tool")
+                         "/var/lib/qemu-tool/src/qemu/qemu_tool")
         self.assertEqual(compose.tool_package(FleetConfig(qemu_tool_src="../..")),
-                         "../../qemu/qemu-tool")
+                         "../../qemu/qemu_tool")
         self.assertEqual(compose.tool_package(FleetConfig()),
                          compose.tool_package())
 

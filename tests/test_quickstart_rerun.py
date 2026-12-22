@@ -115,7 +115,7 @@ class OnlyTheNamedKey(unittest.TestCase):
                              "-o Mine=1")
 
     def test_the_summary_prints_a_command_that_works_with_a_full_agent(self):
-        source = (REPO / "qemu/qemu-tool/quick_start.py").read_text()
+        source = (REPO / "qemu/qemu_tool/quick_start.py").read_text()
         self.assertIn('ssh -o IdentitiesOnly=yes -i {state.key}', source)
 
     def test_a_bake_restricts_ssh_only_when_it_names_a_key(self):

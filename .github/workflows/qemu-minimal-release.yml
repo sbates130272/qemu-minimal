@@ -34,9 +34,9 @@ jobs:
           TAG_VERSION="${GITHUB_REF_NAME#v}"
           PY_VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' qemu/pyproject.toml | head -1)
           DEB_VERSION=$(sed -n '1s/^[^ ]* (\([^)]*\)).*/\1/p' qemu/debian/changelog)
-          MAN_VERSION=$(sed -n '1s/^\.TH QEMU\\-TOOL 1 "[^"]*" "qemu-tool \([^"]*\)".*/\1/p' qemu/qemu-tool/man/qemu-tool.1)
+          MAN_VERSION=$(sed -n '1s/^\.TH QEMU\\-TOOL 1 "[^"]*" "qemu-tool \([^"]*\)".*/\1/p' qemu/qemu_tool/man/qemu-tool.1)
 
-          PKG_VERSION=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' qemu/qemu-tool/_version.py)
+          PKG_VERSION=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' qemu/qemu_tool/_version.py)
 
           echo "tag:              ${TAG_VERSION}"
           echo "pyproject.toml:   ${PY_VERSION}"
@@ -54,11 +54,11 @@ jobs:
             rc=1
           fi
           if [ "${TAG_VERSION}" != "${MAN_VERSION}" ]; then
-            echo "::error::tag ${GITHUB_REF_NAME} does not match qemu/qemu-tool/man/qemu-tool.1 '${MAN_VERSION}'"
+            echo "::error::tag ${GITHUB_REF_NAME} does not match qemu/qemu_tool/man/qemu-tool.1 '${MAN_VERSION}'"
             rc=1
           fi
           if [ "${TAG_VERSION}" != "${PKG_VERSION}" ]; then
-            echo "::error::tag ${GITHUB_REF_NAME} does not match qemu/qemu-tool/_version.py '${PKG_VERSION}'"
+            echo "::error::tag ${GITHUB_REF_NAME} does not match qemu/qemu_tool/_version.py '${PKG_VERSION}'"
             rc=1
           fi
           if ! grep -q "^## \[${GITHUB_REF_NAME}\] - " CHANGELOG.md; then

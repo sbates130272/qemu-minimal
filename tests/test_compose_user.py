@@ -560,7 +560,7 @@ class TestDataDirs(unittest.TestCase):
     def test_quick_start_makes_it_too(self):
         """quick-start builds its own `docker compose` command and never
         goes through compose.run, so it has to make the call itself."""
-        source = (REPO_ROOT / "qemu/qemu-tool/quick_start.py").read_text()
+        source = (REPO_ROOT / "qemu/qemu_tool/quick_start.py").read_text()
         body = source.split("def generate_stack(", 1)[1].split("\ndef ", 1)[0]
         self.assertLess(body.index("gen_compose_run("),
                         body.index("_precreate_data_dirs(state.stack_dir)"))

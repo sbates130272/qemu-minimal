@@ -708,7 +708,7 @@ Each of these is described in full under Changed.
     real path.
   - The Pages workflow installs `mkdocstrings[python]` and `ruff` beside
     `mkdocs-material`, and now also runs on a push to main that changes a
-    Python source under `qemu/qemu-tool/` or anything under `.mkdocs/`.
+    Python source under `qemu/qemu_tool/` or anything under `.mkdocs/`.
   - The folded source is on the pages and not in the site search: two
     templates under `.mkdocs/templates/` wrap it in an element the search
     plugin skips. With the source indexed, the search index is 509 kB,
@@ -4438,7 +4438,7 @@ elements, or a guest you log in to with your own `~/.ssh/id_rsa`.
   mapped into the wheel in place for the same reason they are: the files are
   referenced by path from CI and the docs, so there is one copy and no
   working-directory churn. They are data, not Python, so they do not belong
-  under `qemu/qemu-tool/`.
+  under `qemu/qemu_tool/`.
 
 - **One golden fleet settings file plus committed overlays**, replacing
   `qemu/env.scale-out{,-ci,-mi100,-strix}`. The four were full copies of each

@@ -1,0 +1,89 @@
+name: qemu-minimal - Ansible Playbook Test - vm-rocm-golden
+
+# vm-rocm-golden: combined image, boot as one guest of the default fleet,
+# verify both the ernic NIC and the GPU.
+
+# This lane was parked carrying two failures. The ernic DKMS failure against
+# the guest's 7.0.0-31-generic kernel is fixed -- rocm_ernic_setup installs the
+# pinned mainline kernel, and the ionic lane has been green since b501f18. The
+# parking note also cited a rocjitsu amdgpu-probe hang burning ~50 minutes per
+# run, but the last run (35783675534) failed in 12 minutes inside the playbook
+# step, so whatever remains is not that hang. The PR trigger is restored on
+# that basis; if a ~50m hang reappears, bound the probe step with a
+# timeout-minutes and a dmesg dump rather than parking the lane again.
+#
+# Not a required check -- it is the slowest lane here and fires on any
+# ansible/playbooks/roles change.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    # 'qemu/qemu_tool/**' and 'qemu/pyproject.toml' are deliberately absent:
+    # this lane tests the playbook, not the tool that runs it. gen_vm.py is
+    # the exception: it turns the package manifest below into cloud-config,
+    # and getting that wrong hangs this bake.
+    paths:
+      - 'ansible/playbooks/vm-rocm-golden.yml'
+      # It imports vm-basic.yml and reads vars/, and every role it uses lives
+      # under roles/, so a change to any of them changes this guest.
+      - 'ansible/playbooks/vm-basic.yml'
+      - 'ansible/playbooks/vars/**'
+      - 'ansible/playbooks/roles/**'
+      - 'ansible/requirements.yml'
+      - 'ansible/playbooks/templates/**'
+      - 'qemu/checks/rocm-golden.sh'
+      - 'qemu/packages.d/rocm-golden.txt'
+      - 'qemu/qemu_tool/gen_vm.py'
+      - 'qemu/stacks/rocm-golden.xml'
+      - '.github/actions/setup-vm-job/action.yml'
+      - '.github/actions/report-image-size/action.yml'
+      # The compiler cache of the bake: how it is named, restored and saved.
+      - '.github/actions/bake-ccache-restore/action.yml'
+      - '.github/actions/bake-ccache-save/action.yml'
+      - '.github/workflows/qemu-minimal-ansible-playbook-test-vm-rocm-golden.yml'
+
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ERNIC_IMAGE: ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-ernic:20261209.gf1eefd7-ernic.2bf1d19-vfu.9d0916c
+  ROCJITSU_IMAGE: ghcr.io/sbates130272/batesste-ci-images-ubuntu-rocm-rocjitsu:20261209.gf1eefd7-rocjitsu.c1beef0
+  QEMU_IMAGE: ghcr.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c
+  VM_IMAGES_DIR: /var/lib/qemu-tool/images
+  # The fleet names its guests <vm-name-prefix>-N, so the bake takes the name
+  # of guest 1 and the stack boots the overlay the bake made.
+  VM_PREFIX: rocm-golden-test
+  VM_NAME: rocm-golden-test-1
+  # Under the shared mount, like the images. The compose project is t
+  # The compose project is the same one the qemu container uses; the host
+  # docker daemon resolves bind-mounts, not the container's filesystem.
+  STACK_DIR: /var/lib/qemu-tool/images/rocm-golden-test-stack
+  # The qemu container's /var/lib/qemu-tool is bind-mounted from the host at
+  # the same path so the qcow2 this job generates is the same file the sibling
+  # qemu container opens.
+  QEMU_TOOL_IMAGES_DIR: /var/lib/qemu-tool/images
+
+jobs:
+  test-vm-rocm-golden:
+    name: Ansible Playbook Test - vm-rocm-golden
+    strategy:
+      matrix:
+        release:
+          - noble
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container:
+      image: ghcr.io/sbates130272/batesste-ci-images-ubuntu-qemu-libvfio-user-peer-mmio:20261209.gf1eefd7-qemu.9ff9d82-vfu.9d0916c
+      # /var/lib/qemu-tool is bind-mounted from the host at the same path so the
+      # qcow2 this job generates is the same file the sibling qemu container opens:
+      # compose bind-mounts are resolved by the host docker daemon, not in this
+      # container's filesystem.
+      options: >-
+        --device /dev/kvm
+

@@ -52,7 +52,7 @@ hooks:
 # The Python API pages (docs/api/) are built from the docstrings of the
 # qemu_tool package by mkdocstrings. Nothing they show is committed.
 #
-# The package's directory is qemu/qemu-tool, with a hyphen, and is imported as
+# The package's directory is qemu/qemu_tool, with an underscore, and is imported as
 # qemu_tool only through package-dir in qemu/pyproject.toml. griffe reads
 # source files and finds a package by its directory name, so .mkdocs/qemu_tool
 # is a symlink to that directory and `paths` names .mkdocs: the build reads
@@ -95,7 +95,7 @@ nav:
       - quick-start/index.md
       - Fresh Ubuntu Host: quick-start/install.md
       - Helios Tray: quick-start/helios.md
-  # Built from qemu/qemu-tool/man/qemu-tool.1 by .mkdocs/man_guide.py. The
+  # Built from qemu/qemu_tool/man/qemu-tool.1 by .mkdocs/man_guide.py. The
   # pages, their titles and their grouping are SECTIONS and NAV there; a
   # test holds the two equal.
   - User Guide:

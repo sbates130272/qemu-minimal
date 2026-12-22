@@ -1,7 +1,7 @@
 name: qemu-minimal - Publish Pages
 
 # The only workflow that writes the site: the repository's own docs/, the
-# Python API pages mkdocstrings builds from qemu/qemu-tool/, a performance
+# Python API pages mkdocstrings builds from qemu/qemu_tool/, a performance
 # page built from the numbers the benchmark jobs upload, and a Reports
 # section built from the markdown the report lanes upload.
 #
@@ -47,9 +47,9 @@ on:
       # The Python API pages are built from the package's docstrings, through
       # the griffe extension and the symlink in .mkdocs/.
       - '.mkdocs/**'
-      - 'qemu/qemu-tool/**.py'
+      - 'qemu/qemu_tool/**.py'
       # The user guide is built from the man page by .mkdocs/man_guide.py.
-      - 'qemu/qemu-tool/man/**'
+      - 'qemu/qemu_tool/man/**'
       - 'scripts/render-site-perf.py'
       - 'scripts/render-site-reports.py'
   workflow_dispatch:
@@ -91,7 +91,7 @@ jobs:
           python-version: "3.12"
 
       # mkdocstrings builds the Python API pages from the docstrings under
-      # qemu/qemu-tool/. It reads the source files and imports nothing, so
+      # qemu/qemu_tool/. It reads the source files and imports nothing, so
       # qemu-tool itself is not installed. ruff is there only to wrap long
       # signatures on those pages; without it they are one line each.
       - name: Install MkDocs Material and mkdocstrings

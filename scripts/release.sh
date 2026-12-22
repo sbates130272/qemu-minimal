@@ -36,8 +36,8 @@ cd "${ROOT}"
 PYPROJECT=qemu/pyproject.toml
 DEB_CHANGELOG=qemu/debian/changelog
 CHANGELOG=CHANGELOG.md
-MAN_PAGE=qemu/qemu-tool/man/qemu-tool.1
-VERSION_PY=qemu/qemu-tool/_version.py
+MAN_PAGE=qemu/qemu_tool/man/qemu-tool.1
+VERSION_PY=qemu/qemu_tool/_version.py
 TAG="v${VERSION}"
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD)

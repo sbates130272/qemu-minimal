@@ -1,6 +1,6 @@
 """The site's user guide, built from the man page when the site is built.
 
-`qemu/qemu-tool/man/qemu-tool.1` is the one complete description of the
+`qemu/qemu_tool/man/qemu-tool.1` is the one complete description of the
 command: every subcommand, every option, the settings file, the environment.
 This MkDocs hook turns it into the pages under `guide/`, one for each `.SH`
 section, so the guide cannot say something the man page does not. Nothing it
@@ -18,7 +18,7 @@ import posixpath
 import re
 from pathlib import Path
 
-MAN_PAGE = Path(__file__).resolve().parent.parent / "qemu" / "qemu-tool" / "man" / "qemu-tool.1"
+MAN_PAGE = Path(__file__).resolve().parent.parent / "qemu" / "qemu_tool" / "man" / "qemu-tool.1"
 
 # .SH title -> (page under guide/, the page's title). The order here, with
 # NAV below, is the guide's navigation in .mkdocs.yml; a test holds them

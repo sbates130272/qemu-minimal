@@ -14,7 +14,7 @@ fenced code block, and a block indented by four spaces after a blank line.
 The path under "Source code in". griffe finds the package through the
 symlink .mkdocs/qemu_tool, so it would name every file as
 .mkdocs/qemu_tool/<module>.py. Each module's path is resolved, so the page
-names the file a reader can open: qemu/qemu-tool/<module>.py.
+names the file a reader can open: qemu/qemu_tool/<module>.py.
 
 Loaded from .mkdocs.yml (plugins > mkdocstrings > handlers > python >
 options > extensions). tests/test_api_docs.py runs `escape()` and

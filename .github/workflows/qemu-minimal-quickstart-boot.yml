@@ -50,7 +50,7 @@ on:
     branches:
       - main
     paths:
-      - 'qemu/qemu-tool/**'
+      - 'qemu/qemu_tool/**'
       - 'qemu/stacks/rocm-golden.xml'
       - 'qemu/compose/rocm-golden/**'
       - 'scripts/check-guest-cpu.sh'

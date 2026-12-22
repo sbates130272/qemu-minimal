@@ -21,7 +21,7 @@ What each page shows for a module:
   helpers, and for those the source is the reference.
 
 The package's source is the directory
-[`qemu/qemu-tool/`](https://github.com/sbates130272/qemu-minimal/tree/main/qemu/qemu-tool),
+[`qemu/qemu_tool/`](https://github.com/sbates130272/qemu-minimal/tree/main/qemu/qemu_tool),
 with a hyphen. It is imported as `qemu_tool`, with an underscore, through
 `package-dir` in `qemu/pyproject.toml`.
 

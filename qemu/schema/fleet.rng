@@ -3,7 +3,7 @@
   RELAX NG schema for qemu-tool fleet XML, namespace http://qemu-tool/fleet/1.0.
 
   GENERATED. Do not edit: this is what the fleet-schema subcommand
-  of qemu-tool writes from the tables in qemu/qemu-tool/fleet_xml.py.
+  of qemu-tool writes from the tables in qemu/qemu_tool/fleet_xml.py.
   Change the tables and write it again.
 
   The parser is the authority. This schema never rejects a file the

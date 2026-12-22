@@ -241,7 +241,7 @@ class NoJmespath(unittest.TestCase):
     again without anybody noticing."""
 
     def test_gen_vm_does_not_look_for_it(self):
-        text = (REPO / "qemu/qemu-tool/gen_vm.py").read_text()
+        text = (REPO / "qemu/qemu_tool/gen_vm.py").read_text()
         self.assertNotIn("jmespath", text)
 
     def test_no_playbook_or_role_uses_the_filter_that_needs_it(self):

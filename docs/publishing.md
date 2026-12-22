@@ -7,7 +7,7 @@ title: How This Site is Built
 The published site is built from four sources:
 
 1. Repository-owned Pages content under `docs/`.
-2. The docstrings of the `qemu_tool` package under `qemu/qemu-tool/`, which
+2. The docstrings of the `qemu_tool` package under `qemu/qemu_tool/`, which
    mkdocstrings turns into the [Python API](api/index.md) pages during the
    build. `docs/api/` holds only the list of modules for each page.
 3. The latest unexpired `perf-*` artifacts uploaded by the benchmark jobs.
@@ -27,7 +27,7 @@ Python API pages, `assets/_mkdocstrings.css`. `mkdocs build` does not write
 the file.
 
 A push to `main` that changes `docs/`, `.mkdocs.yml`, `.mkdocs/` or a Python
-source under `qemu/qemu-tool/` runs the workflow as well, since each of
+source under `qemu/qemu_tool/` runs the workflow as well, since each of
 those changes a page.
 
 Nothing is published from a pull request. The `Gen Compose Check` workflow

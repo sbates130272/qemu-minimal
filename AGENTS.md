@@ -7,8 +7,8 @@ file up to date as infrastructure changes.
 
 ## Repository layout
 
-- `qemu/` — qemu-tool Python package (installed as a Debian package or via pipx); the sources are in `qemu/qemu-tool/`, imported as `qemu_tool`
-- `qemu/stacks/` — the fleet XML settings files, and the only settings files in the repo: `rocm-golden.xml`, `helios-tray.xml`, `mi355x-server.xml`, `xio.xml`, `storage.xml`. It is a sibling of `qemu/compose/` and `qemu/packages.d/` and is mapped in place by `package-dir`, for the same reason they are: these are data the wheel ships, not Python source, so they do not belong under `qemu/qemu-tool/`
+- `qemu/` — qemu-tool Python package (installed as a Debian package or via pipx); the sources are in `qemu/qemu_tool/`, imported as `qemu_tool`
+- `qemu/stacks/` — the fleet XML settings files, and the only settings files in the repo: `rocm-golden.xml`, `helios-tray.xml`, `mi355x-server.xml`, `xio.xml`, `storage.xml`. It is a sibling of `qemu/compose/` and `qemu/packages.d/` and is mapped in place by `package-dir`, for the same reason they are: these are data the wheel ships, not Python source, so they do not belong under `qemu/qemu_tool/`
 - `qemu/compose/` — exactly five stacks, each **generated** by `qemu-tool gen-compose` from the fleet file of the same name; do not hand-edit one. `--profile metrics` adds Prometheus+Grafana to any of them
   - `rocm-golden/` — the default stack: two guests from the published rocm-golden qcow2, each with a GPU, an NVMe, an ernic with P4 in guest scope and an SDXI device. The stack `qemu-tool compose` runs when given no `--stack`, and the one `quick-start` renders
   - `helios-tray/` — one VM with 4 GPUs, 8 ernics and an SDXI device; the stack behind `quick-start --flavor helios`
@@ -16,10 +16,10 @@ file up to date as infrastructure changes.
   - `storage/` — two guests that are not alike: a GPU client with a GPU, SDXI, one NVMe and three ernics (the mesh, an S3-over-RDMA store, an NVMe-oF target with a block and a KV namespace), and a storage server with one ernic, SDXI, no GPU and 24 NVMe drives of 8 TiB. The stack behind `quick-start --flavor storage`, and the only shipped fleet whose `<devices>` entries carry a `vm` attribute. See "The storage stack"
   - `xio/` — the rocm-xio development guest: one VM with 2 GPUs, two ernics (one on the loopback backend, one serving NVMe-oF with a block and a KV namespace), an NVMe behind `pci-mmio-bridge` and an SPDK NVMe-KV controller. The stack behind `quick-start --flavor xio`, and the only shipped fleet with a `<devices>` block. See "The xio stack"
 - `qemu/bake/` — settings for published images that are not fleets, one overlay each on `qemu/stacks/rocm-golden.xml`. Today `rocm-golden-dma-buf.xml`: the second published image's name, repository and kernel, the kernel named by digest. No stack is rendered from it and nothing under it ships in the wheel or the `.deb`. See "Two images: rocm-golden and rocm-golden-dma-buf"
-- `qemu/qemu-tool/settings.py` — the one loader: fleet XML layers in, a `FleetConfig` (or `VMConfig` overrides) out. See "Settings" below
-- `qemu/schema/fleet.rng`, `qemu/schema/fleet.xsd` and `docs/fleet-xml.md` — the RELAX NG schema for fleet XML, the XSD 1.0 one and their reference page. All three are **generated** by `qemu-tool fleet-schema` (`qemu/qemu-tool/fleet_schema.py`) from the parser's tables; do not hand-edit any. See "The schema and the reference page"
-- `docs/api/` + `.mkdocs/`: the Python API pages of the site. `docs/api/*.md` name the modules; mkdocstrings builds the text from the docstrings under `qemu/qemu-tool/` when the site is built, and none of it is committed. `.mkdocs/qemu_tool` is a symlink to `../qemu/qemu-tool`, which is how the build finds a package whose directory has a hyphen, `.mkdocs/griffe_qemu_tool.py` is the griffe extension the build loads, and `.mkdocs/templates/` holds two mkdocstrings templates that keep source out of the site search. See "The published site"
-- `qemu/qemu-tool/quick_start.py` + `ansible/playbooks/vm-quickstart.yml` — the README's Quick Start, which is `qemu-tool quick-start`: two guests from the published qcow2, Prometheus, Grafana and log collection beside them, plus a GPU test and an inter-guest RDMA test. It runs `qemu/stacks/rocm-golden.xml` unless given `--xml` or `--flavor`; `--flavor default` is that fleet. The daily `report-for-vm-rocm-golden` lane runs *that subcommand*, not a copy of its steps. It replaced the shell script that used to live under `scripts/`, which is deleted; do not reintroduce a shell wrapper beside it. The guests are sized from the host by default (4 vCPU floor, 8 ceiling), and every prompt it asks takes its default answer when stdin is not a terminal, so CI needs no flag to stay non-interactive
+- `qemu/qemu_tool/settings.py` — the one loader: fleet XML layers in, a `FleetConfig` (or `VMConfig` overrides) out. See "Settings" below
+- `qemu/schema/fleet.rng`, `qemu/schema/fleet.xsd` and `docs/fleet-xml.md` — the RELAX NG schema for fleet XML, the XSD 1.0 one and their reference page. All three are **generated** by `qemu-tool fleet-schema` (`qemu/qemu_tool/fleet_schema.py`) from the parser's tables; do not hand-edit any. See "The schema and the reference page"
+- `docs/api/` + `.mkdocs/`: the Python API pages of the site. `docs/api/*.md` name the modules; mkdocstrings builds the text from the docstrings under `qemu/qemu_tool/` when the site is built, and none of it is committed. `.mkdocs/qemu_tool` is a symlink to `../qemu/qemu_tool`, which is how the build finds a package whose directory has a hyphen, `.mkdocs/griffe_qemu_tool.py` is the griffe extension the build loads, and `.mkdocs/templates/` holds two mkdocstrings templates that keep source out of the site search. See "The published site"
+- `qemu/qemu_tool/quick_start.py` + `ansible/playbooks/vm-quickstart.yml` — the README's Quick Start, which is `qemu-tool quick-start`: two guests from the published qcow2, Prometheus, Grafana and log collection beside them, plus a GPU test and an inter-guest RDMA test. It runs `qemu/stacks/rocm-golden.xml` unless given `--xml` or `--flavor`; `--flavor default` is that fleet. The daily `report-for-vm-rocm-golden` lane runs *that subcommand*, not a copy of its steps. It replaced the shell script that used to live under `scripts/`, which is deleted; do not reintroduce a shell wrapper beside it. The guests are sized from the host by default (4 vCPU floor, 8 ceiling), and every prompt it asks takes its default answer when stdin is not a terminal, so CI needs no flag to stay non-interactive
 - `images/` — git-ignored; older local guest images. Stacks use `/var/lib/qemu-tool/images`, see "VM images"
 - `ansible/playbooks/` — five playbooks and ten roles, and nothing else:
   - `vm-basic.yml` — a complete bake on its own, and the base of the golden
@@ -109,7 +109,7 @@ are not available inside the VM.
 **Fleet XML is the only settings format.** A file is one `<fleet>` element in
 the namespace `http://qemu-tool/fleet/1.0` with flat children, one per
 setting, and one child with structure, `<devices>` (see "The `<devices>`
-block" below); `qemu/qemu-tool/fleet_xml.py` parses it into a `FleetConfig`.
+block" below); `qemu/qemu_tool/fleet_xml.py` parses it into a `FleetConfig`.
 `--xml` is repeatable on every subcommand that reads settings and later files
 win element by element.
 
@@ -535,7 +535,7 @@ nothing here configures in the guest.
 
 **`qemu/schema/fleet.rng`, `qemu/schema/fleet.xsd` and `docs/fleet-xml.md`
 are generated, from the parser's tables, and committed.**
-`qemu/qemu-tool/fleet_schema.py` has `render_rng()`, `render_xsd()` and
+`qemu/qemu_tool/fleet_schema.py` has `render_rng()`, `render_xsd()` and
 `render_markdown()`; `qemu-tool fleet-schema --format rng|xsd|md [--output
 FILE]` prints any of them. After any change to a table in `fleet_xml.py`,
 from the checkout root:
@@ -876,7 +876,7 @@ What no longer exists, so do not reach for it or reintroduce it:
 - **No `fleet-to-env` subcommand**, and qemu-tool writes no temporary env file
   and passes `docker compose` no `--env-file`.
 
-`qemu/qemu-tool/settings.py` is the one loader. `settings.find()` resolves the
+`qemu/qemu_tool/settings.py` is the one loader. `settings.find()` resolves the
 layers, `load_fleet()` merges them into a `FleetConfig`, `vm_overrides()` maps
 that onto `VMConfig` fields for `gen-vm`/`run-vm`/`inspect`/`ssh`/`qcow`, and
 `bake_overrides()` does the same for `gen-vm --bake`.
@@ -1110,7 +1110,7 @@ invalid error, dev nvme0n1, sector 0 op 0x0:(READ) flags 0x4800 phys_seg 16 prio
   guest's hostname: a stack whose container installed qemu-tool from PyPI
   states no vendor, whatever this checkout does. PyPI serves 2.1.0 (asked
   2026-11-20), and neither it nor any earlier release has this:
-  `git show v2.1.0:qemu/qemu-tool/cli.py` has no `cpu-vendor`. See "The
+  `git show v2.1.0:qemu/qemu_tool/cli.py` has no `cpu-vendor`. See "The
   guest's hostname" for when a container installs from PyPI; that section
   says PyPI serves 2.0.0, which was the answer on 2026-11-18. And a stack
   rendered with any other vendor carries `--cpu-vendor=...` on each
@@ -1315,7 +1315,7 @@ on a guest was kept.
   leaves, so a daily run that carries the warning has hipFile figures at
   the slow rate.
 - `quickstart-boot` runs it on its one guest on every pull request that
-  touches `qemu/qemu-tool/**`. That lane boots and stops. On an AMD
+  touches `qemu/qemu_tool/**`. That lane boots and stops. On an AMD
   runner the step is green and its summary row says it showed nothing
   of this change.
 - `report-for-vm-rocm-golden` runs it on both guests after the
@@ -4389,7 +4389,7 @@ stack rendered from here on it is the tool that starts the stack.
   `qemu-tool compose` or set `QEMU_TOOL_PKG`.
 - **`compose.tool_package(cfg)`** is the value: the directory of the
   running package (`Path(__file__).resolve().parent`), or
-  `<qemu-tool-src>/qemu/qemu-tool` when the fleet names a checkout.
+  `<qemu-tool-src>/qemu/qemu_tool` when the fleet names a checkout.
   `interpolation_vars` now takes `None` and still returns `QEMU_TOOL_PKG`,
   so a rendered stack driven with no layers gets it. `down_all` needs
   nothing: the mount has a default and a teardown does not care.
@@ -8251,7 +8251,7 @@ another day; nothing was done to find out why.
 - `python3 -m qemu_tool` on this host resolves to the main checkout's
   package, not the worktree's, so the tool that ran was main's. The
   playbook, roles and guest check were the worktree's; nothing under
-  `qemu/qemu-tool/` is changed here.
+  `qemu/qemu_tool/` is changed here.
 - `quick-start` was given the image the way "ROCm 10.2 and amdgpu-dkms
   7.2.3" describes: a copy as `<prefix>-1-backing.qcow2`, two overlays
   made with `gen-vm --backing-file`, the bake's key linked into the key
@@ -9859,7 +9859,7 @@ rocm-golden-dma-buf" has the second one.
 `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets;
 batesste-ci-images pulls it and no longer builds guests. The workflow is
 `qemu-minimal-publish-qcow-rocm-golden.yml`, the pusher is `qemu-tool
-publish-qcow`, and the artifact format is in `qemu/qemu-tool/vm_artifact.py`,
+publish-qcow`, and the artifact format is in `qemu/qemu_tool/vm_artifact.py`,
 which `gen_vm.py` (the puller) reads too — keep it the only place those
 media types are spelled.
 
@@ -10081,7 +10081,7 @@ upload. Reports had been taken off the site; the owner asked for them back.
 
 **The user guide is the man page, built into pages when the site is
 built.** `.mkdocs/man_guide.py` is a MkDocs hook (`hooks:` in `.mkdocs.yml`):
-its `on_files` converts `qemu/qemu-tool/man/qemu-tool.1` and adds one page
+its `on_files` converts `qemu/qemu_tool/man/qemu-tool.1` and adds one page
 under `guide/` for each `.SH` section. Nothing it writes is committed, and
 the guide cannot say what the man page does not. It replaced the
 "Documentation" page, which described the site and not the tool; what that
@@ -10151,7 +10151,7 @@ page said about the tracked numbers is on the Publishing page.
   no accidental `][`, which mkdocs-autorefs would warn about under
   `--strict`.
 - publish-pages now also runs on a push that changes
-  `qemu/qemu-tool/man/**`.
+  `qemu/qemu_tool/man/**`.
 - **Built by hand on 2026-11-27**: `mkdocs build --strict` with the hook
   exits 0 and writes 23 guide pages. **Not seen in a browser by me**; the
   definition lists and nested lists were checked in the built HTML only as
@@ -10254,7 +10254,7 @@ page says so, and that these pages promise nothing about the code's
 interfaces.
 
 - **How the package is found: `.mkdocs/qemu_tool` is a symlink to
-  `../qemu/qemu-tool`**, and `.mkdocs.yml` gives mkdocstrings
+  `../qemu/qemu_tool`**, and `.mkdocs.yml` gives mkdocstrings
   `paths: [.mkdocs]`. griffe, which mkdocstrings reads Python with, parses
   source files and finds a package by its directory's name, and the
   directory is `qemu-tool`. Nothing is imported and qemu-tool is not
@@ -10263,7 +10263,7 @@ interfaces.
   ./qemu`. (Built again on 2026-11-20 in a scratch copy with the symlink
   and the `paths` line removed, one venv for each: both exit 0 under
   `--strict` with no warning; the first prints "Source code in
-  `qemu_tool/cli.py`" and the second `qemu/qemu-tool/cli.py`.) They were
+  `qemu_tool/cli.py`" and the second `qemu/qemu_tool/cli.py`.) They were
   not chosen because an install is a second copy of the
   truth: a non-editable one is stale after the next edit and names every
   file `qemu_tool/<module>.py`, a path the repository does not have, and an
@@ -10277,7 +10277,7 @@ interfaces.
   mkdocstrings renders a docstring as Markdown, and Markdown hands
   `<vm-count>` to the page as a tag, which a browser drops. And it
   resolves each module's path through the symlink, so "Source code in"
-  reads `qemu/qemu-tool/<module>.py`. The second sets griffe's private
+  reads `qemu/qemu_tool/<module>.py`. The second sets griffe's private
   `Module._filepath`, there being no public setter; if griffe renames it
   the pages print the symlink's path and nothing else changes. No source
   file is rewritten for either. The file also has `references()`, which
@@ -10297,7 +10297,7 @@ interfaces.
 - **Nothing is silenced.** The build is `--strict` and logs no warning;
   no griffe or mkdocs message is filtered.
 - **`tests/test_api_docs.py`** needs neither mkdocs nor griffe. It fails
-  when a module under `qemu/qemu-tool/` is on no page or on two, unless it
+  when a module under `qemu/qemu_tool/` is on no page or on two, unless it
   is in the test's `EXCLUDED` and in "Modules left out" on the index page
   with its reason (`__init__` and `__main__` today, which have no docstring
   and define no public class, function or constant; the test fails when
@@ -10334,7 +10334,7 @@ interfaces.
   table.**
 - **The workflow** installs `mkdocs-material 'mkdocstrings[python]' ruff`,
   unpinned as `mkdocs-material` already was, and its `push` filter now
-  includes `qemu/qemu-tool/**.py` and `.mkdocs/**`: a docstring changed on
+  includes `qemu/qemu_tool/**.py` and `.mkdocs/**`: a docstring changed on
   main is a changed page. `ruff` is there to wrap long signatures; without
   it mkdocstrings logs an INFO line, prints each signature on one line and
   the build still passes.

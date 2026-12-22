@@ -1,7 +1,7 @@
 """Tests for .mkdocs/man_guide.py: the site's user guide, built from the man page.
 
 The guide is not committed: a MkDocs hook converts
-qemu/qemu-tool/man/qemu-tool.1 when the site is built. These tests run the
+qemu/qemu_tool/man/qemu-tool.1 when the site is built. These tests run the
 converter on small pieces of man(7) source, where what comes out can be
 read, and on the real page, where the question is whether anything was
 lost: every section a page, every page in the navigation, no macro the
@@ -274,7 +274,7 @@ class TheManPage(unittest.TestCase):
     def test_the_site_is_republished_when_the_man_page_changes(self):
         flow = yaml.safe_load((REPO / ".github/workflows/"
                                "qemu-minimal-publish-pages.yml").read_text())
-        self.assertIn("qemu/qemu-tool/man/**", flow[True]["push"]["paths"])
+        self.assertIn("qemu/qemu_tool/man/**", flow[True]["push"]["paths"])
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -8,10 +8,14 @@ on:
     branches:
       - main
     paths:
-      - 'qemu/qemu-tool/**'
+      - 'qemu/qemu_tool/**'
       - 'qemu/pyproject.toml'
       - 'scripts/check-vm-devices.sh'
       - '.github/workflows/qemu-minimal-smoke-test-qemu-tool.yml'
+
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

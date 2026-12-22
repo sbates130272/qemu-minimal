@@ -68,6 +68,20 @@ runs:
           if grep -q '^ccache saw no compiler invocation' "$dir/stats.txt"; then
             echo "::warning::the bake's compiler cache saw no compiles: the ccache wrappers did not intercept the module builds"
           fi
+          # Cache hit/miss metrics
+          if [ -f "$dir/stats.txt" ]; then
+            total=$(grep -c 'compiler invocation' "$dir/stats.txt" 2>/dev/null || echo "0")
+            missed=$(grep 'missed' "$dir/stats.txt" | head -1 | grep -o '[0-9]*' || echo "0")
+            hit_rate=$(echo "scale=2; 100 - $(grep 'missed' "$dir/stats.txt" | head -1 | grep -o '[0-9]*') / $(grep 'compiler invocation' "$dir/stats.txt" | head -1 | grep -o '[0-9]*' || echo "1") * 100" | bc 2>/dev/null || echo "N/A")
+            {
+              echo '### Cache Hit/Miss Metrics'
+              echo '```'
+              echo "Total invocations: $total"
+              echo "Missed: $missed"
+              echo "Hit rate: ${hit_rate}%"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
         else
           echo "the bake did not get as far as reporting its compiler cache"
         fi

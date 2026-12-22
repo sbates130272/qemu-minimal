@@ -2285,7 +2285,7 @@ class Quickstart(unittest.TestCase):
         switch is off unless typed, and nothing types it: no workflow, no
         action and no script, so neither CI nor the daily lane runs a test
         that needs a guest image no fleet file pulls yet."""
-        source = (REPO / "qemu/qemu-tool/quick_start.py").read_text()
+        source = (REPO / "qemu/qemu_tool/quick_start.py").read_text()
         self.assertEqual(source.count("quickstart_rocm_rdma=true"), 1)
         self.assertRegex(
             source,
@@ -2293,7 +2293,7 @@ class Quickstart(unittest.TestCase):
             r'        cmd \+= \["-e", "quickstart_rocm_rdma=true"\]\n')
         # Off in the state, off in the entry point, off on the command line.
         self.assertEqual(source.count("rocm_rdma_test: bool = False"), 2)
-        cli = (REPO / "qemu/qemu-tool/cli.py").read_text()
+        cli = (REPO / "qemu/qemu_tool/cli.py").read_text()
         self.assertIn(
             '"--rocm-rdma-test", action="store_true", default=False', cli)
         self.assertNotIn("quickstart_rocm_rdma", cli)
@@ -2422,7 +2422,7 @@ class Quickstart(unittest.TestCase):
                       verdict["ansible.builtin.assert"]["success_msg"])
         # The same three, with the same words for what to expect, are what
         # quick-start offers.
-        source = (REPO / "qemu/qemu-tool/quick_start.py").read_text()
+        source = (REPO / "qemu/qemu_tool/quick_start.py").read_text()
         for mode in modes:
             self.assertIn(f'    "{mode}": ', source)
         self.assertEqual(v["quickstart_rocm_rdma_validation"], "staged")

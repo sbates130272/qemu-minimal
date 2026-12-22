@@ -1178,7 +1178,7 @@ class Generated(unittest.TestCase):
         self.assertEqual(len(fleet_schema.xsd_looser()), 3)
         # The same reading of the three hand-written files.
         for name in ("README.md", "CHANGELOG.md",
-                     "qemu/qemu-tool/man/qemu-tool.1"):
+                     "qemu/qemu_tool/man/qemu-tool.1"):
             with self.subTest(where=name):
                 text = self._words(
                     (REPO_ROOT / name).read_text(encoding="utf-8"))
@@ -2253,7 +2253,7 @@ class Counts(unittest.TestCase):
                       "element each", self.agents)
         self.assertIn(f"the format has lost {count} elements in all",
                       self.agents)
-        for name in ("README.md", "qemu/qemu-tool/man/qemu-tool.1"):
+        for name in ("README.md", "qemu/qemu_tool/man/qemu-tool.1"):
             with self.subTest(file=name):
                 self.assertIn(
                     f"{count.capitalize()} elements the format used to have",

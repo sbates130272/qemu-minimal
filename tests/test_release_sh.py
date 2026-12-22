@@ -23,7 +23,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RELEASE_SH = REPO_ROOT / "scripts" / "release.sh"
 STAMPED = ("qemu/pyproject.toml", "qemu/debian/changelog", "CHANGELOG.md",
-           "qemu/qemu-tool/man/qemu-tool.1", "qemu/qemu-tool/_version.py")
+           "qemu/qemu_tool/man/qemu-tool.1", "qemu/qemu_tool/_version.py")
 
 
 def _git(cwd, *args, check=True):

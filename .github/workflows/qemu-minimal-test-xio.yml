@@ -37,7 +37,7 @@ on:
       - 'ansible/playbooks/roles/rocm_xio_setup/**'
       - 'ansible/playbooks/roles/rocjitsu_setup/**'
       - 'ansible/requirements.yml'
-      - 'qemu/qemu-tool/**'
+      - 'qemu/qemu_tool/**'
       - 'qemu/pyproject.toml'
       - '.github/workflows/qemu-minimal-test-xio.yml'
   # On a pull request only when it changes what this lane alone tests: the
