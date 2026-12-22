@@ -20,8 +20,8 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-MAN = REPO_ROOT / "qemu" / "qemu-tool" / "man" / "qemu-tool.1"
-CLI = REPO_ROOT / "qemu" / "qemu-tool" / "cli.py"
+MAN = REPO_ROOT / "qemu" / "qemu_tool" / "man" / "qemu-tool.1"
+CLI = REPO_ROOT / "qemu" / "qemu_tool" / "cli.py"
 
 
 def _load_package():
@@ -31,7 +31,7 @@ def _load_package():
     # which is what the first version of this file did -- CI ran the suite
     # without installing qemu-tool, so the subprocess raised
     # FileNotFoundError and the check errored instead of running.
-    pkg = REPO_ROOT / "qemu" / "qemu-tool"
+    pkg = REPO_ROOT / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )

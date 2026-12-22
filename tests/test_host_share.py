@@ -38,7 +38,7 @@ NS = "http://qemu-tool/fleet/1.0"
 
 
 def _load_package():
-    pkg = REPO / "qemu" / "qemu-tool"
+    pkg = REPO / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )

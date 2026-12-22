@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).parent.parent
-PKG = REPO / "qemu" / "qemu-tool"
+PKG = REPO / "qemu" / "qemu_tool"
 MANIFESTS = REPO / "qemu" / "packages.d"
 
 spec = importlib.util.spec_from_file_location(

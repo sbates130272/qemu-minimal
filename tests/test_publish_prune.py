@@ -32,7 +32,7 @@ from unittest import mock
 import yaml
 
 REPO = Path(__file__).parent.parent
-PKG = REPO / "qemu" / "qemu-tool"
+PKG = REPO / "qemu" / "qemu_tool"
 
 spec = importlib.util.spec_from_file_location(
     "qemu_tool", PKG / "__init__.py", submodule_search_locations=[str(PKG)])
