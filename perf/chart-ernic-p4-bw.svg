@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="100%" role="img" aria-label="ernic P4 FP8 BW trend">
 <rect x="0.5" y="0.5" width="559" height="249" rx="10" fill="none" stroke="#7a859455"/>
 <text x="16" y="26" fill="#ed6b21" font-family="system-ui,sans-serif" font-size="15" font-weight="700">ernic P4 FP8 BW</text>
-<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 91.3 MB/s</text>
+<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 131.2 MB/s</text>
 <line x1="92" y1="216.0" x2="544" y2="216.0" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="220.0" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">0</text>
 <line x1="92" y1="137.3" x2="544" y2="137.3" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="141.3" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">73.5 MB/s</text>
 <line x1="92" y1="58.6" x2="544" y2="58.6" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="62.6" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">147 MB/s</text>
-<line x1="92" y1="82.5" x2="544" y2="82.5" stroke="#ed6b21" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
-<line x1="480.8" y1="46" x2="480.8" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="454.1" y1="46" x2="454.1" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="400.8" y1="46" x2="400.8" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="94.0" y1="46" x2="94.0" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<polyline fill="none" stroke="#ed6b21" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,130.0 93.3,89.2 93.6,151.7 103.5,130.7 107.0,149.4 116.9,68.0 118.8,78.0 119.5,127.7 119.9,150.4 129.0,73.4 129.8,84.0 130.0,154.0 142.9,149.7 156.3,150.2 170.9,130.5 171.9,74.5 174.1,93.6 184.9,136.7 197.7,153.7 210.9,128.9 211.6,148.4 213.6,137.1 224.0,75.2 225.9,150.6 236.7,129.8 250.1,126.6 265.7,127.7 266.8,148.5 281.3,150.9 283.1,130.5 283.8,122.8 292.0,148.5 299.6,128.7 307.0,159.2 316.3,129.4 316.8,154.0 318.8,72.3 319.4,132.5 330.2,80.5 343.5,152.0 359.4,150.5 372.0,79.1 374.3,150.6 381.5,148.7 384.1,149.8 384.9,85.5 401.5,126.4 412.4,137.9 414.8,59.8 427.3,77.6 440.6,74.8 456.7,148.4 466.0,135.6 467.2,65.8 469.5,142.2 476.9,65.6 477.9,148.1 478.6,58.6 479.9,62.3 489.2,130.3 491.3,73.5 491.5,122.9 492.3,76.2 493.1,71.1 502.4,79.8 515.2,80.7 528.7,104.9 544.0,118.2"/>
-<circle cx="544.0" cy="118.2" r="4.5" fill="#ed6b21"/>
+<line x1="92" y1="90.9" x2="544" y2="90.9" stroke="#ed6b21" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
+<line x1="470.6" y1="46" x2="470.6" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="444.6" y1="46" x2="444.6" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="392.7" y1="46" x2="392.7" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="93.9" y1="46" x2="93.9" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<polyline fill="none" stroke="#ed6b21" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,130.0 93.2,89.2 93.6,151.7 103.2,130.7 106.6,149.4 116.2,68.0 118.1,78.0 118.8,127.7 119.2,150.4 128.0,73.4 128.8,84.0 129.0,154.0 141.6,149.7 154.6,150.2 168.8,130.5 169.8,74.5 171.9,93.6 182.4,136.7 194.9,153.7 207.7,128.9 208.4,148.4 210.4,137.1 220.6,75.2 222.4,150.6 232.9,129.8 245.9,126.6 261.1,127.7 262.2,148.5 276.3,150.9 278.1,130.5 278.8,122.8 286.8,148.5 294.2,128.7 301.3,159.2 310.4,129.4 310.9,154.0 312.8,72.3 313.4,132.5 323.9,80.5 336.9,152.0 352.4,150.5 364.6,79.1 366.9,150.6 373.9,148.7 376.4,149.8 377.2,85.5 393.3,126.4 404.0,137.9 406.3,59.8 418.5,77.6 431.4,74.8 447.1,148.4 456.2,135.6 457.4,65.8 459.5,142.2 466.8,65.6 467.8,148.1 468.4,58.6 469.6,62.3 478.7,130.3 480.8,73.5 481.0,122.9 481.8,76.2 482.6,71.1 491.6,79.8 504.1,80.7 517.2,104.9 532.1,118.2 544.0,75.4"/>
+<circle cx="544.0" cy="75.4" r="4.5" fill="#ed6b21"/>
 <text x="92" y="238" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-17</text>
-<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">68 readings</text>
-<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-21</text>
+<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">69 readings</text>
+<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-22</text>
 </svg>
