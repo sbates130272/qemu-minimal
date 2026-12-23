@@ -4,7 +4,7 @@
 
   GENERATED. Do not edit: this is what the fleet-schema subcommand
   of qemu-tool writes, with its format option set to xsd, from the
-  tables in qemu/qemu-tool/fleet_xml.py. Change the tables and write
+  tables in qemu/qemu_tool/fleet_xml.py. Change the tables and write
   it again.
 
   The parser is the authority, and fleet.rng, the RELAX NG schema

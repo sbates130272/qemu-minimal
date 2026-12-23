@@ -35,7 +35,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load_package():
-    pkg = REPO_ROOT / "qemu" / "qemu-tool"
+    pkg = REPO_ROOT / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )
@@ -310,7 +310,7 @@ class TestFreshHost(unittest.TestCase):
             (root / "ansible" / "playbooks" / "vm-quickstart.yml").touch()
             (root / "qemu").mkdir()
             (root / "qemu" / "pyproject.toml").touch()
-            deep = root / "qemu" / "qemu-tool"
+            deep = root / "qemu" / "qemu_tool"
             deep.mkdir()
             self.assertEqual(cs.find_checkout(deep), root)
             self.assertIsNone(cs.find_checkout(root.parent))

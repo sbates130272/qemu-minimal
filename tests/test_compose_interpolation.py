@@ -22,7 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load_package():
-    pkg = REPO_ROOT / "qemu" / "qemu-tool"
+    pkg = REPO_ROOT / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )
@@ -103,9 +103,9 @@ class Mapping(unittest.TestCase):
         """
         named = FleetConfig(qemu_tool_src="/var/lib/qemu-tool/src/")
         self.assertEqual(compose.tool_package(named),
-                         "/var/lib/qemu-tool/src/qemu/qemu-tool")
+                         "/var/lib/qemu-tool/src/qemu/qemu_tool")
         self.assertEqual(compose.tool_package(FleetConfig(qemu_tool_src="../..")),
-                         "../../qemu/qemu-tool")
+                         "../../qemu/qemu_tool")
         self.assertEqual(compose.tool_package(FleetConfig()),
                          compose.tool_package())
 

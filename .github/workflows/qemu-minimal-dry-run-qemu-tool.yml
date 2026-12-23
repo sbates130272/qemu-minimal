@@ -6,11 +6,15 @@ on:
     branches:
       - main
     paths:
-      - 'qemu/qemu-tool/**'
+      - 'qemu/qemu_tool/**'
       - 'qemu/pyproject.toml'
       - 'qemu/compose/**'
       - 'qemu/stacks/**'
       - '.github/workflows/qemu-minimal-dry-run-qemu-tool.yml'
+
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

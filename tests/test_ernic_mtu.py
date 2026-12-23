@@ -36,7 +36,7 @@ UNIT = "systemd-udev-load-credentials.service"
 
 
 def _load_package():
-    pkg = REPO_ROOT / "qemu" / "qemu-tool"
+    pkg = REPO_ROOT / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )
@@ -272,7 +272,7 @@ class Documented(unittest.TestCase):
             self.assertIn(needle, flat)
 
     def test_the_man_page(self):
-        text = (REPO_ROOT / "qemu" / "qemu-tool" / "man"
+        text = (REPO_ROOT / "qemu" / "qemu_tool" / "man"
                 / "qemu-tool.1").read_text(encoding="utf-8")
         self.assertIn("<ernic\\-mtu>", text)
 

@@ -38,7 +38,7 @@ ENV_FILE = REPO_ROOT / "qemu" / "stacks" / "rocm-golden.xml"
 
 
 def _load_package():
-    pkg = REPO_ROOT / "qemu" / "qemu-tool"
+    pkg = REPO_ROOT / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )
@@ -442,7 +442,7 @@ class MovedGuestImageTest(unittest.TestCase):
         self.assertEqual(self._left(), self.files)
 
     def test_it_runs_before_the_keypair_is_replaced(self):
-        source = (REPO_ROOT / "qemu/qemu-tool/quick_start.py").read_text()
+        source = (REPO_ROOT / "qemu/qemu_tool/quick_start.py").read_text()
         body = source[source.index('if verb in ("all", "up"):'):]
         self.assertLess(body.index("retire_stale_overlays(state"),
                         body.index("fetch_key(state)"))
@@ -503,7 +503,7 @@ class ArtifactsDirTest(unittest.TestCase):
         self.assertTrue(qs._artifacts_dir(Path("stacks/a")).is_absolute())
 
     def test_run_takes_it_from_the_resolved_stack_directory(self):
-        source = (REPO_ROOT / "qemu/qemu-tool/quick_start.py").read_text()
+        source = (REPO_ROOT / "qemu/qemu_tool/quick_start.py").read_text()
         self.assertIn("artifacts=_artifacts_dir(resolved_stack_dir)", source)
         self.assertNotIn('Path(f"/var/tmp/quickstart-artifacts', source)
 

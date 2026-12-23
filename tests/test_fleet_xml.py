@@ -20,7 +20,7 @@ _DEFAULT_XML = REPO_ROOT / "qemu" / "stacks" / "rocm-golden.xml"
 
 
 def _load_package() -> None:
-    pkg = REPO_ROOT / "qemu" / "qemu-tool"
+    pkg = REPO_ROOT / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )
@@ -280,7 +280,7 @@ class SettingsTable(unittest.TestCase):
         attrs: set[str] = set()
         strings: set[str] = set()
         subscripts: set[str] = set()
-        package = REPO_ROOT / "qemu" / "qemu-tool"
+        package = REPO_ROOT / "qemu" / "qemu_tool"
         for path in sorted(package.glob("*.py")):
             if path.name in ("fleet_xml.py", "fleet_schema.py"):
                 continue
@@ -331,7 +331,7 @@ class SettingsTable(unittest.TestCase):
         import ast
 
         _attrs, _strings, subscripts = self._package_reads()
-        tree = ast.parse((REPO_ROOT / "qemu" / "qemu-tool"
+        tree = ast.parse((REPO_ROOT / "qemu" / "qemu_tool"
                           / "gen_compose.py").read_text(encoding="utf-8"))
         plan = next(node for node in tree.body
                     if isinstance(node, ast.FunctionDef)

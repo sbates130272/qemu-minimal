@@ -41,7 +41,7 @@ from pathlib import Path
 from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PKG = REPO_ROOT / "qemu" / "qemu-tool"
+PKG = REPO_ROOT / "qemu" / "qemu_tool"
 spec = importlib.util.spec_from_file_location(
     "qemu_tool", PKG / "__init__.py", submodule_search_locations=[str(PKG)])
 sys.modules.setdefault("qemu_tool", importlib.util.module_from_spec(spec))

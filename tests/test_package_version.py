@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-PACKAGE = REPO / "qemu" / "qemu-tool"
+PACKAGE = REPO / "qemu" / "qemu_tool"
 
 
 def pyproject_version() -> str:

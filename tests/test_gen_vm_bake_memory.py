@@ -20,7 +20,7 @@ FLEET = REPO_ROOT / "qemu" / "stacks" / "rocm-golden.xml"
 
 
 def _load_package():
-    pkg = REPO_ROOT / "qemu" / "qemu-tool"
+    pkg = REPO_ROOT / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )

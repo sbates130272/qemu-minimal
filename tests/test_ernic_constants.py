@@ -27,11 +27,11 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PLAYBOOKS = REPO_ROOT / "ansible" / "playbooks"
 ROLE = PLAYBOOKS / "roles" / "rocm_ernic_setup"
-GEN_COMPOSE = REPO_ROOT / "qemu" / "qemu-tool" / "gen_compose.py"
+GEN_COMPOSE = REPO_ROOT / "qemu" / "qemu_tool" / "gen_compose.py"
 
 
 def _load_package() -> None:
-    pkg = REPO_ROOT / "qemu" / "qemu-tool"
+    pkg = REPO_ROOT / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )
@@ -68,7 +68,7 @@ class Subnet(unittest.TestCase):
         # template's SUBNET=) is not a setter.
         setters = []
         for root in (REPO_ROOT / "ansible", REPO_ROOT / ".github",
-                     REPO_ROOT / "scripts", REPO_ROOT / "qemu" / "qemu-tool"):
+                     REPO_ROOT / "scripts", REPO_ROOT / "qemu" / "qemu_tool"):
             for path in sorted(root.rglob("*")):
                 if not path.is_file() or path.suffix in (".pyc", ".png"):
                     continue

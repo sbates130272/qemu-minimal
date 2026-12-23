@@ -40,7 +40,7 @@ from unittest import mock
 import yaml
 
 REPO = Path(__file__).parent.parent
-PKG = REPO / "qemu" / "qemu-tool"
+PKG = REPO / "qemu" / "qemu_tool"
 
 _spec = importlib.util.spec_from_file_location(
     "qemu_tool", PKG / "__init__.py", submodule_search_locations=[str(PKG)])
@@ -58,6 +58,9 @@ ROLE = ROLES / "bake_ccache"
 WORKFLOWS = REPO / ".github/workflows"
 ACTIONS = REPO / ".github/actions"
 LANE = WORKFLOWS / "qemu-minimal-ansible-playbook-test-vm-rocm-golden.yml"
+# The playbook test workflow also references bake-ccache actions in its
+# paths filter; it is not a bake workflow itself.
+PLAYBOOK_TEST = WORKFLOWS / "qemu-minimal-playbook-test-vm-rocm-golden.yml"
 
 # What bakes on GitHub's runners reported, 2026-11-16 and 17, as (hits,
 # misses) of the 2053 cacheable ccache calls a bake makes. The warm three
@@ -739,7 +742,7 @@ class Workflows(unittest.TestCase):
                 self.assertFalse(REPLACE_VAR in text, REPLACE_VAR)
             if "--cache-dir" in text or "--cache-replace" in text:
                 passers.add(path)
-            if "bake-ccache" in text:
+            if "bake-ccache" in text and path != PLAYBOOK_TEST:
                 users.add(path)
         self.assertEqual(passers, {LANE, PUBLISH, RESTORE})
         self.assertEqual(users, {LANE, PUBLISH, RESTORE, SAVE})

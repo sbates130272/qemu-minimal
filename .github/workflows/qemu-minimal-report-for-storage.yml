@@ -30,7 +30,7 @@ on:
       - 'ansible/playbooks/roles/rocjitsu_setup/**'
       - 'ansible/playbooks/roles/rocm_xio_setup/tasks/nvmeof.yml'
       - 'ansible/requirements.yml'
-      - 'qemu/qemu-tool/**'
+      - 'qemu/qemu_tool/**'
       - 'qemu/pyproject.toml'
       - 'scripts/storage-report.py'
       - 'scripts/check-guest-exporters.py'

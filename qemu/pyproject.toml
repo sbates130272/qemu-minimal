@@ -91,7 +91,8 @@ packages = [
 # the qemu_tool.compose module in compose.py, and importlib.resources would
 # silently resolve to the module's directory instead of the stacks.
 [tool.setuptools.package-dir]
-"qemu_tool" = "qemu-tool"
+
+"qemu_tool" = "qemu_tool"
 "qemu_tool.share" = "."
 "qemu_tool.share.compose" = "compose"
 "qemu_tool.share.stacks" = "stacks"

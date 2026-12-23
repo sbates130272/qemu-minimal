@@ -37,7 +37,7 @@ on:
       - 'ansible/playbooks/vm-quickstart.yml'
       - 'ansible/playbooks/roles/**'
       - 'ansible/requirements.yml'
-      - 'qemu/qemu-tool/**'
+      - 'qemu/qemu_tool/**'
       - 'qemu/pyproject.toml'
       - 'scripts/generate-vm-report.sh'
       - 'scripts/check-vm-devices.sh'

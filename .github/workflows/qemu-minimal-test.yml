@@ -1,0 +1,51 @@
+name: qemu-minimal - Test Suite
+
+# Runs pytest on the test suite. This is the missing test workflow identified
+# in the review. Runs on every push to main and on pull requests to main.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    name: Pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - name: Check out code
+      uses: actions/checkout@v7
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install Ansible collections
+      run: |
+        ansible-galaxy collection install -r ansible/requirements.yml
+
+    - name: Install Python dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e qemu/
+        pip install pytest pytest-cov pyright pyyaml jinja2 lxml
+
+    - name: Run pytest
+      run: |
+        pytest tests/ -v --tb=short --cov=qemu --cov-report=term-missing
+
+    - name: Type check
+      run: |
+        pyright qemu/ --outputjson

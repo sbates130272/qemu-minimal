@@ -38,7 +38,7 @@ NS = "http://qemu-tool/fleet/1.0"
 
 
 def _load_package():
-    pkg = REPO / "qemu" / "qemu-tool"
+    pkg = REPO / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )
@@ -270,7 +270,7 @@ class NoRecreate(_Tmp):
         self.check("old\n", None)
 
     def test_the_guard_sits_between_the_render_and_compose(self):
-        source = (REPO / "qemu/qemu-tool/quick_start.py").read_text()
+        source = (REPO / "qemu/qemu_tool/quick_start.py").read_text()
         rendered = source.index("        generate_stack(state)\n"
                                 "        _refuse_recreate(state, before)\n"
                                 "        up(state)\n")

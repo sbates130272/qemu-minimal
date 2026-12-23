@@ -26,7 +26,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-PACKAGE = REPO / "qemu" / "qemu-tool"
+PACKAGE = REPO / "qemu" / "qemu_tool"
 API = REPO / "docs" / "api"
 CONFIG = REPO / ".mkdocs.yml"
 PATHS = REPO / ".mkdocs"
@@ -162,7 +162,7 @@ class Modules(unittest.TestCase):
                 self.assertIn(
                     name, found,
                     f"docs/api/{page} asks for {name}, which is not a "
-                    "module under qemu/qemu-tool/")
+                    "module under qemu/qemu_tool/")
 
     def test_every_module_is_on_one_page_or_excluded(self) -> None:
         where: dict[str, list[str]] = {}
@@ -450,7 +450,7 @@ class Workflow(unittest.TestCase):
     def test_a_change_to_the_package_builds_the_site(self) -> None:
         paths = self.text.split("    paths:\n", 1)[1].split("workflow_dispatch", 1)[0]
         filters = re.findall(r"(?m)^\s+- '([^']+)'$", paths)
-        self.assertIn("qemu/qemu-tool/**.py", filters)
+        self.assertIn("qemu/qemu_tool/**.py", filters)
         self.assertIn(".mkdocs/**", filters)
         self.assertIn("docs/**", filters)
 
@@ -624,7 +624,7 @@ class References(unittest.TestCase):
         for where, name, doc in docstrings():
             self.assertEqual(
                 self.references(doc), [],
-                f"qemu/qemu-tool/{where}, the docstring of {name}: the "
+                f"qemu/qemu_tool/{where}, the docstring of {name}: the "
                 "site build reads this as a cross-reference, finds no "
                 "target and fails. Put it in backticks")
 

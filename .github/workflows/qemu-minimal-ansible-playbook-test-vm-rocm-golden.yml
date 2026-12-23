@@ -19,7 +19,7 @@ on:
   pull_request:
     branches:
       - main
-    # 'qemu/qemu-tool/**' and 'qemu/pyproject.toml' are deliberately absent:
+    # 'qemu/qemu_tool/**' and 'qemu/pyproject.toml' are deliberately absent:
     # this lane tests the playbook, not the tool that runs it. gen_vm.py is
     # the exception: it turns the package manifest below into cloud-config,
     # and getting that wrong hangs this bake.
@@ -34,7 +34,7 @@ on:
       - 'ansible/playbooks/templates/**'
       - 'qemu/checks/rocm-golden.sh'
       - 'qemu/packages.d/rocm-golden.txt'
-      - 'qemu/qemu-tool/gen_vm.py'
+      - 'qemu/qemu_tool/gen_vm.py'
       - 'qemu/stacks/rocm-golden.xml'
       - '.github/actions/setup-vm-job/action.yml'
       - '.github/actions/report-image-size/action.yml'
@@ -42,6 +42,10 @@ on:
       - '.github/actions/bake-ccache-restore/action.yml'
       - '.github/actions/bake-ccache-save/action.yml'
       - '.github/workflows/qemu-minimal-ansible-playbook-test-vm-rocm-golden.yml'
+
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -74,6 +78,10 @@ env:
 jobs:
   test-vm-rocm-golden:
     name: Ansible Playbook Test - vm-rocm-golden
+    strategy:
+      matrix:
+        release:
+          - noble
     runs-on: ubuntu-latest
     timeout-minutes: 120
     container:

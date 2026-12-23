@@ -33,7 +33,7 @@ def _load_package():
     # The package directory is "qemu-tool" (hyphen) and is mapped to the
     # importable name qemu_tool only by pyproject's package-dir. gen_vm uses
     # relative imports, so it has to be loaded as a package, not as a file.
-    pkg = REPO_ROOT / "qemu" / "qemu-tool"
+    pkg = REPO_ROOT / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )

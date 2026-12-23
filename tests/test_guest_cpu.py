@@ -36,7 +36,7 @@ STACKS = REPO_ROOT / "qemu" / "stacks"
 COMPOSE = REPO_ROOT / "qemu" / "compose"
 GITHUB = REPO_ROOT / ".github"
 SCRIPT = REPO_ROOT / "scripts" / "check-guest-cpu.sh"
-PACKAGE = REPO_ROOT / "qemu" / "qemu-tool"
+PACKAGE = REPO_ROOT / "qemu" / "qemu_tool"
 
 
 def _load_package() -> None:

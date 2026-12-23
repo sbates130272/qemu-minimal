@@ -28,7 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load_package():
-    pkg = REPO_ROOT / "qemu" / "qemu-tool"
+    pkg = REPO_ROOT / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )
@@ -206,7 +206,7 @@ class TestInterpolationEnv(ComposeCase):
         env = self._ps(self._settings(vm_images_dir="/srv/images",
                                       qemu_tool_src="/src"))
         self.assertEqual(env["VM_IMAGES_DIR"], "/srv/images")
-        self.assertEqual(env["QEMU_TOOL_PKG"], "/src/qemu/qemu-tool")
+        self.assertEqual(env["QEMU_TOOL_PKG"], "/src/qemu/qemu_tool")
         self.assertNotIn("--env-file", self.capture.argv)
 
     def test_later_layers_win(self):

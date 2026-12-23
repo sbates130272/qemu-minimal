@@ -313,7 +313,7 @@ def tool_package(cfg: FleetConfig | None = None) -> str:
     """
     src = (cfg.qemu_tool_src if cfg is not None else "").strip()
     if src:
-        return src.rstrip("/") + "/qemu/qemu-tool"
+        return src.rstrip("/") + "/qemu/qemu_tool"
     return str(Path(__file__).resolve().parent)
 
 

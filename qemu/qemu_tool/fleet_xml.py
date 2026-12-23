@@ -35,7 +35,7 @@ _TAG_FLEET = f"{{{NS_FLEET}}}fleet"
 
 # The site-wide file. The .deb creates the directory, the admin the file.
 _INSTALLED_FLEET = Path("/etc/qemu-tool/fleet.xml")
-# Source checkout: this file is qemu/qemu-tool/fleet_xml.py, so qemu/ is two up.
+# Source checkout: this file is qemu/qemu_tool/fleet_xml.py, so qemu/ is two up.
 _SOURCE_FLEET = Path(__file__).parent.parent / "stacks" / "fleet.xml"
 
 

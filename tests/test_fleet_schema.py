@@ -61,7 +61,7 @@ NS = "http://qemu-tool/fleet/1.0"
 
 
 def _load_package():
-    pkg = REPO_ROOT / "qemu" / "qemu-tool"
+    pkg = REPO_ROOT / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )
@@ -1085,7 +1085,7 @@ class Generated(unittest.TestCase):
     def test_nothing_says_the_xsd_is_looser_only_in_devices(self) -> None:
         # The first item of the looser list, the xsi attributes, is on
         # <fleet> and the flat settings.
-        man = (REPO_ROOT / "qemu" / "qemu-tool" / "man"
+        man = (REPO_ROOT / "qemu" / "qemu_tool" / "man"
                / "qemu-tool.1").read_text(encoding="utf-8")
         sub = cli._build_parser()._subparsers._group_actions[0].choices[
             "fleet-schema"]
@@ -1131,7 +1131,7 @@ class Generated(unittest.TestCase):
         texts = {
             "README.md": REPO_ROOT / "README.md",
             "CHANGELOG.md": REPO_ROOT / "CHANGELOG.md",
-            "qemu-tool.1": (REPO_ROOT / "qemu" / "qemu-tool" / "man"
+            "qemu-tool.1": (REPO_ROOT / "qemu" / "qemu_tool" / "man"
                             / "qemu-tool.1"),
         }
         for where, path in texts.items():
@@ -1178,7 +1178,7 @@ class Generated(unittest.TestCase):
         self.assertEqual(len(fleet_schema.xsd_looser()), 3)
         # The same reading of the three hand-written files.
         for name in ("README.md", "CHANGELOG.md",
-                     "qemu/qemu-tool/man/qemu-tool.1"):
+                     "qemu/qemu_tool/man/qemu-tool.1"):
             with self.subTest(where=name):
                 text = self._words(
                     (REPO_ROOT / name).read_text(encoding="utf-8"))
@@ -1290,7 +1290,7 @@ class Generated(unittest.TestCase):
             quoting, ["ernic-per-vm", "vm-count"])
 
     def test_the_page_names_the_per_vm_lists_the_generator_splits(self) -> None:
-        source = (REPO_ROOT / "qemu" / "qemu-tool" / "gen_compose.py").read_text()
+        source = (REPO_ROOT / "qemu" / "qemu_tool" / "gen_compose.py").read_text()
         # The element is the call's last argument, some lines down.
         split = set(re.findall(
             r'_split_per_vm\((?:(?!_split_per_vm).)*?"<([a-z0-9-]+)>"\s*\)',
@@ -2088,7 +2088,7 @@ class Command(unittest.TestCase):
         # redirect_stdout does not touch.
         code = (
             "import importlib.util, sys\n"
-            f"pkg = {str(REPO_ROOT / 'qemu' / 'qemu-tool')!r}\n"
+            f"pkg = {str(REPO_ROOT / 'qemu' / 'qemu_tool')!r}\n"
             "spec = importlib.util.spec_from_file_location('qemu_tool', "
             "pkg + '/__init__.py', submodule_search_locations=[pkg])\n"
             "module = importlib.util.module_from_spec(spec)\n"
@@ -2253,7 +2253,7 @@ class Counts(unittest.TestCase):
                       "element each", self.agents)
         self.assertIn(f"the format has lost {count} elements in all",
                       self.agents)
-        for name in ("README.md", "qemu/qemu-tool/man/qemu-tool.1"):
+        for name in ("README.md", "qemu/qemu_tool/man/qemu-tool.1"):
             with self.subTest(file=name):
                 self.assertIn(
                     f"{count.capitalize()} elements the format used to have",

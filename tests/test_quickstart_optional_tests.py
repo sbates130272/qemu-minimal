@@ -90,7 +90,7 @@ IN_CI = os.environ.get("CI", "").lower() == "true"
 
 
 def _load_package():
-    pkg = REPO / "qemu" / "qemu-tool"
+    pkg = REPO / "qemu" / "qemu_tool"
     spec = importlib.util.spec_from_file_location(
         "qemu_tool", pkg / "__init__.py", submodule_search_locations=[str(pkg)]
     )
@@ -452,7 +452,7 @@ class ExtraVars(unittest.TestCase):
 
     def test_the_command_is_the_one_that_is_run(self):
         """configure_and_test builds no command line of its own."""
-        source = (REPO / "qemu/qemu-tool/quick_start.py").read_text()
+        source = (REPO / "qemu/qemu_tool/quick_start.py").read_text()
         self.assertEqual(source.count('["ansible-playbook",'), 1)
         self.assertIn("subprocess.run(_playbook_command(state),", source)
 
@@ -1378,7 +1378,7 @@ class Summary(unittest.TestCase):
             self.assertIsNotNone(qs._ROCM_RDMA_RESULT.search(
                 f"rocm rdma: {name}, mode vram, ib_read_bw a -> b: x"), name)
         # The report is every .md in the directory, so the result is in it.
-        source = (REPO / "qemu/qemu-tool/quick_start.py").read_text()
+        source = (REPO / "qemu/qemu_tool/quick_start.py").read_text()
         self.assertIn('sorted(state.artifacts.glob("*.md"))', source)
 
     def test_the_closing_summary_offers_only_what_the_fleet_can_run(self):
@@ -2636,7 +2636,7 @@ class Docs(unittest.TestCase):
             self.assertIn(needle, section)
 
     def test_the_man_page_has_them(self):
-        man = (REPO / "qemu/qemu-tool/man/qemu-tool.1").read_text()
+        man = (REPO / "qemu/qemu_tool/man/qemu-tool.1").read_text()
         start = man.index(".SH QUICK-START OPTIONS")
         section = man[start:man.index("\n.SH ", start + 1)]
         for needle in (r".B \-\-sdxi\-test", r".B \-\-p4\-test",
@@ -2681,7 +2681,7 @@ class Docs(unittest.TestCase):
                        "**This test has run on guests by hand, and in no "
                        "lane**"):
             self.assertIn(needle, section)
-        man = (REPO / "qemu/qemu-tool/man/qemu-tool.1").read_text()
+        man = (REPO / "qemu/qemu_tool/man/qemu-tool.1").read_text()
         start = man.index(".SH QUICK-START OPTIONS")
         options = man[start:man.index("\n.SH ", start + 1)]
         self.assertIn(r".B \-\-hipfile\-test", options)
@@ -2722,7 +2722,7 @@ class Docs(unittest.TestCase):
         start = readme.index("## Quick Start")
         section = " ".join(
             readme[start:readme.index("\n## ", start + 1)].split())
-        man = (REPO / "qemu/qemu-tool/man/qemu-tool.1").read_text()
+        man = (REPO / "qemu/qemu_tool/man/qemu-tool.1").read_text()
         start = man.index(".SH QUICK-START OPTIONS")
         options = man[start:man.index("\n.SH ", start + 1)]
         self.assertIn(r".B \-\-rocm\-rdma\-test", options)

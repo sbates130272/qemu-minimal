@@ -6,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - 'qemu/qemu-tool/**'
+      - 'qemu/qemu_tool/**'
       - 'qemu/pyproject.toml'
       - 'qemu/compose/**'
       - 'qemu/stacks/**'
@@ -16,6 +16,10 @@ on:
   # fire together at 08:00 and this wants a KVM-capable runner to itself.
   schedule:
     - cron: '7 7 * * 1'
+
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

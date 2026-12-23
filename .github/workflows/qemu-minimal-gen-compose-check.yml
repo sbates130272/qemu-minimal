@@ -144,7 +144,7 @@ jobs:
         run: python3 -m unittest discover -s tests -v
 
       # The site is published from main only, by publish-pages, and its
-      # Python API pages are built from the docstrings under qemu/qemu-tool/.
+      # Python API pages are built from the docstrings under qemu/qemu_tool/.
       # So a docstring is page text, and one the build warns about (prose
       # such as x[i][j] outside backticks is a cross-reference to nothing)
       # would pass every lane of a pull request and then fail the one job
