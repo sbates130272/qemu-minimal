@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="100%" role="img" aria-label="NVMe-oF RDMA trend">
 <rect x="0.5" y="0.5" width="559" height="249" rx="10" fill="none" stroke="#7a859455"/>
 <text x="16" y="26" fill="#20a39e" font-family="system-ui,sans-serif" font-size="15" font-weight="700">NVMe-oF RDMA</text>
-<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 110 MB/s</text>
+<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 65.9 MB/s</text>
 <line x1="92" y1="216.0" x2="544" y2="216.0" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="220.0" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">0</text>
 <line x1="92" y1="137.3" x2="544" y2="137.3" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="141.3" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">59.5 MB/s</text>
 <line x1="92" y1="58.6" x2="544" y2="58.6" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="62.6" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">119 MB/s</text>
-<line x1="92" y1="97.5" x2="544" y2="97.5" stroke="#20a39e" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
-<line x1="443.9" y1="46" x2="443.9" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="408.7" y1="46" x2="408.7" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="338.3" y1="46" x2="338.3" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<polyline fill="none" stroke="#20a39e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,99.9 106.1,139.1 108.0,173.0 122.7,176.4 140.2,62.6 161.2,143.6 161.8,129.4 183.3,149.1 185.0,123.9 195.1,129.6 206.0,122.6 214.7,113.2 227.0,63.9 228.5,121.6 230.5,136.2 231.2,119.3 246.2,199.1 263.5,82.4 316.6,147.0 317.6,131.1 321.1,201.4 340.2,91.1 353.7,165.7 357.7,128.2 374.4,131.3 391.6,99.9 413.3,123.4 425.0,103.3 426.1,148.7 429.5,164.0 438.9,127.5 440.7,185.0 441.3,203.2 442.8,135.7 455.7,196.8 456.7,58.6 457.2,181.1 458.3,196.6 460.1,78.4 473.0,93.4 490.1,109.7 507.8,102.6 528.0,103.6 544.0,70.5"/>
-<circle cx="544.0" cy="70.5" r="4.5" fill="#20a39e"/>
+<line x1="92" y1="95.9" x2="544" y2="95.9" stroke="#20a39e" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
+<line x1="430.7" y1="46" x2="430.7" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="396.8" y1="46" x2="396.8" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="329.1" y1="46" x2="329.1" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<polyline fill="none" stroke="#20a39e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,99.9 105.6,139.1 107.4,173.0 121.6,176.4 138.4,62.6 158.6,143.6 159.2,129.4 179.9,149.1 181.5,123.9 191.3,129.6 201.7,122.6 210.1,113.2 221.9,63.9 223.4,121.6 225.3,136.2 226.0,119.3 240.4,199.1 257.1,82.4 308.2,147.0 309.2,131.1 312.5,201.4 330.9,91.1 343.9,165.7 347.8,128.2 363.8,131.3 380.4,99.9 401.3,123.4 412.5,103.3 413.6,148.7 416.9,164.0 425.9,127.5 427.6,185.0 428.2,203.2 429.7,135.7 442.0,196.8 443.0,58.6 443.5,181.1 444.6,196.6 446.4,78.4 458.8,93.4 475.2,109.7 492.2,102.6 511.7,103.6 527.1,70.5 544.0,128.8"/>
+<circle cx="544.0" cy="128.8" r="4.5" fill="#20a39e"/>
 <text x="92" y="238" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-26</text>
-<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">44 readings</text>
-<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-22</text>
+<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">45 readings</text>
+<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-23</text>
 </svg>
