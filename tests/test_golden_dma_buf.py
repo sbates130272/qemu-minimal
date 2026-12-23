@@ -135,7 +135,7 @@ exit "${ORAS_RC:-0}"
         self.assertIn("not an artifact of kernel packages", str(stop.exception))
         self.assertEqual(
             [p.name for p in (Path(os.environ["XDG_CACHE_HOME"])
-                              / "qemu_tool" / "kernels").iterdir()], [])
+                              / "qemu-tool" / "kernels").iterdir()], [])
 
     def test_a_pull_that_fails_stops_the_run(self):
         with mock.patch.dict(os.environ, {"ORAS_RC": "1"}):
