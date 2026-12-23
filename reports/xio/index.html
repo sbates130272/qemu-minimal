@@ -2613,9 +2613,9 @@
   <h1>xio Stack</h1>
 
 <p><code>quick-start --flavor xio test --xio-test</code>: rocm-xio built in a guest with two emulated GPUs, and its tests driving the test endpoint, NVMe, NVMe Key Value and SDMA from GPU kernels.</p>
-<p>From the <code>qemu-minimal - Test xio</code> lane, <a href="https://github.com/sbates130272/qemu-minimal/actions/runs/51121428344">run 51121428344</a>, commit <a href="https://github.com/sbates130272/qemu-minimal/commit/f57f3b77fa372f64208e98ba49efde905fb21e8f"><code>f57f3b7</code></a>, 2026-12-22 17:43 UTC.</p>
+<p>From the <code>qemu-minimal - Test xio</code> lane, <a href="https://github.com/sbates130272/qemu-minimal/actions/runs/51204941389">run 51204941389</a>, commit <a href="https://github.com/sbates130272/qemu-minimal/commit/d78d65a60e1ab55841b4b5eeaac92ad855f8865b"><code>d78d65a</code></a>, 2026-12-23 00:34 UTC.</p>
 <h3 id="results-on-xio-1">Results on xio-1<a class="headerlink" href="#results-on-xio-1" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>xio: ready on xio-1: gpus=2, nvme=2, have=/dev/rocm-xio, have=/dev/xio-kv, have=/dev/xio-blk, access=rocm-xio 660, nvmeof=nvme2 block=nvme2n1 kv=ng2n2, /dev/rocm-xio usable by ubuntu; tests: pass, 10 of 11 passed, 1 known failure(s)
+<div class="highlight"><pre><span></span><code>xio: ready on xio-1: gpus=2, nvme=2, have=/dev/rocm-xio, have=/dev/xio-kv, have=/dev/xio-blk, access=rocm-xio 660, nvmeof=nvme2 block=nvme2n2 kv=ng2n1, /dev/rocm-xio usable by ubuntu; tests: pass, 10 of 11 passed, 1 known failure(s)
 xio test test-ep: ok
 xio test test-ep-verify: ok
 xio test test-ep-doorbell: ok
