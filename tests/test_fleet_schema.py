@@ -2088,7 +2088,7 @@ class Command(unittest.TestCase):
         # redirect_stdout does not touch.
         code = (
             "import importlib.util, sys\n"
-            f"pkg = {str(REPO_ROOT / 'qemu' / 'qemu-tool')!r}\n"
+            f"pkg = {str(REPO_ROOT / 'qemu' / 'qemu_tool')!r}\n"
             "spec = importlib.util.spec_from_file_location('qemu_tool', "
             "pkg + '/__init__.py', submodule_search_locations=[pkg])\n"
             "module = importlib.util.module_from_spec(spec)\n"
