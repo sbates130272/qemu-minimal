@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "hipFile fio",
-  "message": "259 MB/s (-76%)",
-  "color": "red"
+  "message": "610 MB/s (-17%)",
+  "color": "yellow"
 }

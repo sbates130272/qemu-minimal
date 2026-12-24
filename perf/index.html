@@ -2582,7 +2582,7 @@
 
 <p>The numbers the benchmark lanes measure, kept as a history on <code>gh-pages</code> and
 redrawn at every publish. Last published from <code>f57f3b77</code> at
-<strong>2026-12-23 16:37 UTC</strong>.</p>
+<strong>2026-12-24 15:32 UTC</strong>.</p>
 <h2 id="latest">Latest<a class="headerlink" href="#latest" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2605,23 +2605,23 @@ redrawn at every publish. Last published from <code>f57f3b77</code> at
 <tr>
 <td>rocjitsu GEMM</td>
 <td><img alt="rocjitsu GEMM recent trend" src="spark-gemm.svg" /></td>
-<td>2.05 MFLOP/s</td>
-<td>2.73 MFLOP/s</td>
-<td><span class="perf-verdict perf-regressed">regressed (-25%)</span></td>
+<td>2.06 MFLOP/s</td>
+<td>2.62 MFLOP/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-21%)</span></td>
 </tr>
 <tr>
 <td>rocjitsu hipFile</td>
 <td><img alt="rocjitsu hipFile recent trend" src="spark-hipfile.svg" /></td>
-<td>468 MB/s</td>
-<td>1.07 GB/s</td>
-<td><span class="perf-verdict perf-regressed">regressed (-56%)</span></td>
+<td>667 MB/s</td>
+<td>847 MB/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-21%)</span></td>
 </tr>
 <tr>
 <td>hipFile fio</td>
 <td><img alt="hipFile fio recent trend" src="spark-hipfile-fio.svg" /></td>
-<td>259 MB/s</td>
-<td>1.07 GB/s</td>
-<td><span class="perf-verdict perf-regressed">regressed (-76%)</span></td>
+<td>610 MB/s</td>
+<td>738 MB/s</td>
+<td><span class="perf-verdict perf-watch">watch (-17%)</span></td>
 </tr>
 <tr>
 <td><strong>NIC and SDXI</strong></td>
@@ -2633,16 +2633,16 @@ redrawn at every publish. Last published from <code>f57f3b77</code> at
 <tr>
 <td>ernic P4 FP8 BW</td>
 <td><img alt="ernic P4 FP8 BW recent trend" src="spark-ernic-p4-bw.svg" /></td>
-<td>82.6 MB/s</td>
-<td>116 MB/s</td>
-<td><span class="perf-verdict perf-regressed">regressed (-29%)</span></td>
+<td>64.7 MB/s</td>
+<td>107 MB/s</td>
+<td><span class="perf-verdict perf-regressed">regressed (-40%)</span></td>
 </tr>
 <tr>
 <td>SDXI copy BW</td>
 <td><img alt="SDXI copy BW recent trend" src="spark-sdxi-bw.svg" /></td>
-<td>819.5 MB/s</td>
-<td>1.43 GB/s</td>
-<td><span class="perf-verdict perf-regressed">regressed (-43%)</span></td>
+<td>1672.7 MB/s</td>
+<td>1.32 GB/s</td>
+<td><span class="perf-verdict perf-ok">within tolerance (+27%)</span></td>
 </tr>
 <tr>
 <td><strong>Storage</strong></td>
@@ -2737,6 +2737,13 @@ metric measures, listed below.</p>
 <tbody>
 <tr>
 <td><code>f57f3b77</code></td>
+<td>2026-12-24 15:32 UTC</td>
+<td>2.06 MFLOP/s</td>
+<td>667 MB/s</td>
+<td>610 MB/s</td>
+</tr>
+<tr>
+<td><code>f57f3b77</code></td>
 <td>2026-12-23 15:41 UTC</td>
 <td>2.05 MFLOP/s</td>
 <td>468 MB/s</td>
@@ -2798,13 +2805,6 @@ metric measures, listed below.</p>
 <td>559 MB/s</td>
 <td>550 MB/s</td>
 </tr>
-<tr>
-<td><code>62e770e7</code></td>
-<td>2026-12-17 18:52 UTC</td>
-<td>2.74 MFLOP/s</td>
-<td>1.32 GB/s</td>
-<td>1 GB/s</td>
-</tr>
 </tbody>
 </table>
 </div>
@@ -2824,6 +2824,12 @@ metric measures, listed below.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>f57f3b77</code></td>
+<td>2026-12-24 15:32 UTC</td>
+<td>64.7 MB/s</td>
+<td>1672.7 MB/s</td>
+</tr>
 <tr>
 <td><code>f57f3b77</code></td>
 <td>2026-12-23 15:41 UTC</td>
@@ -2877,12 +2883,6 @@ metric measures, listed below.</p>
 <td>2026-12-17 19:18 UTC</td>
 <td>86.9 MB/s</td>
 <td>2283.2 MB/s</td>
-</tr>
-<tr>
-<td><code>62e770e7</code></td>
-<td>2026-12-17 18:52 UTC</td>
-<td>133.0 MB/s</td>
-<td>1176.2 MB/s</td>
 </tr>
 </tbody>
 </table>
