@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" width="100%" role="img" aria-label="hipFile NFS RDMA trend">
 <rect x="0.5" y="0.5" width="559" height="249" rx="10" fill="none" stroke="#7a859455"/>
 <text x="16" y="26" fill="#5c7cfa" font-family="system-ui,sans-serif" font-size="15" font-weight="700">hipFile NFS RDMA</text>
-<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 181 MB/s</text>
+<text x="544" y="26" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="13" font-weight="600">latest 114 MB/s</text>
 <line x1="92" y1="216.0" x2="544" y2="216.0" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="220.0" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">0</text>
 <line x1="92" y1="137.3" x2="544" y2="137.3" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="141.3" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">100 MB/s</text>
 <line x1="92" y1="58.6" x2="544" y2="58.6" stroke="#7a859455" stroke-width="1"/>
 <text x="84" y="62.6" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">201 MB/s</text>
-<line x1="92" y1="97.6" x2="544" y2="97.6" stroke="#5c7cfa" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
-<line x1="407.2" y1="46" x2="407.2" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="375.7" y1="46" x2="375.7" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<line x1="312.7" y1="46" x2="312.7" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
-<polyline fill="none" stroke="#5c7cfa" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,96.2 104.6,133.8 106.3,176.5 119.5,157.9 135.2,64.1 154.0,136.1 154.5,111.1 173.8,103.2 175.3,86.8 184.4,132.2 194.1,120.5 201.9,114.2 212.9,59.4 214.2,129.9 216.0,122.8 216.7,117.3 230.1,181.2 245.6,84.4 293.2,113.4 294.1,148.8 297.2,189.0 314.3,106.4 326.5,115.8 330.0,127.5 344.9,126.7 360.4,88.4 379.8,84.4 390.3,93.0 391.3,124.4 394.3,152.7 402.7,105.6 404.3,181.0 404.8,187.9 406.2,133.8 417.7,181.2 418.7,101.7 419.1,112.6 420.1,174.0 421.8,64.1 433.3,89.9 448.6,91.5 464.5,94.6 482.6,97.0 496.9,58.6 512.6,133.8 528.2,104.0 544.0,74.3"/>
-<circle cx="544.0" cy="74.3" r="4.5" fill="#5c7cfa"/>
+<line x1="92" y1="93.5" x2="544" y2="93.5" stroke="#5c7cfa" stroke-width="1" stroke-dasharray="5 4" opacity="0.6"/>
+<line x1="396.8" y1="46" x2="396.8" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="366.3" y1="46" x2="366.3" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="305.4" y1="46" x2="305.4" y2="216" stroke="#7a8594" stroke-width="1" stroke-dasharray="2 3"/>
+<polyline fill="none" stroke="#5c7cfa" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="92.0,96.2 104.2,133.8 105.8,176.5 118.6,157.9 133.8,64.1 152.0,136.1 152.5,111.1 171.1,103.2 172.6,86.8 181.3,132.2 190.7,120.5 198.3,114.2 208.9,59.4 210.2,129.9 212.0,122.8 212.6,117.3 225.6,181.2 240.6,84.4 286.5,113.4 287.5,148.8 290.5,189.0 307.0,106.4 318.7,115.8 322.2,127.5 336.6,126.7 351.5,88.4 370.3,84.4 380.4,93.0 381.4,124.4 384.4,152.7 392.5,105.6 394.1,181.0 394.6,187.9 395.9,133.8 407.0,181.2 407.9,101.7 408.4,112.6 409.3,174.0 410.9,64.1 422.1,89.9 436.9,91.5 452.2,94.6 469.7,97.0 483.6,58.6 498.8,133.8 513.8,104.0 529.1,74.3 544.0,126.7"/>
+<circle cx="544.0" cy="126.7" r="4.5" fill="#5c7cfa"/>
 <text x="92" y="238" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-11-26</text>
-<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">47 readings</text>
-<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-25</text>
+<text x="318" y="238" text-anchor="middle" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">48 readings</text>
+<text x="544" y="238" text-anchor="end" fill="#7a8594" font-family="system-ui,sans-serif" font-size="11">2026-12-26</text>
 </svg>
