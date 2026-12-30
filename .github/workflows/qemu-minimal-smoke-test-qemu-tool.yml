@@ -13,6 +13,9 @@ on:
       - 'scripts/check-vm-devices.sh'
       - '.github/workflows/qemu-minimal-smoke-test-qemu-tool.yml'
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # Only supersede PR runs: a push to main or a scheduled run should finish.

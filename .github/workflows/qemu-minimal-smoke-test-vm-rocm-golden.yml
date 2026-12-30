@@ -17,6 +17,9 @@ on:
   schedule:
     - cron: '7 7 * * 1'
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # Only supersede PR runs: a push to main or a scheduled run should finish.

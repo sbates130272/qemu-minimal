@@ -41,6 +41,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   image-tag-consistency:
     name: Image Tag Consistency
