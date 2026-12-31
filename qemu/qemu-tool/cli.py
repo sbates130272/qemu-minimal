@@ -1308,7 +1308,10 @@ def _add_list(sub: argparse._SubParsersAction) -> None:
         help="List the QEMU guests running on this host.",
         description=(
             "List every qemu-system process on this node, including those "
-            "inside containers, and identify which were started by qemu-tool."
+            "inside containers, and identify which were started by qemu-tool. "
+            "A guest in a container whose processes are not in this /proc "
+            "(Docker Desktop) is found by asking the container, and has no "
+            "PID here."
         ),
     )
     p.add_argument(

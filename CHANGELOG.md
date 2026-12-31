@@ -37,6 +37,22 @@ All notable changes to this project will be documented in this file.
   named in the error. The compiler cache starts cold once, since
   `requirements.yml` is in its key.
 
+### Fixed
+
+- **`qemu-tool list` finds a stack's guests under Docker Desktop**, and so
+  do `inspect`, `ssh`, `down` and `qcow`, which start from the same
+  listing. Docker Desktop keeps its engine in a VM of its own, so the
+  guests' QEMU processes are not in the `/proc` that `list` walks: it said
+  "No QEMU VMs running" beside a healthy stack, `ssh` and `inspect` found no
+  guest by name, and `down` stopped the containers without powering the
+  guests off first. `list` now also asks each container it cannot see into
+  (`docker top`, then a `docker exec` that reads the QEMU command line
+  there). Such a guest is listed with PID `-` (`"pid": null` in `--json`,
+  with its PID inside the container as the new `container_pid`), and
+  `list --summary` cannot measure its CPU or memory. On a host where the
+  engine's processes are in `/proc` no container is asked anything and the
+  listing is unchanged, apart from `container_pid`, which is `null` there.
+
 ## [v4.0.0] - 2026-12-16
 
 ### Breaking

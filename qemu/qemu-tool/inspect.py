@@ -27,6 +27,7 @@ from typing import Any
 from . import settings
 from .config import VMConfig
 from .list_vms import (
+    argv_of as _argv_of,
     collect as _collect_vms,
     _device_opts,
     _device_servers,
@@ -1981,13 +1982,14 @@ def _ssh_sessions(ga_info: dict[str, Any]) -> list[dict[str, Any]] | None:
     return _logind_sessions(ga_info)
 
 
-def _vm_argv(pid: int) -> list[str]:
-    """The VM's command line. list_vms.collect() parses and discards it."""
-    try:
-        raw = Path(f"/proc/{pid}/cmdline").read_bytes()
-    except OSError:
-        return []
-    return [a.decode("utf-8", "replace") for a in raw.split(b"\0") if a]
+def _vm_argv(vm: dict[str, Any]) -> list[str]:
+    """The VM's command line. list_vms.collect() parses and discards it.
+
+    Taken from the record and not from a PID: a guest found by asking its
+    container has no PID in this /proc, and the number it has there would
+    read some other process's command line here.
+    """
+    return _argv_of(vm)
 
 
 def _driver_state(files: dict[str, str]) -> dict[str, Any]:
@@ -2044,6 +2046,7 @@ def _record(vm: dict[str, Any], cfg: VMConfig) -> dict[str, Any]:
     record: dict[str, Any] = {
         "name": vm["name"],
         "pid": vm["pid"],
+        "container_pid": vm.get("container_pid"),
         "arch": vm["arch"],
         "vcpus": vm["vcpus"],
         "memory_mib": vm["memory_mib"],
@@ -2063,7 +2066,7 @@ def _record(vm: dict[str, Any], cfg: VMConfig) -> dict[str, Any]:
         "qmp_available": vm.get("qmp_available", False),
         "ga_socket": vm.get("ga_socket"),
         "ga_available": vm.get("ga_available", False),
-        "gpus": _gpu_devices(vm, ga_info, _vm_argv(vm["pid"])),
+        "gpus": _gpu_devices(vm, ga_info, _vm_argv(vm)),
         "block_devices": _block_devices(vm, ga_info),
         "ssh_sessions": _ssh_sessions(ga_info),
     }
@@ -2163,7 +2166,12 @@ def _print_human(records: list[dict[str, Any]], all_devices: bool = False) -> No
         return
     for r in records:
         name = r["name"] or "-"
-        print(f"VM: {name}  (pid {r['pid']})")
+        if r["pid"] is None and r.get("container"):
+            # Found by asking its container: the PID is that container's.
+            where = f"pid {r.get('container_pid') or '-'} in {r['container']}"
+        else:
+            where = f"pid {r['pid']}"
+        print(f"VM: {name}  ({where})")
         guest = r.get("guest", {})
         if guest.get("hostname"):
             print(f"  Hostname:  {guest['hostname'].get('host-name', '-')}")
