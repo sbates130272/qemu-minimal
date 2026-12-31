@@ -12,6 +12,9 @@ on:
       - 'qemu/stacks/**'
       - '.github/workflows/qemu-minimal-dry-run-qemu-tool.yml'
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # Only supersede PR runs: a push to main or a scheduled run should finish.

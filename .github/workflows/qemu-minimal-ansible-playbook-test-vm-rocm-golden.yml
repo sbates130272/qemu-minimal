@@ -43,6 +43,9 @@ on:
       - '.github/actions/bake-ccache-save/action.yml'
       - '.github/workflows/qemu-minimal-ansible-playbook-test-vm-rocm-golden.yml'
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
