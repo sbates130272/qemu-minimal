@@ -4723,7 +4723,7 @@
   <h1>rocm-golden Stack</h1>
 
 <p><code>quick-start</code> on the default stack: two guests from the published rocm-golden image, the GPU, RDMA and NVMe tests, and the guest each benchmark ran on.</p>
-<p>From the <code>qemu-minimal - Report for vm-rocm-golden</code> lane, <a href="https://github.com/sbates130272/qemu-minimal/actions/runs/52994925281">run 52994925281</a>, commit <a href="https://github.com/sbates130272/qemu-minimal/commit/bf471617fb856b10e46327bf0ebc0f5801b0df6c"><code>bf47161</code></a>, 2026-12-31 16:05 UTC.</p>
+<p>From the <code>qemu-minimal - Report for vm-rocm-golden</code> lane, <a href="https://github.com/sbates130272/qemu-minimal/actions/runs/53020537672">run 53020537672</a>, commit <a href="https://github.com/sbates130272/qemu-minimal/commit/336ff92f4d417de91f89e1c8f6cb7fa90d4b8d23"><code>336ff92</code></a>, 2026-12-31 19:00 UTC.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:6"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><input id="__tabbed_1_6" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Tests, Guest 1</label><label for="__tabbed_1_2">Tests, Guest 2</label><label for="__tabbed_1_3">GEMM and hipFile</label><label for="__tabbed_1_4">hipFile fio</label><label for="__tabbed_1_5">P4 FP8</label><label for="__tabbed_1_6">SDXI Copy</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -4771,13 +4771,13 @@ vector-add: PASS
  rdma_cm QPs     : OFF
  Data ex. method : Ethernet
 ---------------------------------------------------------------------------------------
- local address: LID 0000 QPN 0x0002 PSN 0x72de4b
+ local address: LID 0000 QPN 0x0002 PSN 0x5e631e
  GID: 00:00:00:00:00:00:00:00:00:00:255:255:192:168:100:11
- remote address: LID 0000 QPN 0x0002 PSN 0x4e0610
+ remote address: LID 0000 QPN 0x0002 PSN 0xb65dc2
  GID: 00:00:00:00:00:00:00:00:00:00:255:255:192:168:100:12
 ---------------------------------------------------------------------------------------
  #bytes     #iterations    BW peak[MiB/sec]    BW average[MiB/sec]   MsgRate[Mpps]
- 65536      1000             339.63             338.90           0.005422
+ 65536      1000             500.11             428.45           0.006855
 ---------------------------------------------------------------------------------------
 </code></pre></div>
 <h4 id="nvme-io-test">NVMe I/O Test<a class="headerlink" href="#nvme-io-test" title="Permanent link">&para;</a></h4>
@@ -4791,11 +4791,11 @@ vector-add: PASS
 <tbody>
 <tr>
 <td>write</td>
-<td>101.0 MiB/s</td>
+<td>83.0 MiB/s</td>
 </tr>
 <tr>
 <td>read</td>
-<td>151.0 MiB/s</td>
+<td>251.0 MiB/s</td>
 </tr>
 </tbody>
 </table>
@@ -4839,17 +4839,17 @@ vector-add: PASS
 <tbody>
 <tr>
 <td>write</td>
-<td>101.0 MiB/s</td>
+<td>82.0 MiB/s</td>
 </tr>
 <tr>
 <td>read</td>
-<td>165.0 MiB/s</td>
+<td>229.0 MiB/s</td>
 </tr>
 </tbody>
 </table>
 </div>
 <div class="tabbed-block">
-<p>Generated: <strong>2026-12-31 16:03 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/bf471617fb856b10e46327bf0ebc0f5801b0df6c"><code>bf47161</code></a> &middot; Status: <strong>pass</strong></p>
+<p>Generated: <strong>2026-12-31 18:58 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/336ff92f4d417de91f89e1c8f6cb7fa90d4b8d23"><code>336ff92</code></a> &middot; Status: <strong>pass</strong></p>
 <h3 id="hardware">Hardware<a class="headerlink" href="#hardware" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -5021,11 +5021,11 @@ ubuntu.sources
 <tbody>
 <tr>
 <td>GEMM</td>
-<td>2.17 MFLOP/s</td>
+<td>3.38 MFLOP/s</td>
 </tr>
 <tr>
 <td>hipFile read throughput</td>
-<td>957 MB/s</td>
+<td>572 MB/s</td>
 </tr>
 </tbody>
 </table>
@@ -5040,7 +5040,7 @@ sgemm-bench: device=AMD Radeon Graphics arch=gfx1250
 sgemm-bench: private_segment_bytes=0
 sgemm-bench: m=128 n=128 k=128
 sgemm-bench: max_absolute_error=0 failures=0
-sgemm-bench: seconds_per_iter=1.93709351 gflops=0.00216525633
+sgemm-bench: seconds_per_iter=1.24195503 gflops=0.00337717864
 sgemm-bench: PASS
 </code></pre></div>
 <h4 id="hipfile-nvme-output">hipFile + NVMe Output<a class="headerlink" href="#hipfile-nvme-output" title="Permanent link">&para;</a></h4>
@@ -5051,15 +5051,15 @@ gemm-hipfile-bench: path=/mnt/nvme/gemm-hipfile-bench.bin block_bytes=1048576 bl
 gemm-hipfile-bench: private_segment_bytes=0
 gemm-hipfile-bench: compat_requested=self buf_registered=yes
 gemm-hipfile-bench: compat_allowed=yes
-gemm-hipfile-bench: read_bytes=33554432 seconds_per_pass=0.035076664 read_gbs=0.956602715
+gemm-hipfile-bench: read_bytes=33554432 seconds_per_pass=0.0586286948 read_gbs=0.572320979
 gemm-hipfile-bench: m=128 n=128 k=128
 gemm-hipfile-bench: max_absolute_error=0 failures=0
-gemm-hipfile-bench: gemm_seconds_per_iter=1.95973655 gflops=0.0021402387
+gemm-hipfile-bench: gemm_seconds_per_iter=1.1898636 gflops=0.00352502926
 gemm-hipfile-bench: PASS
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p>Generated: <strong>2026-12-31 16:04 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/bf471617fb856b10e46327bf0ebc0f5801b0df6c"><code>bf47161</code></a> &middot; Status: <strong>pass</strong></p>
+<p>Generated: <strong>2026-12-31 18:59 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/336ff92f4d417de91f89e1c8f6cb7fa90d4b8d23"><code>336ff92</code></a> &middot; Status: <strong>pass</strong></p>
 <h3 id="hardware_1">Hardware<a class="headerlink" href="#hardware_1" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -5231,7 +5231,7 @@ ubuntu.sources
 <tbody>
 <tr>
 <td>fio libhipfile read throughput</td>
-<td>959 MB/s</td>
+<td>569 MB/s</td>
 </tr>
 </tbody>
 </table>
@@ -5244,11 +5244,11 @@ vfio-user, so watch the trend between runs rather than the absolute number.</p>
 <h4 id="fio-output">fio Output<a class="headerlink" href="#fio-output" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code>rocm: /opt/rocm
 fio: fio-3.43 commit=d2dcd7e053d1902d2420f151c83990e6acdd9f8c
-fio-hipfile-bench: read_bytes=67108864 seconds=0.07 read_gbs=0.958698057
+fio-hipfile-bench: read_bytes=67108864 seconds=0.118 read_gbs=0.568719186
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p>Generated: <strong>2026-12-31 16:04 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/bf471617fb856b10e46327bf0ebc0f5801b0df6c"><code>bf47161</code></a> &middot; Status: <strong>pass</strong></p>
+<p>Generated: <strong>2026-12-31 18:59 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/336ff92f4d417de91f89e1c8f6cb7fa90d4b8d23"><code>336ff92</code></a> &middot; Status: <strong>pass</strong></p>
 <h3 id="hardware_2">Hardware<a class="headerlink" href="#hardware_2" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -5425,7 +5425,7 @@ the device reads twice that in operands. Nothing crosses the mesh.</p>
 <tbody>
 <tr>
 <td>FP8 reduction BW</td>
-<td>67.9 MB/s</td>
+<td>85.4 MB/s</td>
 </tr>
 </tbody>
 </table>
@@ -5434,11 +5434,11 @@ loaded /usr/local/share/rocm-ernic/fp8_policy.json (7047 bytes)
 device=rocm-rdma-ernic0
 ✓ 4096 fp8 elements reduced by a guest-installed P4 entry
 device=rocm-rdma-ernic0
-p4 fp8 bench: 262144 elements x 2000 iters, avg 3.863 ms, 67.9 MB/s
+p4 fp8 bench: 262144 elements x 2000 iters, avg 3.069 ms, 85.4 MB/s
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p>Generated: <strong>2026-12-31 16:05 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/bf471617fb856b10e46327bf0ebc0f5801b0df6c"><code>bf47161</code></a> &middot; Status: <strong>pass</strong></p>
+<p>Generated: <strong>2026-12-31 19:00 UTC</strong> &middot; Commit: <a href="https://github.com/sbates130272/qemu-minimal/commit/336ff92f4d417de91f89e1c8f6cb7fa90d4b8d23"><code>336ff92</code></a> &middot; Status: <strong>pass</strong></p>
 <h3 id="hardware_3">Hardware<a class="headerlink" href="#hardware_3" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -5609,11 +5609,11 @@ ubuntu.sources
 <tbody>
 <tr>
 <td>Copy BW (4 MiB)</td>
-<td>1520.7 MB/s</td>
+<td>2367.3 MB/s</td>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code>bench copy: 4194304 bytes x 726 iters, avg 2.76 ms, 1520.7 MB/s
+<div class="highlight"><pre><span></span><code>bench copy: 4194304 bytes x 1129 iters, avg 1.77 ms, 2367.3 MB/s
 </code></pre></div>
 </div>
 </div>
