@@ -2689,7 +2689,7 @@ the settings file has a reference of its own, the
 <dl>
 <dt><code>list</code></dt>
 <dd>
-<p>List every QEMU VM running on this node, including VMs inside containers, and identify which of them <code>qemu-tool</code> started. See <a href="vm-identification/">Guest Identification</a>.</p>
+<p>List every QEMU VM running on this node, including VMs inside containers, and identify which of them <code>qemu-tool</code> started. See <a href="vm-identification/">Guest Identification</a>. A VM in a container whose processes are not in this host's <em>/proc</em> (Docker Desktop keeps its engine in a VM of its own) is found by asking the container, and is listed with no PID. <code>inspect</code>, <code>ssh</code> and <code>down</code> find it the same way.</p>
 </dd>
 <dt><code>inspect</code></dt>
 <dd>
