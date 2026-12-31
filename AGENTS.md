@@ -4105,7 +4105,7 @@ not enough:
 | `_container_qemu(cid)` | `docker exec <cid> python3 -I -c` of `_VIA_SCRIPT`, which walks the container's own `/proc` | `docker top` cannot give the command line: `ps` joins the words with spaces, and a `-device` for a vfio-user device is JSON with spaces in it |
 
 What a change here has to keep true; `tests/test_list_via_containers.py`
-has a test for each, and eleven deliberate breakages of `list_vms.py` each
+has a test for each, and fifteen deliberate breakages of `list_vms.py` each
 turned it red (run from a scratch copy):
 
 - **A host that sees its containers makes no extra subprocess** and lists
@@ -4120,11 +4120,29 @@ turned it red (run from a scratch copy):
   A consumer that does read `/proc/<pid>` with `None` gets an `OSError` it
   already handles, which is why the field is `None` and not the container's
   number.
-- **No guest twice.** A container whose QEMU the `/proc` walk already listed
-  is not asked: `docker top`'s PIDs are compared with the local ones. That
-  is a host where the engine's PIDs are ours and the cgroup carries no
-  container id (rootless with no delegation), so the container only looked
-  out of view.
+- **No guest twice, and a PID number alone never decides it.** A container
+  can look out of view and still be in this `/proc`, two ways:
+  - **the engine's PIDs are ours and the cgroup carries no container id**
+    (rootless with no delegation). The walk has the QEMU under the PID
+    `docker top` gives it;
+  - **`qemu-tool` is itself in the container, which has the engine's
+    socket.** That is a CI job container. Its first process is not in its
+    own `/proc` under the engine's number, and asked for its QEMUs it
+    reports the `/proc` being read. The walk has the QEMU under the PID
+    the container gives it.
+
+  So a QEMU a container reports is dropped when the walk has **that very
+  command line** under either of those two PIDs. Each half is needed, and
+  each has a test: a number alone is some other process in another
+  namespace, and a command line alone is shared by two copies of one
+  stack. Nothing compares what `ps` printed for the command, which it cuts
+  and escapes.
+
+  The first version compared PID numbers only, the engine's against the
+  local ones. In a job container those are two numberings, so nothing
+  matched and the guest was listed once from `/proc` and once from the
+  container: `Smoke Test - x86 noble` failed on PR #294 at "Check the
+  reported devices", where `inspect --json NAME` returned two records.
 - **A container that shares a PID namespace** (`--pid=host`,
   `--pid=container:...`) reports only the QEMUs in its own cgroup
   (`OWN_ONLY` in the script). A private namespace is not filtered.
@@ -4158,6 +4176,14 @@ against the two guests of a running storage stack:
 The client's slow shutdown was not looked into. It holds an NFS-over-RDMA
 mount and an NVMe-oF connection to the server, which was powering off at
 the same moment; that is a guess.
+
+**The job-container case, the same host, 2026-12-31**: `qemu-tool list
+--json` in a container of the QEMU image with the Docker socket mounted, its
+own PID namespace and a `qemu-system-x86_64` started beside it. The first
+version's code listed that guest twice (`pid` 7, and `container_pid` 7 in
+the job container); this one lists it once, and beside it the two guests of
+a stack running in sibling containers, which no `/proc` walk in a job
+container could see.
 
 **Not run**: a live stack on a Linux host with Docker Engine, where the
 claim is that nothing changes (held by stand-ins in the tests, and by the

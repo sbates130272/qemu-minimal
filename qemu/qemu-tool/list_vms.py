@@ -108,8 +108,7 @@ def collect() -> list[dict[str, Any]]:
     local = list(_iter_qemu())
     vms = [_describe(pid, argv, containers) for pid, argv in local]
     vms += [_describe(None, found["argv"], containers, via=(cid, found))
-            for cid, found in _via_containers(containers,
-                                              {pid for pid, _ in local})]
+            for cid, found in _via_containers(containers, dict(local))]
     _upgrade_nvme_bdfs(vms)
     return sorted(vms, key=_order)
 
@@ -313,8 +312,8 @@ def _container_qemu(cid: str, own_only: bool = False) -> list[dict[str, Any]]:
     return found
 
 
-def _via_containers(containers: dict[str, Any],
-                    local_pids: set[int]) -> list[tuple[str, dict[str, Any]]]:
+def _via_containers(containers: dict[str, Any], local: dict[int, list[str]]
+                    ) -> list[tuple[str, dict[str, Any]]]:
     """(container id, QEMU) for the QEMUs that are not in this /proc.
 
     Docker Desktop is the case this is for: its engine runs in a VM (a WSL
@@ -329,18 +328,29 @@ def _via_containers(containers: dict[str, Any],
     way _iter_qemu does. Both run a few at a time, since a fleet has a
     container for every device.
 
-    A container whose QEMU the /proc walk has already listed is left alone.
-    That is a host where the engine's PIDs are ours but a container's cgroup
-    does not carry its id, so it only looked out of view; asking it would
-    list the same guest twice.
+    `local` is what the /proc walk found, PID -> command line, and a QEMU
+    in it is never listed a second time. A container can look out of view
+    and still be in this /proc, two ways:
+
+    - the engine's PIDs are ours, but the container's cgroup does not carry
+      its id (rootless with no delegation). The walk has the QEMU under the
+      PID `docker top` gives it;
+    - we are inside the container, which has the engine's socket: a CI job
+      container. Its first process is not in its own /proc under the
+      engine's number, and what it reports when asked is our own /proc. The
+      walk has the QEMU under the PID the container gives it.
+
+    So a QEMU a container reports is the walk's when the walk has that very
+    command line under either of those PIDs. The command line is what makes
+    it exact: a number alone is some other process in another namespace,
+    which is how the first version listed a job container's guest twice.
     """
     hidden = [cid for cid in containers if not _in_this_proc(cid)]
     if not hidden:
         return []
     with ThreadPoolExecutor(max_workers=min(8, len(hidden))) as pool:
-        engine_pids = list(pool.map(_engine_qemu_pids, hidden))
-    ask = [cid for cid, pids in zip(hidden, engine_pids)
-           if pids and not local_pids.intersection(pids)]
+        engine_pids = dict(zip(hidden, pool.map(_engine_qemu_pids, hidden)))
+    ask = [cid for cid in hidden if engine_pids[cid]]
     if not ask:
         return []
     with ThreadPoolExecutor(max_workers=min(8, len(ask))) as pool:
@@ -351,7 +361,9 @@ def _via_containers(containers: dict[str, Any],
             lambda cid: _container_qemu(
                 cid, own_only=bool(_CONTAINER_PROCS.get(cid, (0, ""))[1])),
             ask))
-    return [(cid, found) for cid, each in zip(ask, answers) for found in each]
+    return [(cid, found) for cid, each in zip(ask, answers) for found in each
+            if not any(local.get(pid) == found["argv"]
+                       for pid in (found["pid"], *engine_pids[cid]))]
 
 
 def _describe(pid: int | None, argv: list[str], containers: dict[str, str],

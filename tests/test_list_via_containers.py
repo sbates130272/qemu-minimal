@@ -18,7 +18,9 @@
 #   - such a guest is listed, by asking its container;
 #   - a host that sees every container makes no extra subprocess and lists
 #     exactly what it listed before;
-#   - no guest is listed twice;
+#   - no guest is listed twice, least of all when qemu-tool is itself in a
+#     container that has the engine's socket (a CI job container), which is
+#     how the first version of this failed in the smoke lane;
 #   - a PID that belongs to a container is never looked up in this /proc,
 #     where the same number is some other process.
 #
@@ -309,6 +311,79 @@ class DockerDesktop(Base):
                          [("one", 7), ("two", 9)])
 
 
+class InsideAContainer(Base):
+    """qemu-tool in a container that has the engine's socket, which is how a
+    CI job runs it. The container's first process is not in its own /proc
+    under the engine's number, so the container looks out of view; asked
+    what QEMUs it has, it reports the /proc we are reading.
+
+    This is the smoke lane's failure: the guest was listed once from /proc
+    and once from the container, and `inspect --json NAME` returned two
+    records where the caller reads one."""
+
+    def job(self, *siblings: Container) -> Engine:
+        argv = qemu_argv("qemu-tool-smoke-test")
+        write_proc(self.host_proc, 345, argv,
+                   start_ticks=100 * os.sysconf("SC_CLK_TCK"))
+        return Engine([Container(
+            "a", "68b65c922a0f_job", engine_pid=20000,
+            command="tail -f /dev/null",
+            top=top_output((20000, "tail -f /dev/null"),
+                           (24001, " ".join(argv))),
+            # Its /proc is ours.
+            proc=self.host_proc), *siblings])
+
+    def test_the_guest_is_listed_once(self):
+        vms = self.collect(self.job())
+        self.assertEqual([(v["name"], v["pid"]) for v in vms],
+                         [("qemu-tool-smoke-test", 345)])
+
+    def test_it_is_the_record_from_proc_that_is_kept(self):
+        vm = self.collect(self.job())[0]
+        self.assertIsNone(vm["container_pid"])
+        self.assertEqual(vm["uptime_seconds"], 900)
+
+    def test_a_named_guest_is_one_record_for_inspect(self):
+        # What `inspect NAME` and `ssh NAME` do with the listing.
+        vms = self.collect(self.job())
+        self.assertEqual(
+            len([v for v in vms if v["name"] == "qemu-tool-smoke-test"]), 1)
+
+    def test_a_sibling_containers_guest_is_still_found(self):
+        # A stack beside the job container: not in our /proc. Its guest is
+        # PID 345 in its own container too, with another command line.
+        sibling = Container(
+            "b", "stack-qemu-1-1", engine_pid=30000,
+            ports="127.0.0.1:2222->2222/tcp",
+            top=top_output((30000, " ".join(qemu_argv("rocm-golden-1")))),
+            proc=self.container_proc("b", (345, qemu_argv("rocm-golden-1"))))
+        vms = self.collect(self.job(sibling))
+        self.assertEqual(
+            [(v["name"], v["pid"], v["container_pid"]) for v in vms],
+            [("qemu-tool-smoke-test", 345, None), ("rocm-golden-1", None, 345)])
+
+    def test_a_sibling_with_the_very_same_command_line_is_another_guest(self):
+        # Two copies of one stack have guests with one name and one command
+        # line. The command line alone does not say which process it is.
+        argv = qemu_argv("qemu-tool-smoke-test")
+        sibling = Container(
+            "b", "copy-qemu-1-1", engine_pid=31000,
+            top=top_output((31000, " ".join(argv))),
+            proc=self.container_proc("b", (1, argv)))
+        vms = self.collect(self.job(sibling))
+        self.assertEqual(
+            [(v["pid"], v["container_pid"], v["container"]) for v in vms],
+            [(345, None, None), (None, 1, "copy-qemu-1-1")])
+
+    def test_a_second_guest_in_the_job_container_is_not_invented(self):
+        engine = self.job()
+        write_proc(self.host_proc, 400, qemu_argv("second", 2300))
+        vms = self.collect(engine)
+        self.assertEqual(sorted(v["name"] for v in vms),
+                         ["qemu-tool-smoke-test", "second"])
+        self.assertTrue(all(v["pid"] is not None for v in vms))
+
+
 class NativeHost(Base):
     """The engine's PIDs are this host's: nothing new may happen."""
 
@@ -354,12 +429,51 @@ class NativeHost(Base):
                    cgroup="0::/user.slice/user-1000.slice/session-3.scope\n")
         engine = Engine([Container(
             "a", "stack-qemu-1-1", engine_pid=500,
-            top=top_output((500, "qemu-system-x86_64")),
+            top=top_output((500, " ".join(qemu_argv("native-1")))),
             proc=self.container_proc("a", (1, qemu_argv("native-1"))))])
         vms = self.collect(engine)
         self.assertEqual([(v["name"], v["pid"]) for v in vms],
                          [("native-1", 500)])
-        self.assertEqual(engine.made("exec"), [])
+
+    def test_what_ps_prints_for_the_command_plays_no_part(self):
+        # ps cuts a long command and writes "?" for a byte it will not
+        # print. The engine's PID and the container's own account of its
+        # command line are what is compared.
+        write_proc(self.host_proc, 500, qemu_argv("native-1"),
+                   cgroup="0::/user.slice/user-1000.slice/session-3.scope\n")
+        engine = Engine([Container(
+            "a", "stack-qemu-1-1", engine_pid=500,
+            top=top_output((500, "qemu-system-x86_64 -smp cpus=8 -m ?? [cut")),
+            proc=self.container_proc("a", (1, qemu_argv("native-1"))))])
+        self.assertEqual([(v["name"], v["pid"]) for v in self.collect(engine)],
+                         [("native-1", 500)])
+
+    def test_two_stacks_with_one_guest_name_are_two_guests_and_no_more(self):
+        # The same command line in two containers, both in this /proc.
+        argv = qemu_argv("rocm-golden-1")
+        loose = "0::/user.slice/user-1000.slice/session-3.scope\n"
+        write_proc(self.host_proc, 500, argv, cgroup=loose)
+        write_proc(self.host_proc, 600, argv, cgroup=loose)
+        engine = Engine([
+            Container(letter, f"{stack}-qemu-1-1", engine_pid=pid,
+                      top=top_output((pid, " ".join(argv))),
+                      proc=self.container_proc(letter, (1, argv)))
+            for letter, stack, pid in (("a", "one", 500), ("b", "two", 600))])
+        self.assertEqual([(v["name"], v["pid"]) for v in self.collect(engine)],
+                         [("rocm-golden-1", 500), ("rocm-golden-1", 600)])
+
+    def test_an_engine_pid_that_is_a_local_qemus_number_hides_nobody(self):
+        # Numbers repeat across namespaces. PID 500 here is a guest started
+        # by hand; PID 500 in the engine's numbering is another guest, in a
+        # container this /proc does not show.
+        write_proc(self.host_proc, 500, qemu_argv("mine", 2400))
+        engine = Engine([Container(
+            "a", "stack-qemu-1-1", engine_pid=40000,
+            top=top_output((500, " ".join(qemu_argv("theirs")))),
+            proc=self.container_proc("a", (1, qemu_argv("theirs"))))])
+        vms = self.collect(engine)
+        self.assertEqual([(v["name"], v["pid"]) for v in vms],
+                         [("mine", 500), ("theirs", None)])
 
     def test_a_failed_docker_inspect_adds_nothing(self):
         write_proc(self.host_proc, 500, qemu_argv("native-1"))
