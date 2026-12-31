@@ -1979,6 +1979,31 @@ the BDF was upgraded from the monitor), `qdev_id`, and `serial` or
 qemu-tool list --json | jq -r '.[] | select(.name=="myvm") | .pid'
 ```
 
+#### Docker Desktop: guests whose processes are not on this host
+
+`list` finds QEMU in `/proc`. Docker Desktop runs its engine in a VM of its
+own (on Windows, a WSL distro beside yours), so a stack's guests are processes
+in a PID namespace your shell is not in, and `/proc` has none of them. `list`
+therefore also asks the containers it cannot see into: `docker top` for each,
+and for one that has a QEMU, a `docker exec` that reads the command line there.
+It needs `python3` in that container, which every stack's qemu container has.
+
+A guest found that way is listed like any other, with two differences:
+
+- **PID is `-`** (`"pid": null` in `--json`). No number names that process on
+  this host. `container_pid` in `--json` is its PID inside the container.
+- `list --summary` cannot measure its CPU or memory, which come from cgroup
+  files that are in the engine's VM too, and says so.
+
+`inspect`, `ssh`, `down` and `qcow` start from the same listing, so they find
+those guests as well. In particular `down` and `quick-start down` power the
+guests off through the guest agent before stopping their containers, where
+they used to find no guest and stop the containers at once.
+
+On a host where the engine's processes are in `/proc`, which is every Linux
+host with Docker Engine, nothing is asked of any container and the listing
+is what it was.
+
 #### How VMs are identified
 
 qemu-tool stamps every VM it launches with two generic QEMU options:

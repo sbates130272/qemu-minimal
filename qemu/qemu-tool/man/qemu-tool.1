@@ -99,6 +99,15 @@ identify which of them
 started.
 See
 .BR "VM IDENTIFICATION" .
+A VM in a container whose processes are not in this host's
+.I /proc
+(Docker Desktop keeps its engine in a VM of its own) is found by asking
+the container, and is listed with no PID.
+.BR inspect ,
+.B ssh
+and
+.B down
+find it the same way.
 .TP
 .B inspect
 Report how to log in to a running guest and what devices it has.

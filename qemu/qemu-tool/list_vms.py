@@ -1,10 +1,16 @@
-"""`qemu-tool list`: every QEMU running on this host, read from /proc.
+"""`qemu-tool list`: every QEMU running on this host.
 
 `collect()` returns one record for each QEMU process, taken from its
 command line: the guest's name, whether qemu-tool started it, its vCPUs and
 memory, image, SSH port, devices, and the container it runs in.
 `run()` prints them as a table or as JSON. `inspect`, `summary` and
 `shutdown` start from the same records.
+
+QEMUs are found in /proc. A container whose processes are not in this /proc
+is asked for its own: Docker Desktop keeps its engine in another PID
+namespace, so a stack there has guests and this /proc has none of them. A
+record found that way has no `pid`, since no number names that process
+here, and carries the container's own number as `container_pid`.
 """
 
 from __future__ import annotations
@@ -50,6 +56,15 @@ _MAC_RE = re.compile(r"\b((?:[0-9a-f]{2}:){5}[0-9a-f]{2})\b", re.I)
 # per VM. Module state rather than a parameter because _describe is called per
 # PID and threading a second lookup table through it buys nothing.
 _DEVICE_ARGV: dict[str, str] = {}
+# container id -> (PID of its first process as the ENGINE numbers it, PID
+# mode), from the same docker inspect. Whether that PID is this container's
+# in our /proc is how a container whose processes we cannot see is told from
+# one we can, at no extra subprocess on a host where we see them all.
+_CONTAINER_PROCS: dict[str, tuple[int, str]] = {}
+# (container name, PID inside it) -> argv, for the QEMUs found by asking a
+# container. /proc/<pid>/cmdline answers this for every other record;
+# argv_of() reads whichever applies.
+_VIA_ARGV: dict[tuple[str | None, int | None], list[str]] = {}
 _CLK_TCK = os.sysconf("SC_CLK_TCK")
 
 _QMP_RE = re.compile(r"unix:([^,]+)")
@@ -90,9 +105,40 @@ def run(as_json: bool = False, qemu_tool_only: bool = False) -> None:
 
 def collect() -> list[dict[str, Any]]:
     containers = _container_names()
-    vms = [_describe(pid, argv, containers) for pid, argv in _iter_qemu()]
+    local = list(_iter_qemu())
+    vms = [_describe(pid, argv, containers) for pid, argv in local]
+    vms += [_describe(None, found["argv"], containers, via=(cid, found))
+            for cid, found in _via_containers(containers,
+                                              {pid for pid, _ in local})]
     _upgrade_nvme_bdfs(vms)
-    return sorted(vms, key=lambda v: v["pid"])
+    return sorted(vms, key=_order)
+
+
+def argv_of(vm: dict[str, Any]) -> list[str]:
+    """The QEMU command line one of collect()'s records was read from.
+
+    collect() parses it and keeps the answers, not the words. Empty when the
+    process has gone.
+    """
+    if vm.get("pid") is None:
+        return list(_VIA_ARGV.get(
+            (vm.get("container"), vm.get("container_pid")), ()))
+    try:
+        raw = (_PROC / str(vm["pid"]) / "cmdline").read_bytes()
+    except OSError:
+        return []
+    return [a.decode("utf-8", "replace") for a in raw.split(b"\0") if a]
+
+
+def _order(vm: dict[str, Any]) -> tuple:
+    """Sort key: by PID, then those with none by container, counted as a
+    person counts (qemu-2 before qemu-10)."""
+    if vm["pid"] is not None:
+        return (0, vm["pid"], (), 0)
+    natural = tuple(
+        (0, int(part), "") if part.isdigit() else (1, 0, part)
+        for part in re.split(r"(\d+)", vm.get("container") or ""))
+    return (1, 0, natural, vm.get("container_pid") or 0)
 
 
 # ---------------------------------------------------------------------------
@@ -113,7 +159,206 @@ def _iter_qemu():
         yield int(entry.name), argv
 
 
-def _describe(pid: int, argv: list[str], containers: dict[str, str]) -> dict[str, Any]:
+# Runs under `docker exec python3 -I -c` in a container, and reports the
+# QEMUs in the /proc that container has: the same walk _iter_qemu makes, plus
+# the two things _owner and _uptime would have read from the same place.
+# It keeps to what an old python3 has.
+_VIA_SCRIPT = r"""
+import json, os
+
+PROC = __PROC__
+OWN_ONLY = __OWN_ONLY__
+
+def read(path, mode="r"):
+    with open(path, mode) as f:
+        return f.read()
+
+try:
+    boot = float(read(PROC + "/uptime").split()[0])
+    tick = os.sysconf("SC_CLK_TCK")
+except (OSError, ValueError, IndexError):
+    boot = tick = None
+mine = None
+if OWN_ONLY:
+    try:
+        mine = read(PROC + "/self/cgroup", "rb")
+    except OSError:
+        pass
+
+found = []
+for name in os.listdir(PROC):
+    if not name.isdigit():
+        continue
+    base = PROC + "/" + name
+    try:
+        raw = read(base + "/cmdline", "rb")
+    except OSError:
+        continue
+    argv = [a.decode("utf-8", "replace") for a in raw.split(b"\0") if a]
+    if not argv or not os.path.basename(argv[0]).startswith("qemu-system-"):
+        continue
+    if mine is not None:
+        try:
+            if read(base + "/cgroup", "rb") != mine:
+                continue
+        except OSError:
+            pass
+    uid = uptime = None
+    try:
+        uid = os.stat(base).st_uid
+    except OSError:
+        pass
+    try:
+        # comm may hold spaces and parens; after the last ')' the fields
+        # are positional, and the start time is the 20th of them.
+        start = int(read(base + "/stat").rpartition(")")[2].split()[19])
+        if boot is not None:
+            uptime = max(0, int(boot - start / tick))
+    except (OSError, IndexError, ValueError):
+        pass
+    found.append({"pid": int(name), "argv": argv, "uid": uid,
+                  "uptime": uptime})
+print(json.dumps(found))
+"""
+
+
+def _in_this_proc(cid: str) -> bool:
+    """Whether a container's processes are the ones in this /proc.
+
+    The engine says which PID a container's first process has, in the
+    engine's own numbering. Where that PID is here and belongs to the
+    container, the two numberings are one and _iter_qemu has already seen
+    everything in it. A PID that is absent, or is some other process, is a
+    container whose processes are somewhere this /proc does not reach.
+
+    The cgroup is what says the PID is the container's: a number alone can
+    belong to an unrelated process in another PID namespace. A container the
+    engine told us nothing about is taken as in view, so that a docker
+    inspect that failed costs no extra subprocesses and adds no rows.
+    """
+    engine_pid = _CONTAINER_PROCS.get(cid, (0, ""))[0]
+    if engine_pid <= 0:
+        return True
+    try:
+        cgroup = (_PROC / str(engine_pid) / "cgroup").read_bytes()
+    except OSError:
+        return False
+    return cid.encode() in cgroup
+
+
+def _engine_qemu_pids(cid: str) -> list[int]:
+    """The QEMUs in one container, as PIDs in the engine's numbering.
+
+    `docker top` is the engine running ps for us, so it costs a container
+    nothing and is asked of every container out of view; only one that
+    answers with a QEMU is then entered. No ps options are passed: the
+    default is the one form every engine has, and the command is its last
+    column whatever it is titled.
+    """
+    try:
+        out = subprocess.run(["docker", "top", cid],
+                             capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    lines = out.stdout.splitlines() if out.returncode == 0 else []
+    if not lines:
+        return []
+    titles = lines[0].split()
+    if "PID" not in titles:
+        return []
+    pid_col, cmd_col = titles.index("PID"), len(titles) - 1
+    pids: list[int] = []
+    for line in lines[1:]:
+        cells = line.split(None, cmd_col)
+        if len(cells) <= cmd_col or not cells[pid_col].isdigit():
+            continue
+        words = cells[cmd_col].split()
+        if words and Path(words[0]).name.startswith("qemu-system-"):
+            pids.append(int(cells[pid_col]))
+    return pids
+
+
+def _container_qemu(cid: str, own_only: bool = False) -> list[dict[str, Any]]:
+    """The QEMUs one container sees in its own /proc, by asking it.
+
+    Each is {"pid", "argv", "uid", "uptime"}, the PID being the container's
+    number for it. own_only keeps to the processes in the container's own
+    cgroup, for a container that shares somebody else's PID namespace and
+    would otherwise report their QEMUs as its own. Empty on any failure: a
+    container with no python3, or one that has just stopped, costs the
+    listing that container and nothing else.
+    """
+    script = (_VIA_SCRIPT
+              .replace("__PROC__", repr("/proc"))
+              .replace("__OWN_ONLY__", repr(bool(own_only))))
+    try:
+        r = subprocess.run(
+            ["docker", "exec", cid, "python3", "-I", "-c", script],
+            capture_output=True, text=True, timeout=15)
+        if r.returncode != 0 or not r.stdout.strip():
+            return []
+        out = json.loads(r.stdout)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+    found = []
+    for proc in out if isinstance(out, list) else []:
+        argv = proc.get("argv") if isinstance(proc, dict) else None
+        if not isinstance(argv, list) or not argv:
+            continue
+        found.append({
+            "argv": [str(a) for a in argv],
+            **{key: proc.get(key) if isinstance(proc.get(key), int) else None
+               for key in ("pid", "uid", "uptime")},
+        })
+    return found
+
+
+def _via_containers(containers: dict[str, Any],
+                    local_pids: set[int]) -> list[tuple[str, dict[str, Any]]]:
+    """(container id, QEMU) for the QEMUs that are not in this /proc.
+
+    Docker Desktop is the case this is for: its engine runs in a VM (a WSL
+    distro of its own on Windows), `docker` here reaches it over a forwarded
+    socket, and the containers' processes are in a PID namespace this shell
+    is not in. A stack is up, its guests answer SSH, and /proc has no
+    qemu-system in it.
+
+    On a host where every container is in view this makes no subprocess and
+    returns nothing. Otherwise, for each container out of view: `docker top`,
+    and for one with a QEMU, a `docker exec` that reads the command line the
+    way _iter_qemu does. Both run a few at a time, since a fleet has a
+    container for every device.
+
+    A container whose QEMU the /proc walk has already listed is left alone.
+    That is a host where the engine's PIDs are ours but a container's cgroup
+    does not carry its id, so it only looked out of view; asking it would
+    list the same guest twice.
+    """
+    hidden = [cid for cid in containers if not _in_this_proc(cid)]
+    if not hidden:
+        return []
+    with ThreadPoolExecutor(max_workers=min(8, len(hidden))) as pool:
+        engine_pids = list(pool.map(_engine_qemu_pids, hidden))
+    ask = [cid for cid, pids in zip(hidden, engine_pids)
+           if pids and not local_pids.intersection(pids)]
+    if not ask:
+        return []
+    with ThreadPoolExecutor(max_workers=min(8, len(ask))) as pool:
+        answers = list(pool.map(
+            # A private PID namespace holds this container's processes and
+            # nobody else's. Any other mode ("host", "container:<id>") shows
+            # it other people's too.
+            lambda cid: _container_qemu(
+                cid, own_only=bool(_CONTAINER_PROCS.get(cid, (0, ""))[1])),
+            ask))
+    return [(cid, found) for cid, each in zip(ask, answers) for found in each]
+
+
+def _describe(pid: int | None, argv: list[str], containers: dict[str, str],
+              via: tuple[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+    """One record. `via` is (container id, what the container reported) for
+    a QEMU found by asking its container; such a process has no PID here, so
+    nothing below may look one up in this /proc for it."""
     name = _guest_name(argv)
     role = match_identity(name, _opt(argv, "-uuid"))
     image = _drive_file(argv)
@@ -122,8 +367,12 @@ def _describe(pid: int, argv: list[str], containers: dict[str, str]) -> dict[str
     machine = _opt(argv, "-machine") or ""
     ssh = _HOSTFWD_RE.search(" ".join(argv))
     guest_port = int(ssh.group(1)) if ssh else None
+    cid = via[0] if via else _container_id(pid) or ""
     container_name, published, networks, bound = containers.get(
-        _container_id(pid) or "", (None, {}, [], {}))
+        cid, (None, {}, [], {}))
+    container_pid = via[1].get("pid") if via else None
+    if via:
+        _VIA_ARGV[(container_name, container_pid)] = argv
     # Uncontainerised, the guest's hostfwd port *is* the host port. Inside a
     # container it is only the port in that netns, and the fleet stacks give
     # every guest 2222 there -- what a user can actually ssh to is whatever
@@ -157,15 +406,18 @@ def _describe(pid: int, argv: list[str], containers: dict[str, str]) -> dict[str
         "rdma_devices": _rdma_devices(_vfio_sockets(argv)),
         "nvme": _nvme_devices(argv),
         "qmp_socket": qmp_sock,
-        "qmp_available": _socket_exists(pid, qmp_sock) or (bool(container_name) and bool(qmp_sock)),
+        "qmp_available": (not via and _socket_exists(pid, qmp_sock)) or (bool(container_name) and bool(qmp_sock)),
         "ga_socket": ga_sock,
-        "ga_available": _socket_exists(pid, ga_sock) or (bool(container_name) and bool(ga_sock)),
+        "ga_available": (not via and _socket_exists(pid, ga_sock)) or (bool(container_name) and bool(ga_sock)),
         "container": container_name,
+        # The process's PID inside its container, for a QEMU found by asking
+        # the container; None for every other, whose "pid" is the answer.
+        "container_pid": container_pid,
         # "<network>=<ip>" per attachment. Empty for an uncontainerised VM,
         # which has no Docker network at all rather than an unknown one.
         "networks": networks,
-        "user": _owner(pid),
-        "uptime_seconds": _uptime(pid),
+        "user": _user_name(via[1].get("uid")) if via else _owner(pid),
+        "uptime_seconds": via[1].get("uptime") if via else _uptime(pid),
     }
 
 
@@ -405,7 +657,8 @@ def _container_addresses(ids: list[str]) -> dict[str, dict[str, str]]:
     # argv, so its record spans lines and the socket -- which appears after
     # the first newline -- was being dropped, leaving the RDMA column empty
     # for exactly the stacks that have RDMA.
-    fmt = ("\x1e{{.Id}}\t{{range $k, $v := .NetworkSettings.Networks}}"
+    fmt = ("\x1e{{.Id}}\t{{.State.Pid}}\t{{.HostConfig.PidMode}}\t"
+           "{{range $k, $v := .NetworkSettings.Networks}}"
            # `range`, not `join`: Args is []interface{} on some daemon
            # versions and `join` type-errors the whole template, which takes
            # the addresses down with it.
@@ -427,6 +680,11 @@ def _container_addresses(ids: list[str]) -> dict[str, dict[str, str]]:
         cid = cid.strip()
         if not cid:
             continue
+        engine_pid, _, rest = rest.partition("\t")
+        pid_mode, _, rest = rest.partition("\t")
+        _CONTAINER_PROCS[cid] = (
+            int(engine_pid) if engine_pid.strip().isdigit() else 0,
+            pid_mode.strip())
         nets, _, argv = rest.partition("\t")
         argv = argv.replace("\n", " ")
         per: dict[str, str] = {}
@@ -808,9 +1066,18 @@ def _owner(pid: int) -> str | None:
     try:
         # The pid directory keeps the effective uid; files under it revert to
         # root once the task becomes non-dumpable (qemu -runas, setuid drop).
-        uid = (_PROC / str(pid)).stat().st_uid
+        return _user_name((_PROC / str(pid)).stat().st_uid)
+    except OSError:
+        return None
+
+
+def _user_name(uid: int | None) -> str | None:
+    """This host's name for a uid, which is what a container's uid is too."""
+    if uid is None:
+        return None
+    try:
         return pwd.getpwuid(uid).pw_name
-    except (OSError, KeyError):
+    except (KeyError, OverflowError):
         return None
 
 
@@ -934,7 +1201,9 @@ def _print_table(vms: list[dict[str, Any]], qemu_tool_only: bool = False) -> Non
             source = f"qemu-tool/{v['role']}"
         rows.append([
             v["name"] or "-",
-            str(v["pid"]),
+            # No PID for a QEMU found by asking its container: the number it
+            # has there names some other process here, or none.
+            "-" if v["pid"] is None else str(v["pid"]),
             source,
             v["arch"],
             str(v["vcpus"] or "-"),

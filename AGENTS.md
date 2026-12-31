@@ -4079,6 +4079,94 @@ The emulated NVMe reaching that BAR is a separate switch: `<vm-nvme-vram>`
 in a fleet file, `--nvme-vram-dev` on `run-vm`, fork QEMU only. "The
 stacks" describes the element and issue 15 what it measured.
 
+## `qemu-tool list` where /proc does not hold the guests
+
+**`list` finds QEMU in `/proc`, and under Docker Desktop the guests are not
+in it.** Docker Desktop keeps its engine in a VM of its own (on Windows, a
+`docker-desktop` WSL distro beside the one a shell runs in). `docker` reaches
+it over a forwarded socket, published ports are forwarded too, and the
+containers' processes are in a PID namespace the shell is not in. Until
+2026-12-30 a healthy stack there listed as "No QEMU VMs running", and
+everything that starts from `list_vms.collect()` followed it:
+
+- `inspect` and `ssh` found no guest by name;
+- `qcow` took every guest for stopped;
+- **`down` and `quick-start down` found no guest to power off**, so compose
+  stopped the containers at once and every teardown was a hard kill.
+
+**The fix is `_via_containers()` in `list_vms.py`**, called by `collect()`
+after the `/proc` walk. Three steps, each there because the one before is
+not enough:
+
+| Step | What | Why |
+|---|---|---|
+| `_in_this_proc(cid)` | Is the container's first process, by the PID the engine gives it (`.State.Pid`), in this `/proc` with the container's id in its cgroup? | The answer costs no subprocess: the PID and PID mode ride on the `docker inspect` `_container_addresses` already makes. A PID alone is not enough: the same number is some other process in another namespace |
+| `_engine_qemu_pids(cid)` | `docker top` on each container out of view; which have a `qemu-system-*` | The engine runs `ps` itself, so no unrelated container is entered |
+| `_container_qemu(cid)` | `docker exec <cid> python3 -I -c` of `_VIA_SCRIPT`, which walks the container's own `/proc` | `docker top` cannot give the command line: `ps` joins the words with spaces, and a `-device` for a vfio-user device is JSON with spaces in it |
+
+What a change here has to keep true; `tests/test_list_via_containers.py`
+has a test for each, and eleven deliberate breakages of `list_vms.py` each
+turned it red (run from a scratch copy):
+
+- **A host that sees its containers makes no extra subprocess** and lists
+  what it listed before. The fallback is for containers out of view only.
+- **A guest found through its container has `"pid": None`**, and
+  `container_pid` holds its PID inside the container (`None` on every other
+  record). The table prints `-`.
+- **Nothing may look a container's PID up in this `/proc`.** It is usually 1.
+  `_describe(..., via=...)` takes the container, owner and uptime from what
+  the container reported. `list_vms.argv_of(vm)` is the one way to a
+  record's command line, and `inspect._vm_argv` takes the record, not a PID.
+  A consumer that does read `/proc/<pid>` with `None` gets an `OSError` it
+  already handles, which is why the field is `None` and not the container's
+  number.
+- **No guest twice.** A container whose QEMU the `/proc` walk already listed
+  is not asked: `docker top`'s PIDs are compared with the local ones. That
+  is a host where the engine's PIDs are ours and the cgroup carries no
+  container id (rootless with no delegation), so the container only looked
+  out of view.
+- **A container that shares a PID namespace** (`--pid=host`,
+  `--pid=container:...`) reports only the QEMUs in its own cgroup
+  (`OWN_ONLY` in the script). A private namespace is not filtered.
+- **Order**: by PID, then the ones with none by container name, counted as
+  a person counts (`qemu-2` before `qemu-10`).
+- The script keeps to what an old `python3` has, and a container with no
+  `python3` costs the listing that container and nothing else. Every
+  generated stack's qemu container has one: it runs `python3 -m qemu_tool`.
+
+What is weaker for such a guest:
+
+- `list --summary` reports CPU and memory as unavailable. Both come from
+  cgroup files, which are in the engine's VM as well.
+- `qmp_available` and `ga_available` mean "configured", as they already did
+  for any containerised guest read without root.
+
+**The dev host's `qt-local` wrapper** (a `--pid=host` container around the
+tool) is no longer needed for `list`, `inspect` or `ssh`.
+
+**Run, 2026-12-30, the dev host (WSL2, Docker Desktop, engine 29.10.1), by hand**,
+against the two guests of a running storage stack:
+
+| Command | Result |
+|---|---|
+| `qemu-tool list` | both guests, PID `-`, in 1.0 s; the row otherwise what `qt-local list` had printed |
+| `qemu-tool inspect storage-client-1` | the whole report, headed `(pid 1 in quickstart-storage-qemu-1-1)`, in 1.5 s |
+| `qemu-tool ssh storage-server-1 -- hostname` | `storage-server-1` |
+| `qemu-tool list --summary` | counts both guests; CPU and memory `unavailable` |
+| `qemu-tool down --all --yes` | asked both guests to power off. `storage-server-1` did; `storage-client-1` had not after the 120 s wait and was stopped by compose |
+
+The client's slow shutdown was not looked into. It holds an NFS-over-RDMA
+mount and an NVMe-oF connection to the server, which was powering off at
+the same moment; that is a guess.
+
+**Not run**: a live stack on a Linux host with Docker Engine, where the
+claim is that nothing changes (held by stand-ins in the tests, and by the
+dry-run workflow's `list` steps, which have no `docker`); Docker Desktop on
+macOS; rootless Docker; a stack of more than two guests, so the cost of a
+`docker top` for every container of a fleet is unmeasured; and an engine
+reached with `DOCKER_HOST`, whose guests would now be listed with an SSH
+address of `localhost` that is the wrong machine.
+
 ## Tearing a stack down
 
 **`qemu-tool down`** gracefully shuts down guests via the QEMU guest agent and,
@@ -10288,7 +10376,7 @@ interfaces.
   private names off (`filters: ["!^_"]`); members in source order;
   signatures separate, with annotations; source on.
   `show_if_no_docstring: true`, so a public function with no docstring is
-  listed with its signature and source: 48 of the 161 public top-level
+  listed with its signature and source: 48 of the 162 public top-level
   functions and classes have none, and `caps`, `cli`, `list_vms`, `qcow`
   and `shutdown` would otherwise show no member at all. Module constants and
   dataclass fields are listed for the same reason, which is what makes
